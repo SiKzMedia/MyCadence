@@ -1,0 +1,1665 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_theme.dart';
+import '../models/app_settings.dart';
+import '../models/equalizer.dart';
+import '../services/app_storage.dart';
+import '../state/lastfm_controller.dart';
+import '../state/library_controller.dart';
+import '../state/player_controller.dart';
+import '../state/playlist_controller.dart';
+import '../state/settings_controller.dart';
+import '../state/sync_controller.dart';
+import 'widgets/controls.dart';
+import 'widgets/cover_art.dart';
+import 'widgets/youtube_helper_section.dart';
+
+/// Opens the appearance, animation and online settings.
+Future<void> showSettingsDialog(BuildContext context) {
+  return showMotionDialog<void>(
+    context,
+    barrierLabel: 'Einstellungen schließen',
+    builder: (_) => const SettingsDialog(),
+  );
+}
+
+class SettingsDialog extends StatelessWidget {
+  const SettingsDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsController>();
+    final library = context.watch<LibraryController>();
+    final maxHeight = math.max(360.0, MediaQuery.sizeOf(context).height - 64.0);
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 760, maxHeight: maxHeight),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.panelTop,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.line),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.55),
+                blurRadius: 60,
+                offset: const Offset(0, 24),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _Header(onClose: () => Navigator.of(context).pop()),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _ColorSection(settings: settings),
+                      const SizedBox(height: 12),
+                      _CoverShapeSection(settings: settings),
+                      const SizedBox(height: 12),
+                      _MotionSection(settings: settings),
+                      const SizedBox(height: 12),
+                      _EqualizerSection(settings: settings),
+                      const SizedBox(height: 12),
+                      _OnlineCoversSection(
+                        settings: settings,
+                        library: library,
+                      ),
+                      const SizedBox(height: 12),
+                      const YoutubeHelperSection(),
+                      const SizedBox(height: 12),
+                      const _SyncSection(),
+                      const SizedBox(height: 12),
+                      const _LastfmSection(),
+                      const SizedBox(height: 12),
+                      const _BackupSection(),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
+                ),
+              ),
+              _Footer(
+                onReset: () => unawaited(settings.reset()),
+                onDone: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26, 22, 18, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Einstellungen', style: AppText.title),
+                SizedBox(height: 5),
+                Text(
+                  'Farben, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
+                  style: AppText.small,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          AppIconButton(
+            icon: Icons.close_rounded,
+            tooltip: 'Einstellungen schließen',
+            size: 34,
+            iconSize: 19,
+            background: AppColors.surface,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({required this.onReset, required this.onDone});
+
+  final VoidCallback onReset;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(26, 12, 24, 18),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.lineSoft)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final reset = TextLink(
+            label: 'Auf Standard zurücksetzen',
+            onTap: onReset,
+          );
+          final done = PillButton(
+            label: 'Fertig',
+            icon: Icons.check_rounded,
+            dense: true,
+            onPressed: onDone,
+          );
+          // Phone widths stack the buttons so the footer cannot overflow.
+          if (constraints.maxWidth < 420) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Align(alignment: Alignment.centerLeft, child: reset),
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerRight, child: done),
+              ],
+            );
+          }
+          return Row(children: <Widget>[reset, const Spacer(), done]);
+        },
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, this.subtitle, required this.child});
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.lineSoft),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: AppText.family,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.1,
+                  color: AppColors.text,
+                ),
+              ),
+              if (subtitle != null) ...<Widget>[
+                const SizedBox(height: 3),
+                Text(subtitle!, style: AppText.small.copyWith(fontSize: 11.5)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _ColorSection extends StatelessWidget {
+  const _ColorSection({required this.settings});
+
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      title: 'Farben',
+      subtitle: 'Akzentfarbe und Hintergrund wirken sofort in der ganzen App.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Akzentfarbe',
+                  style: AppText.smallStrong,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  settings.accent.label,
+                  style: AppText.small,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              for (final preset in AccentPreset.values)
+                _AccentSwatch(
+                  preset: preset,
+                  selected: settings.accent == preset,
+                  onTap: () => unawaited(settings.setAccent(preset)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Hintergrund', style: AppText.smallStrong),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final preset in BackdropPreset.values)
+                FilterPill(
+                  label: preset.label,
+                  selected: settings.backdrop == preset,
+                  onTap: () => unawaited(settings.setBackdrop(preset)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const _LivePreview(),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({
+    required this.preset,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AccentPreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.accentFor(preset);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Akzentfarbe ${preset.label}',
+      child: Tooltip(
+        message: preset.label,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: AppMotion.duration(140),
+              width: 38,
+              height: 38,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? color : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Container(
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: selected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: Color(0xFF101408),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LivePreview extends StatelessWidget {
+  const _LivePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.tileBase,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 54,
+            height: 54,
+            child: CoverArt(
+              seed: 'Rille:Vorschau',
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Live-Vorschau', style: AppText.bodyStrong),
+                SizedBox(height: 3),
+                Text(
+                  'Farben, Cover-Form und Animationen gelten sofort.',
+                  style: AppText.small,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.play_arrow_rounded,
+              size: 21,
+              color: AppColors.accentInk,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoverShapeSection extends StatelessWidget {
+  const _CoverShapeSection({required this.settings});
+
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      title: 'Cover-Form',
+      subtitle: 'Bestimmt die Form von Covern in Alben, Titeln und im Player.',
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: <Widget>[
+          for (final shape in CoverShape.values)
+            _ShapeOption(
+              shape: shape,
+              selected: settings.coverShape == shape,
+              onTap: () => unawaited(settings.setCoverShape(shape)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShapeOption extends StatelessWidget {
+  const _ShapeOption({
+    required this.shape,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CoverShape shape;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = switch (shape) {
+      CoverShape.rounded => const BorderRadius.all(Radius.circular(12)),
+      CoverShape.square => BorderRadius.zero,
+      CoverShape.circle => const BorderRadius.all(Radius.circular(999)),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Cover-Form ${shape.label}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          hoverColor: Colors.white.withValues(alpha: 0.04),
+          child: AnimatedContainer(
+            duration: AppMotion.duration(140),
+            width: 104,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.accent.withValues(alpha: 0.09)
+                  : AppColors.surface.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected
+                    ? AppColors.accent.withValues(alpha: 0.55)
+                    : AppColors.lineSoft,
+              ),
+            ),
+            child: Column(
+              children: <Widget>[
+                ClipRRect(
+                  borderRadius: radius,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: <Color>[
+                          AppColors.accent,
+                          Color.lerp(AppColors.accent, AppColors.canvas, 0.6)!,
+                        ],
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.graphic_eq_rounded,
+                      size: 22,
+                      color: AppColors.accentInk.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (selected) ...<Widget>[
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 13,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        shape.label,
+                        style: TextStyle(
+                          fontFamily: AppText.family,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? AppColors.accent
+                              : AppColors.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Toggle extends StatelessWidget {
+  const _Toggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      toggled: value,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => onChanged(!value),
+          child: AnimatedContainer(
+            duration: AppMotion.duration(140),
+            width: 46,
+            height: 26,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: value ? AppColors.accent : AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: value
+                    ? AppColors.accent
+                    : AppColors.line.withValues(alpha: 0.8),
+              ),
+            ),
+            child: AnimatedAlign(
+              duration: AppMotion.duration(140),
+              curve: Curves.easeOut,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: value ? AppColors.accentInk : AppColors.textDim,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    this.dimmed = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget trailing;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Opacity(
+      opacity: dimmed ? 0.45 : 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: AppText.family,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle, style: AppText.small.copyWith(fontSize: 11.5)),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // On phone widths the control moves below its label, so wide
+          // segmented buttons keep their full size.
+          if (constraints.maxWidth < 380) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[label, const SizedBox(height: 8), trailing],
+            );
+          }
+          return Row(
+            children: <Widget>[
+              Expanded(child: label),
+              const SizedBox(width: 12),
+              trailing,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Segmented<T> extends StatelessWidget {
+  const _Segmented({
+    required this.values,
+    required this.selected,
+    required this.labelFor,
+    required this.onSelected,
+    this.enabled = true,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T value) labelFor;
+  final ValueChanged<T> onSelected;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.lineSoft),
+      ),
+      // Wrap instead of Row so the segments also fit on phone widths.
+      child: Wrap(
+        children: <Widget>[
+          for (final value in values)
+            Material(
+              color: Colors.transparent,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: enabled ? () => onSelected(value) : null,
+                child: AnimatedContainer(
+                  duration: AppMotion.duration(140),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: value == selected
+                        ? AppColors.accent
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    labelFor(value),
+                    style: TextStyle(
+                      fontFamily: AppText.family,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: value == selected
+                          ? AppColors.accentInk
+                          : AppColors.textDim,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (enabled) return content;
+    return Opacity(opacity: 0.45, child: IgnorePointer(child: content));
+  }
+}
+
+class _MotionSection extends StatelessWidget {
+  const _MotionSection({required this.settings});
+
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final animationsOn = settings.animationsEnabled;
+    return _SectionCard(
+      title: 'Animationen',
+      subtitle: 'Bewegung reduzieren oder das Tempo anpassen.',
+      child: Column(
+        children: <Widget>[
+          _SettingRow(
+            title: 'Animationen',
+            subtitle: 'Überblendungen, Hover-Effekte und Seitenwechsel.',
+            trailing: _Toggle(
+              label: 'Animationen',
+              value: animationsOn,
+              onChanged: (value) =>
+                  unawaited(settings.setAnimationsEnabled(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: 'Tempo',
+            subtitle: 'Ruhig ist weicher, schnell ist direkter.',
+            dimmed: !animationsOn,
+            trailing: _Segmented<MotionPace>(
+              values: MotionPace.values,
+              selected: settings.motionPace,
+              labelFor: (value) => value.label,
+              enabled: animationsOn,
+              onSelected: (value) => unawaited(settings.setMotionPace(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: 'Bewegter Hintergrund',
+            subtitle: 'Wandernde Lichtflecken in „Jetzt läuft“.',
+            dimmed: !animationsOn,
+            trailing: _Toggle(
+              label: 'Bewegter Hintergrund',
+              value: settings.ambientMotion && animationsOn,
+              onChanged: animationsOn
+                  ? (value) => unawaited(settings.setAmbientMotion(value))
+                  : (_) {},
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EqualizerSection extends StatelessWidget {
+  const _EqualizerSection({required this.settings});
+
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = settings.equalizerEnabled;
+    final bands = settings.equalizerBands;
+    final preset = settings.equalizerPreset;
+    final presets = EqualizerPreset.values
+        .where((item) => item.bands != null)
+        .toList(growable: false);
+    final isFlat = bands.every((gain) => gain.abs() < 0.05);
+    final presetLabel = !enabled
+        ? 'Aus'
+        : preset == EqualizerPreset.custom
+        ? 'Eigene Einstellung'
+        : preset.label;
+
+    return _SectionCard(
+      title: 'Klang',
+      subtitle: 'Equalizer mit zehn Bändern. Er wirkt sofort auf lokale Titel und YouTube.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _SettingRow(
+            title: 'Equalizer',
+            subtitle:
+                'Bass, Mitten und Höhen anpassen oder ein Klangbild wählen.',
+            trailing: _Toggle(
+              key: const ValueKey<String>('equalizer-toggle'),
+              label: 'Equalizer',
+              value: enabled,
+              onChanged: (value) =>
+                  unawaited(settings.setEqualizerEnabled(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Divider(height: 1, color: AppColors.lineSoft),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: 'Lautstärke angleichen',
+            subtitle: 'ReplayGain: Titel mit ReplayGain-Tags werden auf gleiche Lautstärke gebracht. Titel ohne Tags bleiben unverändert.',
+            trailing: _Toggle(
+              key: const ValueKey<String>('normalize-volume-toggle'),
+              label: 'Lautstärke angleichen',
+              value: settings.normalizeVolume,
+              onChanged: (value) =>
+                  unawaited(settings.setNormalizeVolume(value)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              const Text('Klangbild', style: AppText.smallStrong),
+              const Spacer(),
+              Text(presetLabel, style: AppText.small),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final item in presets)
+                Semantics(
+                  button: true,
+                  selected: enabled && preset == item,
+                  label: 'Klangbild ${item.label}',
+                  onTap: () => unawaited(settings.setEqualizerPreset(item)),
+                  excludeSemantics: true,
+                  child: FilterPill(
+                    label: item.label,
+                    selected: enabled && preset == item,
+                    onTap: () => unawaited(settings.setEqualizerPreset(item)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+            decoration: BoxDecoration(
+              color: AppColors.tileBase,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.lineSoft),
+            ),
+            child: Opacity(
+              opacity: enabled ? 1 : 0.45,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (var i = 0; i < kEqualizerBandCount; i++)
+                    Expanded(
+                      child: _EqualizerBand(
+                        index: i,
+                        gain: bands[i],
+                        enabled: enabled,
+                        onChanged: (value) =>
+                            unawaited(settings.setEqualizerBand(i, value)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final hint = Text(
+                enabled
+                    ? 'Regler nach oben hebt ein Band um bis zu 12 dB an, nach unten senkt es ab.'
+                    : 'Wähle ein Klangbild oder schalte den Equalizer ein, um die Regler zu nutzen.',
+                style: AppText.small.copyWith(fontSize: 11.5),
+              );
+              final reset = Opacity(
+                opacity: isFlat ? 0.4 : 1,
+                child: IgnorePointer(
+                  ignoring: isFlat,
+                  child: TextLink(
+                    label: 'Equalizer zurücksetzen',
+                    onTap: () => unawaited(settings.resetEqualizer()),
+                  ),
+                ),
+              );
+              if (constraints.maxWidth < 420) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    hint,
+                    const SizedBox(height: 6),
+                    Align(alignment: Alignment.centerRight, child: reset),
+                  ],
+                );
+              }
+              return Row(
+                children: <Widget>[
+                  Expanded(child: hint),
+                  const SizedBox(width: 8),
+                  reset,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EqualizerBand extends StatelessWidget {
+  const _EqualizerBand({
+    required this.index,
+    required this.gain,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final int index;
+  final double gain;
+  final bool enabled;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final shortLabel = kEqualizerLabels[index];
+    final frequencyLabel = kEqualizerFrequencyLabels[index];
+    final gainLabel = formatEqualizerGain(gain);
+    return Semantics(
+      label: 'Equalizer $frequencyLabel',
+      value: '$gainLabel dB',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            gainLabel,
+            style: TextStyle(
+              fontFamily: AppText.family,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              color: gain.abs() < 0.05 ? AppColors.muted : AppColors.accent,
+            ),
+          ),
+          const SizedBox(height: 2),
+          SizedBox(
+            height: 124,
+            child: RotatedBox(
+              quarterTurns: 3,
+              child: SliderTheme(
+                data: SliderThemeData(
+                  trackHeight: 3,
+                  activeTrackColor: AppColors.accent,
+                  inactiveTrackColor: AppColors.line,
+                  thumbColor: AppColors.accent,
+                  overlayColor: AppColors.accent.withValues(alpha: 0.16),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 7,
+                  ),
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 14,
+                  ),
+                  disabledActiveTrackColor: AppColors.muted,
+                  disabledInactiveTrackColor: AppColors.lineSoft,
+                  disabledThumbColor: AppColors.muted,
+                ),
+                child: Slider(
+                  value: gain
+                      .clamp(kEqualizerMinGain, kEqualizerMaxGain)
+                      .toDouble(),
+                  min: kEqualizerMinGain,
+                  max: kEqualizerMaxGain,
+                  divisions: 24,
+                  onChanged: enabled ? onChanged : null,
+                  semanticFormatterCallback: (value) =>
+                      '${formatEqualizerGain(value)} Dezibel',
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            shortLabel,
+            style: const TextStyle(
+              fontFamily: AppText.family,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDim,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OnlineCoversSection extends StatelessWidget {
+  const _OnlineCoversSection({required this.settings, required this.library});
+
+  final SettingsController settings;
+  final LibraryController library;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = library.missingCoverCount;
+    final statusText = missing == 0
+        ? 'Alle Alben und Einzeltitel haben ein Cover.'
+        : '$missing ${missing == 1 ? 'Eintrag hat' : 'Einträge haben'} noch kein Cover.';
+    final canSearch =
+        settings.onlineCovers && !library.isFetchingCovers && missing > 0;
+
+    return _SectionCard(
+      title: 'Online-Cover',
+      subtitle:
+          'Fehlende Cover von Alben und Einzeltiteln automatisch ergänzen.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _SettingRow(
+            title: 'Fehlende Cover online suchen',
+            subtitle: 'Rille fragt iTunes und Deezer nach passenden Covern, lädt sie herunter und speichert sie im App-Ordner. Dafür braucht Rille Internet.',
+            trailing: _Toggle(
+              label: 'Fehlende Cover online suchen',
+              value: settings.onlineCovers,
+              onChanged: (value) => unawaited(settings.setOnlineCovers(value)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.lineSoft),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final status = Row(
+                  children: <Widget>[
+                    if (library.isFetchingCovers) ...<Widget>[
+                      SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                    ] else ...<Widget>[
+                      Icon(
+                        settings.onlineCovers
+                            ? Icons.image_search_rounded
+                            : Icons.cloud_off_rounded,
+                        size: 17,
+                        color: AppColors.muted,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        library.isFetchingCovers
+                            ? 'Cover werden gesucht … ${library.fetchedCoverCount} gefunden'
+                            : settings.onlineCovers
+                            ? statusText
+                            : 'Automatische Cover-Suche ist ausgeschaltet.',
+                        style: AppText.small.copyWith(color: AppColors.textDim),
+                      ),
+                    ),
+                  ],
+                );
+                final search = PillButton(
+                  label: library.isFetchingCovers ? 'Läuft …' : 'Jetzt suchen',
+                  icon: Icons.refresh_rounded,
+                  dense: true,
+                  primary: false,
+                  onPressed: canSearch
+                      ? () => unawaited(
+                          library.fetchMissingCovers(retryMisses: true),
+                        )
+                      : null,
+                );
+                // Phone widths place the button below the status text.
+                if (constraints.maxWidth < 360) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      status,
+                      const SizedBox(height: 8),
+                      search,
+                    ],
+                  );
+                }
+                return Row(
+                  children: <Widget>[
+                    Expanded(child: status),
+                    const SizedBox(width: 8),
+                    search,
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackupSection extends StatefulWidget {
+  const _BackupSection();
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+/// Exports and restores favourites, history, playlists and settings.
+class _BackupSectionState extends State<_BackupSection> {
+  bool _busy = false;
+  String? _status;
+  bool _statusIsError = false;
+
+  /// Shows a result directly in the section; the settings dialog covers the
+  /// scaffold, so a snackbar underneath would not be visible.
+  void _setStatus(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _status = message;
+      _statusIsError = error;
+    });
+  }
+
+  Future<void> _export() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      final raw = await AppStorage().exportUserBackup();
+      final uri = await FilePicker.saveFile(
+        fileName: 'rille-sicherung.json',
+        bytes: utf8.encoder.convert(raw),
+        mimeType: 'application/json',
+        dialogTitle: 'Sicherung speichern',
+      );
+      if (uri != null) _setStatus('Sicherung gespeichert.');
+    } catch (_) {
+      _setStatus('Die Sicherung konnte nicht gespeichert werden.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _import() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Sicherung auswählen',
+        type: FileType.custom,
+        allowedExtensions: <String>['json'],
+      );
+      if (file == null || !mounted) return;
+      final path =
+          file.path ??
+          (file.uri.scheme == 'file' ? file.uri.toFilePath() : null);
+      if (path == null || path.trim().isEmpty) {
+        _setStatus('Die Sicherung konnte nicht geöffnet werden.', error: true);
+        return;
+      }
+      final raw = await File(path).readAsString();
+      if (!mounted) return;
+      final result = await AppStorage().importUserBackup(raw);
+      if (!mounted) return;
+      final library = context.read<LibraryController>();
+      final settings = context.read<SettingsController>();
+      final player = context.read<PlayerController>();
+      final playlists = Provider.of<PlaylistController?>(
+        context,
+        listen: false,
+      );
+      await library.reloadUserData();
+      await settings.initialize();
+      await player.reloadStoredSettings();
+      await playlists?.reload();
+      _setStatus(
+        'Sicherung wiederhergestellt: ${result.favorites} Favoriten, ${result.playlists} Wiedergabelisten, ${result.recent} Verlaufseinträge.',
+      );
+    } on FormatException catch (error) {
+      _setStatus(error.message, error: true);
+    } catch (_) {
+      _setStatus('Die Sicherung konnte nicht gelesen werden.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SectionCard(
+      title: 'Sicherung',
+      subtitle:
+          'Favoriten, Verlauf, Wiedergabelisten und Einstellungen sichern.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Die Sicherung ist eine JSON-Datei. Ordner und Titel bleiben auf dem Laufwerk und sind nicht Teil der Datei. Beim Wiederherstellen wird die aktuelle Liste der Favoriten, der Verlauf und die Wiedergabelisten ersetzt; Einstellungen werden übernommen.',
+            style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              PillButton(
+                key: const ValueKey<String>('backup-export'),
+                label: 'Sicherung speichern',
+                icon: Icons.save_alt_rounded,
+                dense: true,
+                onPressed: _busy ? null : () => unawaited(_export()),
+              ),
+              PillButton(
+                key: const ValueKey<String>('backup-import'),
+                label: 'Sicherung laden',
+                icon: Icons.settings_backup_restore_rounded,
+                dense: true,
+                primary: false,
+                onPressed: _busy ? null : () => unawaited(_import()),
+              ),
+            ],
+          ),
+          if (_status != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    _statusIsError
+                        ? Icons.error_outline_rounded
+                        : Icons.info_outline_rounded,
+                    size: 15,
+                    color: _statusIsError ? AppColors.danger : AppColors.accent,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _status!,
+                    style: AppText.small.copyWith(
+                      fontSize: 11.5,
+                      color: _statusIsError
+                          ? AppColors.danger
+                          : AppColors.textDim,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One-line note below a settings row (info or error).
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({required this.text, this.error = false});
+
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              error ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+              size: 15,
+              color: error ? AppColors.danger : AppColors.accent,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: AppText.small.copyWith(
+                fontSize: 11.5,
+                color: error ? AppColors.danger : AppColors.textDim,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared folder sync between Windows and Android.
+class _SyncSection extends StatefulWidget {
+  const _SyncSection();
+
+  @override
+  State<_SyncSection> createState() => _SyncSectionState();
+}
+
+class _SyncSectionState extends State<_SyncSection> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _formatDate(DateTime value) {
+    String two(int number) => number.toString().padLeft(2, '0');
+    return '${two(value.day)}.${two(value.month)}.${value.year}, ${two(value.hour)}:${two(value.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sync = context.watch<SyncController?>();
+    // Dialogs shown without the app providers (tests, previews) skip this
+    // optional section.
+    if (sync == null) return const SizedBox.shrink();
+    final busy = _busy || sync.busy;
+    final last = sync.lastSyncAt;
+    return _SectionCard(
+      title: 'Abgleich',
+      subtitle: 'Favoriten, Wiedergabelisten, Verlauf und Wiedergabezähler zwischen Windows und Android teilen.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Wähle auf beiden Geräten denselben Ordner, zum Beispiel einen Cloud- oder Syncthing-Ordner. Rille führt dort beide Stände zusammen (Datei rille-abgleich.json) und ersetzt nichts.',
+            style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.lineSoft),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  sync.configured
+                      ? Icons.folder_open_rounded
+                      : Icons.folder_off_outlined,
+                  size: 17,
+                  color: AppColors.muted,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    sync.configured
+                        ? 'Ordner: ${sync.folderLabel}${last != null ? ' · zuletzt ${_formatDate(last)}' : ''}'
+                        : 'Noch kein Ordner gewählt.',
+                    style: AppText.small.copyWith(color: AppColors.textDim),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              PillButton(
+                key: const ValueKey<String>('sync-choose'),
+                label: sync.configured ? 'Ordner ändern' : 'Ordner wählen',
+                icon: Icons.folder_open_rounded,
+                dense: true,
+                onPressed: busy
+                    ? null
+                    : () => unawaited(_run(sync.chooseFolder)),
+              ),
+              if (sync.configured)
+                PillButton(
+                  key: const ValueKey<String>('sync-now'),
+                  label: sync.busy ? 'Gleiche ab …' : 'Jetzt abgleichen',
+                  icon: Icons.sync_rounded,
+                  dense: true,
+                  primary: false,
+                  onPressed: busy
+                      ? null
+                      : () => unawaited(_run(() => sync.syncNow(manual: true))),
+                ),
+              if (sync.configured)
+                PillButton(
+                  key: const ValueKey<String>('sync-clear'),
+                  label: 'Entfernen',
+                  icon: Icons.link_off_rounded,
+                  dense: true,
+                  primary: false,
+                  onPressed: busy ? null : () => unawaited(sync.clearFolder()),
+                ),
+            ],
+          ),
+          if (sync.error != null) _NoteRow(text: sync.error!, error: true),
+          if (sync.message != null) _NoteRow(text: sync.message!),
+        ],
+      ),
+    );
+  }
+}
+
+/// Optional Last.fm scrobbling.
+class _LastfmSection extends StatefulWidget {
+  const _LastfmSection();
+
+  @override
+  State<_LastfmSection> createState() => _LastfmSectionState();
+}
+
+class _LastfmSectionState extends State<_LastfmSection> {
+  final TextEditingController _key = TextEditingController();
+  final TextEditingController _secret = TextEditingController();
+  bool _filled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filled) return;
+    _filled = true;
+    final lastfm = context.read<LastfmController?>();
+    _key.text = lastfm?.apiKey ?? '';
+    _secret.text = lastfm?.apiSecret ?? '';
+  }
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _secret.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lastfm = context.watch<LastfmController?>();
+    if (lastfm == null) return const SizedBox.shrink();
+    final busy = lastfm.busy;
+    final status = <Widget>[
+      if (lastfm.error != null) _NoteRow(text: lastfm.error!, error: true),
+      if (lastfm.notice != null) _NoteRow(text: lastfm.notice!),
+    ];
+    return _SectionCard(
+      title: 'Last.fm',
+      subtitle: 'Optional: gespielte lokale Titel an ein Last.fm-Konto senden (Scrobbling).',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Rille sendet erst etwas, wenn du ein Konto verbindest. Erstelle unter last.fm/api/account/create einen API-Schlüssel und trage Schlüssel und Geheimnis ein. Ohne Verbindung bleibt alles offline. Läuft Last.fm nicht, warten die Titel in einer lokalen Liste.',
+            style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          if (lastfm.connected) ...<Widget>[
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 17,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    lastfm.username.isEmpty
+                        ? 'Mit Last.fm verbunden.'
+                        : 'Verbunden als ${lastfm.username}.',
+                    style: AppText.smallStrong,
+                  ),
+                ),
+                PillButton(
+                  key: const ValueKey<String>('lastfm-disconnect'),
+                  label: 'Trennen',
+                  icon: Icons.link_off_rounded,
+                  dense: true,
+                  primary: false,
+                  onPressed: busy ? null : () => unawaited(lastfm.disconnect()),
+                ),
+              ],
+            ),
+            if (lastfm.pendingCount > 0)
+              _NoteRow(
+                text:
+                    '${lastfm.pendingCount} ${lastfm.pendingCount == 1 ? 'Titel wartet' : 'Titel warten'} auf die Übertragung an Last.fm.',
+              ),
+          ] else ...<Widget>[
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final keyField = _CredentialField(
+                  label: 'API-Schlüssel',
+                  controller: _key,
+                );
+                final secretField = _CredentialField(
+                  label: 'Geheimnis (Shared Secret)',
+                  controller: _secret,
+                  obscure: true,
+                );
+                if (constraints.maxWidth < 520) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      keyField,
+                      const SizedBox(height: 10),
+                      secretField,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: keyField),
+                    const SizedBox(width: 12),
+                    Expanded(child: secretField),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: <Widget>[
+                if (lastfm.awaitingConfirm) ...<Widget>[
+                  PillButton(
+                    key: const ValueKey<String>('lastfm-finish'),
+                    label: busy ? 'Läuft …' : 'Verbindung abschließen',
+                    icon: Icons.check_rounded,
+                    dense: true,
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(lastfm.finishConnect()),
+                  ),
+                  PillButton(
+                    label: 'Abbrechen',
+                    icon: Icons.close_rounded,
+                    dense: true,
+                    primary: false,
+                    onPressed: busy ? null : lastfm.cancelConnect,
+                  ),
+                ] else
+                  PillButton(
+                    key: const ValueKey<String>('lastfm-connect'),
+                    label: busy ? 'Läuft …' : 'Im Browser verbinden',
+                    icon: Icons.open_in_browser_rounded,
+                    dense: true,
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(
+                            lastfm.connect(_key.text, _secret.text),
+                          ),
+                  ),
+              ],
+            ),
+          ],
+          ...status,
+        ],
+      ),
+    );
+  }
+}
+
+class _CredentialField extends StatelessWidget {
+  const _CredentialField({
+    required this.label,
+    required this.controller,
+    this.obscure = false,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool obscure;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: AppText.smallStrong),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          obscureText: obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: AppText.body.copyWith(fontSize: 13.5),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: '32 Zeichen',
+            hintStyle: AppText.small.copyWith(color: AppColors.faint),
+            filled: true,
+            fillColor: AppColors.surface.withValues(alpha: 0.7),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 11,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColors.lineSoft),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColors.accent),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,230 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_theme.dart';
+import '../../state/player_controller.dart';
+import 'controls.dart';
+
+/// Opens the sleep timer dialog.
+Future<void> showSleepTimerDialog(BuildContext context) {
+  return showMotionDialog<void>(
+    context,
+    barrierLabel: 'Sleep-Timer schließen',
+    builder: (_) => const SleepTimerDialog(),
+  );
+}
+
+/// Lets the user stop playback after a time or after the current track.
+class SleepTimerDialog extends StatelessWidget {
+  const SleepTimerDialog({super.key});
+
+  static const List<int> minuteOptions = <int>[15, 30, 45, 60];
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.watch<PlayerController>();
+    final remaining = player.sleepTimerRemaining;
+    final atTrackEnd = player.sleepAtTrackEnd;
+    final nothingActive = !atTrackEnd && remaining == null;
+    final status = atTrackEnd
+        ? 'Stoppt nach dem aktuellen Titel.'
+        : remaining != null
+        ? 'Noch ${_remainingLabel(remaining)}.'
+        : 'Kein Sleep-Timer aktiv.';
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(24, 22, 18, 22),
+          decoration: BoxDecoration(
+            color: AppColors.panelTop,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.line),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.55),
+                blurRadius: 60,
+                offset: const Offset(0, 24),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Sleep-Timer', style: AppText.title),
+                        SizedBox(height: 5),
+                        Text(
+                          'Wiedergabe automatisch stoppen.',
+                          style: AppText.small,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AppIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Sleep-Timer schließen',
+                    size: 34,
+                    iconSize: 19,
+                    background: AppColors.surface,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(
+                    alpha: nothingActive ? 0.05 : 0.1,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: nothingActive
+                        ? AppColors.lineSoft
+                        : AppColors.accent.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      nothingActive
+                          ? Icons.bedtime_outlined
+                          : Icons.bedtime_rounded,
+                      size: 17,
+                      color: nothingActive ? AppColors.muted : AppColors.accent,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        status,
+                        style: AppText.smallStrong.copyWith(
+                          color: nothingActive
+                              ? AppColors.textDim
+                              : AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Nach Zeit', style: AppText.smallStrong),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _SleepOption(
+                    label: 'Aus',
+                    selected: nothingActive,
+                    onTap: () => _apply(
+                      context,
+                      player,
+                      minutes: null,
+                      atTrackEnd: false,
+                    ),
+                  ),
+                  for (final minutes in minuteOptions)
+                    _SleepOption(
+                      label: '$minutes Minuten',
+                      selected:
+                          remaining != null &&
+                          remaining > Duration(minutes: minutes - 5) &&
+                          remaining <= Duration(minutes: minutes),
+                      onTap: () => _apply(
+                        context,
+                        player,
+                        minutes: minutes,
+                        atTrackEnd: false,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text('Nach dem Titel', style: AppText.smallStrong),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _SleepOption(
+                  label: 'Nach diesem Titel',
+                  selected: atTrackEnd,
+                  onTap: () =>
+                      _apply(context, player, minutes: null, atTrackEnd: true),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Der Timer gilt nur für diese Sitzung.',
+                style: AppText.small.copyWith(fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _remainingLabel(Duration remaining) {
+    final seconds = remaining.inSeconds;
+    if (seconds >= 60) {
+      final minutes = (seconds / 60).ceil();
+      return '$minutes Min.';
+    }
+    return '${seconds < 0 ? 0 : seconds} Sek.';
+  }
+
+  void _apply(
+    BuildContext context,
+    PlayerController player, {
+    required int? minutes,
+    required bool atTrackEnd,
+  }) {
+    if (atTrackEnd) {
+      player.setSleepTimer(null);
+      player.setSleepAtTrackEnd(true);
+    } else if (minutes == null) {
+      player.setSleepTimer(null);
+      player.setSleepAtTrackEnd(false);
+    } else {
+      player.setSleepAtTrackEnd(false);
+      player.setSleepTimer(Duration(minutes: minutes));
+    }
+    Navigator.of(context).pop();
+  }
+}
+
+class _SleepOption extends StatelessWidget {
+  const _SleepOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Sleep-Timer $label',
+      excludeSemantics: true,
+      child: FilterPill(label: label, selected: selected, onTap: onTap),
+    );
+  }
+}

@@ -1,0 +1,469 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_theme.dart';
+import '../../core/formatters.dart';
+import '../../models/track.dart';
+import '../../state/player_controller.dart';
+import 'controls.dart';
+import 'cover_art.dart';
+
+/// Opens the queue as a right-side sheet.
+Future<void> showQueuePanel(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Warteschlange schließen',
+    barrierColor: Colors.black.withValues(alpha: 0.55),
+    transitionDuration: AppMotion.dialog,
+    pageBuilder: (dialogContext, _, _) {
+      final screenWidth = MediaQuery.sizeOf(dialogContext).width;
+      final width = math.min(410.0, math.max(320.0, screenWidth - 24));
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Material(
+          color: AppColors.panelTop,
+          elevation: 24,
+          shadowColor: Colors.black,
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(24),
+            ),
+            side: BorderSide(color: AppColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: width,
+            height: double.infinity,
+            child: QueuePanel(onClose: () => Navigator.of(dialogContext).pop()),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: curved, child: child),
+      );
+    },
+  );
+}
+
+class QueuePanel extends StatelessWidget {
+  const QueuePanel({super.key, required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.watch<PlayerController>();
+    final current = player.currentTrack;
+    final next = player.upNext;
+    final repeatOne = player.repeatMode == RepeatSetting.one;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 22, 14, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text('Warteschlange', style: AppText.title),
+                    const SizedBox(height: 5),
+                    Text(
+                      current == null
+                          ? 'Noch keine Titel'
+                          : '${player.queue.length} Titel in der Warteschlange',
+                      style: AppText.small,
+                    ),
+                  ],
+                ),
+              ),
+              AppIconButton(
+                icon: Icons.close_rounded,
+                tooltip: 'Warteschlange schließen',
+                size: 34,
+                iconSize: 19,
+                background: AppColors.surface,
+                onPressed: onClose,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (current == null)
+          const Expanded(child: _EmptyQueue())
+        else ...<Widget>[
+          Expanded(
+            child: repeatOne || next.isEmpty
+                ? _StaticQueue(
+                    player: player,
+                    current: current,
+                    repeatOne: repeatOne,
+                  )
+                : ReorderableListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (oldIndex, newIndex) {
+                      // onReorderItem reports the index after the entry was
+                      // removed; the controller expects the position before
+                      // removal, like the classic reorder callback.
+                      final target = newIndex > oldIndex
+                          ? newIndex + 1
+                          : newIndex;
+                      player.moveUpcoming(oldIndex, target);
+                    },
+                    proxyDecorator: (child, index, animation) {
+                      return Material(
+                        color: AppColors.surfaceHigh.withValues(alpha: 0.96),
+                        elevation: 8,
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: child,
+                      );
+                    },
+                    header: _QueueListHeader(current: current, hint: null),
+                    children: <Widget>[
+                      for (var i = 0; i < next.length; i++)
+                        Padding(
+                          key: ValueKey<String>('queue-${next[i].path}-$i'),
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: _QueueTile(
+                            track: next[i],
+                            active: false,
+                            onTap: () => unawaited(player.jumpToUpNext(i)),
+                            trailing: <Widget>[
+                              _DragHandle(index: i),
+                              AppIconButton(
+                                icon: Icons.close_rounded,
+                                tooltip: 'Aus Warteschlange entfernen',
+                                size: 28,
+                                iconSize: 16,
+                                color: AppColors.muted,
+                                onPressed: () => player.removeUpcomingAt(i),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 18, 18),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    _modeSummary(player),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.small.copyWith(fontSize: 11.5),
+                  ),
+                ),
+                TextLink(
+                  label: 'Leeren',
+                  onTap: () {
+                    unawaited(player.clearQueue());
+                    onClose();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _modeSummary(PlayerController player) {
+    final repeat = switch (player.repeatMode) {
+      RepeatSetting.off => 'ohne Wiederholung',
+      RepeatSetting.all => 'alle wiederholen',
+      RepeatSetting.one => 'Titel wiederholen',
+    };
+    final shuffle = player.shuffle ? 'Zufall' : 'Reihenfolge';
+    return '$shuffle · $repeat';
+  }
+}
+
+/// Header of the queue list: the current track and the "up next" label.
+class _QueueListHeader extends StatelessWidget {
+  const _QueueListHeader({required this.current, required this.hint});
+
+  final Track current;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Text(
+            'Läuft gerade',
+            style: TextStyle(
+              fontFamily: AppText.family,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.accent,
+            ),
+          ),
+        ),
+        _QueueTile(track: current, active: true),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Row(
+            children: <Widget>[
+              Text(
+                'Als Nächstes',
+                style: AppText.label.copyWith(color: AppColors.muted),
+              ),
+              if (hint == null) ...<Widget>[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Ziehen zum Umsortieren',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.small.copyWith(fontSize: 10.5),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.drag_handle_rounded,
+                  size: 13,
+                  color: AppColors.faint,
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (hint != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: Text(hint!, style: AppText.small),
+          ),
+      ],
+    );
+  }
+}
+
+/// Queue list used when nothing is up next or a single title repeats.
+class _StaticQueue extends StatelessWidget {
+  const _StaticQueue({
+    required this.player,
+    required this.current,
+    required this.repeatOne,
+  });
+
+  final PlayerController player;
+  final Track current;
+  final bool repeatOne;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      children: <Widget>[
+        _QueueListHeader(
+          current: current,
+          hint: repeatOne
+              ? 'Titel wiederholen ist aktiv. Schalte die Wiederholung aus, um Titel zu verschieben oder zu entfernen.'
+              : 'Die Warteschlange ist zu Ende.',
+        ),
+      ],
+    );
+  }
+}
+
+class _DragHandle extends StatelessWidget {
+  const _DragHandle({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Zum Umsortieren ziehen',
+      child: ReorderableDragStartListener(
+        index: index,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: const SizedBox(
+            width: 28,
+            height: 34,
+            child: Icon(
+              Icons.drag_handle_rounded,
+              size: 18,
+              color: AppColors.faint,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyQueue extends StatelessWidget {
+  const _EmptyQueue();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.queue_music_rounded,
+                color: AppColors.muted,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Nichts in der Warteschlange',
+              textAlign: TextAlign.center,
+              style: AppText.bodyStrong,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Starte einen Titel oder füge Songs über das Plus-Symbol hinzu.',
+              textAlign: TextAlign.center,
+              style: AppText.small,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QueueTile extends StatelessWidget {
+  const _QueueTile({
+    required this.track,
+    required this.active,
+    this.onTap,
+    this.trailing = const <Widget>[],
+  });
+
+  final Track track;
+  final bool active;
+  final VoidCallback? onTap;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverBuilder(
+      builder: (context, hovered) {
+        final background = active
+            ? AppColors.accent.withValues(alpha: 0.085)
+            : hovered
+            ? Colors.white.withValues(alpha: 0.055)
+            : Colors.transparent;
+        return AnimatedContainer(
+          duration: AppMotion.duration(120),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+            border: active
+                ? Border.all(color: AppColors.accent.withValues(alpha: 0.18))
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              hoverColor: Colors.transparent,
+              splashColor: Colors.white.withValues(alpha: 0.05),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: <Widget>[
+                    SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: CoverArt(
+                        seed: track.coverSeed,
+                        imagePath: track.coverPath,
+                        imageUrl: track.imageUrl,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.bodyStrong.copyWith(
+                              fontSize: 13.5,
+                              color: active ? AppColors.accent : AppColors.text,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            track.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.small,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (active)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          right: trailing.isEmpty ? 6 : 0,
+                        ),
+                        child: Icon(
+                          Icons.graphic_eq_rounded,
+                          size: 18,
+                          color: AppColors.accent,
+                        ),
+                      )
+                    else
+                      Text(formatDuration(track.duration), style: AppText.time),
+                    ...trailing,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

@@ -1,0 +1,18 @@
+name: mk_audio
+description: Short-named local fork of media_kit_libs_windows_audio that bundles the libmpv audio libraries.
+version: 1.0.9
+publish_to: 'none'
+
+environment:
+  sdk: ">=2.17.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: MkAudioPluginCApi

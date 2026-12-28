@@ -16,7 +16,7 @@ Rille ist ein ruhiger Musikplayer für lokale Audiodateien auf Windows und Andro
 | --- | --- | --- |
 | ![Rille auf Android: Startseite im Handy-Layout](docs/screenshots/android-start.png) | ![Rille auf Android: Jetzt läuft](docs/screenshots/android-now-playing.png) | ![Rille auf Android: Entdecken mit Meistgespielt](docs/screenshots/android-discover.png) |
 
-Die Bilder zeigen Rille mit einer Demo-Bibliothek. Die Windows-Bilder sind Bildschirmfotos der App. Die Android-Bilder zeigen das Handy-Layout, gerendert aus der App (ohne Android-Statusleiste).
+Die Bilder zeigen Rille mit einer Demo-Bibliothek. Die Windows-Bilder sind Bildschirmfotos der App. Die Android-Bilder zeigen das Handy-Layout, gerendert aus der App, ohne Android-Statusleiste; die Android-Fassung lief bisher auf keinem echten Gerät.
 
 ## Herunterladen
 

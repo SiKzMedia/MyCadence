@@ -2,6 +2,22 @@
 
 Rille ist ein ruhiger Musikplayer für lokale Audiodateien auf Windows und Android. Die Oberfläche ist an Spotify angelehnt, aber bewusst minimalistischer: dunkle Flächen, eine Limette-Akzentfarbe, klare Listen und keine Ablenkung. Kein Konto nötig, keine Telemetrie – deine Dateien bleiben unverändert auf dem Gerät. Online-Funktionen sind optional: Online-Cover lassen sich in den Einstellungen abschalten, YouTube wird nur genutzt, wenn du die YouTube-Seite öffnest und dort einen Titel startest oder einen Link einfügst, und Spotify nur, wenn du auf der Spotify-Seite dein eigenes Konto verbindest.
 
+## Eindrücke
+
+**Windows**
+
+| Startseite | Jetzt läuft | Album |
+| --- | --- | --- |
+| ![Rille unter Windows: Startseite mit Schnellzugriff und Alben](docs/screenshots/windows-start.png) | ![Rille unter Windows: Jetzt läuft mit Cover, Fortschritt und Tasten](docs/screenshots/windows-now-playing.png) | ![Rille unter Windows: Albumseite mit Titelliste](docs/screenshots/windows-album.png) |
+
+**Android**
+
+| Startseite | Jetzt läuft | Entdecken |
+| --- | --- | --- |
+| ![Rille auf Android: Startseite im Handy-Layout](docs/screenshots/android-start.png) | ![Rille auf Android: Jetzt läuft](docs/screenshots/android-now-playing.png) | ![Rille auf Android: Entdecken mit Meistgespielt](docs/screenshots/android-discover.png) |
+
+Die Bilder zeigen Rille mit einer Demo-Bibliothek. Die Windows-Bilder sind Bildschirmfotos der App. Die Android-Bilder zeigen das Handy-Layout, gerendert aus der App (ohne Android-Statusleiste).
+
 ## Herunterladen
 
 Fertige Fassungen liegen unter [Releases](https://github.com/rjartz2015/rille/releases/latest) bereit, ohne dass du Rille selbst bauen musst:

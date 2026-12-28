@@ -11,7 +11,7 @@ Fertige Fassungen liegen unter [Releases](https://github.com/rjartz2015/rille/re
 
 ## Starten
 
-Die fertige App liegt unter:
+Nach dem Selbstbauen liegt die fertige App unter:
 
 ```
 build\windows\x64\runner\Release\rille.exe

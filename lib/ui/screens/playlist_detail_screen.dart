@@ -204,14 +204,14 @@ class PlaylistDetailScreen extends StatelessWidget {
                               ),
                             ),
                             SizedBox(
-                              width: 48,
+                              width: 72,
                               child: Text(
                                 tr('Duration', 'Dauer'),
                                 textAlign: TextAlign.right,
                                 style: AppText.label,
                               ),
                             ),
-                            const SizedBox(width: 68),
+                            const SizedBox(width: 44),
                           ],
                         ),
                         const SizedBox(height: 9),

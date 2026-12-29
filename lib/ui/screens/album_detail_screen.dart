@@ -78,7 +78,7 @@ class AlbumDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 106),
                             SizedBox(
-                              width: 48,
+                              width: 72,
                               child: Text(
                                 tr('Duration', 'Dauer'),
                                 textAlign: TextAlign.right,

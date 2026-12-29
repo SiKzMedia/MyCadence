@@ -1289,7 +1289,7 @@ class _BackupSectionState extends State<_BackupSection> {
     try {
       final raw = await AppStorage().exportUserBackup();
       final uri = await FilePicker.saveFile(
-        fileName: 'rille-sicherung.json',
+        fileName: tr('rille-backup.json', 'rille-sicherung.json'),
         bytes: utf8.encoder.convert(raw),
         mimeType: 'application/json',
         dialogTitle: tr('Save backup', 'Sicherung speichern'),

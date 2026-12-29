@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../core/l10n.dart';
+import '../services/windows_integration.dart';
 import 'library_controller.dart';
 import 'player_controller.dart';
 import 'settings_controller.dart';
@@ -14,6 +16,8 @@ void bindSettingsEffects({
   required PlayerController player,
 }) {
   void apply() {
+    // Native window title and tray menu follow the selected app language.
+    unawaited(WindowsIntegration().setLanguage(L10n.language.name));
     library.setOnlineCoversEnabled(settings.onlineCovers);
     unawaited(
       player.setEqualizer(

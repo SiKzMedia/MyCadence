@@ -66,7 +66,7 @@ class MainActivity : FlutterActivity() {
                 "update" -> {
                     val args = call.arguments as? Map<*, *>
                     if (args == null) {
-                        result.error("bad_args", "Der Wiedergabe-Zustand fehlt.", null)
+                        result.error("bad_args", "Missing playback state.", null)
                     } else {
                         val state = MediaNotificationState(
                             title = args["title"]?.toString()?.takeIf { it.isNotBlank() }
@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
                             coverPath = args["coverPath"]?.toString(),
                             positionMs = (args["positionMs"] as? Number)?.toLong() ?: 0L,
                             durationMs = (args["durationMs"] as? Number)?.toLong() ?: 0L,
+                            german = args["german"] == true,
                         )
                         MediaPlaybackService.update(applicationContext, state)
                         result.success(null)
@@ -101,7 +102,7 @@ class MainActivity : FlutterActivity() {
                     "readFile" -> {
                         val folder = call.argument<String>("folder")
                         if (folder == null) {
-                            result.error("bad_args", "Der Ordner fehlt.", null)
+                            result.error("bad_args", "Missing folder.", null)
                         } else {
                             Thread {
                                 try {
@@ -111,7 +112,7 @@ class MainActivity : FlutterActivity() {
                                     runOnUiThread {
                                         result.error(
                                             "sync_read_failed",
-                                            "Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.",
+                                            "The folder is no longer reachable. Select it again.",
                                             null
                                         )
                                     }
@@ -123,7 +124,7 @@ class MainActivity : FlutterActivity() {
                         val folder = call.argument<String>("folder")
                         val content = call.argument<String>("content")
                         if (folder == null || content == null) {
-                            result.error("bad_args", "Ordner oder Inhalt fehlt.", null)
+                            result.error("bad_args", "Missing folder or content.", null)
                         } else {
                             Thread {
                                 try {
@@ -133,7 +134,7 @@ class MainActivity : FlutterActivity() {
                                     runOnUiThread {
                                         result.error(
                                             "sync_write_failed",
-                                            "Die Abgleichdatei konnte nicht geschrieben werden.",
+                                            "The sync file could not be written.",
                                             null
                                         )
                                     }
@@ -203,7 +204,7 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (pendingPermissionResult != null) {
-            result.error("permission_pending", "Die Berechtigungsabfrage ist bereits offen.", null)
+            result.error("permission_pending", "The permission dialog is already open.", null)
             return
         }
         pendingPermissionResult = result
@@ -232,7 +233,7 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (pendingNotificationPermissionResult != null) {
-            result.error("permission_pending", "Die Berechtigungsabfrage ist bereits offen.", null)
+            result.error("permission_pending", "The permission dialog is already open.", null)
             return
         }
         pendingNotificationPermissionResult = result
@@ -276,7 +277,7 @@ class MainActivity : FlutterActivity() {
 
     private fun pickSyncFolder(result: MethodChannel.Result) {
         if (pendingSyncFolderResult != null) {
-            result.error("picker_pending", "Die Ordnerauswahl ist bereits offen.", null)
+            result.error("picker_pending", "The folder picker is already open.", null)
             return
         }
         pendingSyncFolderResult = result
@@ -291,7 +292,7 @@ class MainActivity : FlutterActivity() {
             pendingSyncFolderResult = null
             result.error(
                 "picker_failed",
-                "Die Ordnerauswahl konnte nicht geöffnet werden.",
+                "The folder picker could not be opened.",
                 null
             )
         }

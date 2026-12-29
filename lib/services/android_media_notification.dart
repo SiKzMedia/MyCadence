@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../core/l10n.dart';
+
 /// Playback state shown in the Android status bar notification and the
 /// system media controls (lock screen, quick settings).
 class AndroidMediaNotificationState {
@@ -109,6 +111,7 @@ class AndroidMediaNotification {
         'coverPath': state.coverPath,
         'positionMs': state.position.inMilliseconds,
         'durationMs': state.duration.inMilliseconds,
+        'german': L10n.isGerman,
       });
     } catch (_) {
       // The notification is optional; playback keeps working without it.

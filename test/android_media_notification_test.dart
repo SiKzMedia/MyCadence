@@ -94,6 +94,7 @@ void main() {
         'coverPath': '/covers/a.jpg',
         'positionMs': 42000,
         'durationMs': 180000,
+        'german': false,
       });
       // A paused update does not ask for the notification permission.
       expect(

@@ -73,6 +73,37 @@ void main() {
     expect(calls[2].arguments, isNull);
   });
 
+  test('tells the runner which language is active', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    final integration = WindowsIntegration(channel: channel);
+    addTearDown(integration.dispose);
+
+    await integration.setLanguage('en');
+    await integration.setLanguage('de');
+
+    expect(calls.map((call) => call.method), <String>[
+      'setLanguage',
+      'setLanguage',
+    ]);
+    expect(
+      Map<String, Object?>.from(calls[0].arguments as Map)['german'],
+      isFalse,
+    );
+    expect(
+      Map<String, Object?>.from(calls[1].arguments as Map)['german'],
+      isTrue,
+    );
+  });
+
   test('reports dropped paths and system media buttons', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async => null);

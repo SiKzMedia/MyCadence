@@ -33,6 +33,8 @@ data class MediaNotificationState(
     val coverPath: String?,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    // True while the app's interface language is German.
+    val german: Boolean = false,
 )
 
 /**
@@ -146,7 +148,7 @@ class MediaPlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        createChannel()
+        createChannel(MediaNotificationBridge.state?.german == true)
         session = MediaSession(this, "Rille").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = MediaNotificationBridge.sendCommand("play")
@@ -203,16 +205,19 @@ class MediaPlaybackService : Service() {
         super.onDestroy()
     }
 
-    private fun createChannel() {
+    private fun createChannel(german: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        // Creating the channel again with the same id updates its name and
+        // description, so they follow the app language chosen in the settings.
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Wiedergabe",
+            if (german) "Wiedergabe" else "Playback",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Steuerung der lokalen Wiedergabe"
+            description =
+                if (german) "Steuerung der lokalen Wiedergabe"
+                else "Control local playback"
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
@@ -221,6 +226,7 @@ class MediaPlaybackService : Service() {
 
     /** Posts the notification and keeps the service in the foreground. */
     private fun show(state: MediaNotificationState) {
+        createChannel(state.german)
         updateFocusForState(state.playing)
         val notification = buildNotification(state)
         try {
@@ -347,7 +353,7 @@ class MediaPlaybackService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_previous,
-                    "Vorheriger Titel",
+                    if (state.german) "Vorheriger Titel" else "Previous track",
                     actionIntent(ACTION_PREVIOUS, REQUEST_PREVIOUS)
                 ).build()
             )
@@ -355,14 +361,18 @@ class MediaPlaybackService : Service() {
                 Notification.Action.Builder(
                     if (state.playing) android.R.drawable.ic_media_pause
                     else android.R.drawable.ic_media_play,
-                    if (state.playing) "Pause" else "Abspielen",
+                    if (state.german) {
+                        if (state.playing) "Pause" else "Abspielen"
+                    } else {
+                        if (state.playing) "Pause" else "Play"
+                    },
                     actionIntent(ACTION_TOGGLE, REQUEST_TOGGLE)
                 ).build()
             )
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_next,
-                    "Nächster Titel",
+                    if (state.german) "Nächster Titel" else "Next track",
                     actionIntent(ACTION_NEXT, REQUEST_NEXT)
                 ).build()
             )

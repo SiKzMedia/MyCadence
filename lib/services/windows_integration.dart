@@ -126,6 +126,20 @@ class WindowsIntegration {
     }
   }
 
+  /// Tells the runner which UI language is active, so the window title and
+  /// the tray menu use the same language as the app.
+  Future<void> setLanguage(String language) async {
+    try {
+      await _channel.invokeMethod<void>('setLanguage', <String, Object>{
+        'german': language == 'de',
+      });
+    } on MissingPluginException {
+      // Not running on Windows or without the native runner.
+    } on PlatformException {
+      // The window keeps its default title.
+    }
+  }
+
   void dispose() {
     if (!_started) return;
     _started = false;

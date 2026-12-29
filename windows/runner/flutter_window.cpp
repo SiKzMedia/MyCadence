@@ -150,6 +150,10 @@ bool FlutterWindow::OnCreate() {
                         DoubleArg(*args, "height", 140.0));
           }
           result->Success();
+        } else if (call.method_name() == "setLanguage") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          SetLanguage(args != nullptr && BoolArg(*args, "german"));
+          result->Success();
         } else {
           result->NotImplemented();
         }
@@ -247,18 +251,30 @@ void FlutterWindow::ShowMainWindow() {
   ::SetForegroundWindow(hwnd);
 }
 
+void FlutterWindow::SetLanguage(bool german) {
+  german_ = german;
+  HWND hwnd = GetHandle();
+  if (hwnd != nullptr) {
+    ::SetWindowTextW(hwnd, german_ ? L"Rille - Offline-Musikplayer"
+                                   : L"Rille - Music player");
+  }
+}
+
 void FlutterWindow::ShowTrayMenu() {
   HWND hwnd = GetHandle();
   if (hwnd == nullptr) return;
   HMENU menu = ::CreatePopupMenu();
   if (menu == nullptr) return;
-  ::AppendMenuW(menu, MF_STRING, kTrayShow, L"Rille anzeigen");
+  ::AppendMenuW(menu, MF_STRING, kTrayShow,
+                german_ ? L"Rille anzeigen" : L"Show Rille");
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  ::AppendMenuW(menu, MF_STRING, kTrayToggle, L"Abspielen / Pause");
-  ::AppendMenuW(menu, MF_STRING, kTrayNext, L"Weiter");
-  ::AppendMenuW(menu, MF_STRING, kTrayPrevious, L"Zur\u00fcck");
+  ::AppendMenuW(menu, MF_STRING, kTrayToggle,
+                german_ ? L"Abspielen / Pause" : L"Play / Pause");
+  ::AppendMenuW(menu, MF_STRING, kTrayNext, german_ ? L"Weiter" : L"Next");
+  ::AppendMenuW(menu, MF_STRING, kTrayPrevious,
+                german_ ? L"Zur\u00fcck" : L"Previous");
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  ::AppendMenuW(menu, MF_STRING, kTrayQuit, L"Beenden");
+  ::AppendMenuW(menu, MF_STRING, kTrayQuit, german_ ? L"Beenden" : L"Quit");
   POINT cursor = {};
   ::GetCursorPos(&cursor);
   // Required so the menu closes when the user clicks somewhere else.

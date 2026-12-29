@@ -146,12 +146,13 @@ class SyncController extends ChangeNotifier {
         'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
       );
     } on PlatformException catch (error) {
-      _error =
-          error.message ??
-          tr(
-            'The folder could not be selected.',
-            'Der Ordner konnte nicht gewählt werden.',
-          );
+      _error = _platformSyncError(
+        error,
+        tr(
+          'The folder could not be selected.',
+          'Der Ordner konnte nicht gewählt werden.',
+        ),
+      );
     } catch (_) {
       _error = tr(
         'The folder could not be selected.',
@@ -283,11 +284,13 @@ class SyncController extends ChangeNotifier {
         );
       } on PlatformException catch (error) {
         throw SyncException(
-          error.message ??
-              tr(
-                'The folder is no longer reachable. Select it again.',
-                'Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.',
-              ),
+          _platformSyncError(
+            error,
+            tr(
+              'The folder is no longer reachable. Select it again.',
+              'Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.',
+            ),
+          ),
         );
       }
     }
@@ -334,11 +337,13 @@ class SyncController extends ChangeNotifier {
         );
       } on PlatformException catch (error) {
         throw SyncException(
-          error.message ??
-              tr(
-                'The sync file could not be written.',
-                'Die Abgleichdatei konnte nicht geschrieben werden.',
-              ),
+          _platformSyncError(
+            error,
+            tr(
+              'The sync file could not be written.',
+              'Die Abgleichdatei konnte nicht geschrieben werden.',
+            ),
+          ),
         );
       }
     }
@@ -389,4 +394,27 @@ class SyncController extends ChangeNotifier {
     playlists?.removeListener(_onLocalChanged);
     super.dispose();
   }
+}
+
+/// Turns the error codes of the Android sync channel into text in the
+/// current UI language; unknown codes fall back to the native message.
+String _platformSyncError(PlatformException error, String fallback) {
+  switch (error.code) {
+    case 'sync_read_failed':
+      return tr(
+        'The folder is no longer reachable. Select it again.',
+        'Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.',
+      );
+    case 'sync_write_failed':
+      return tr(
+        'The sync file could not be written.',
+        'Die Abgleichdatei konnte nicht geschrieben werden.',
+      );
+    case 'picker_failed':
+      return tr(
+        'The folder picker could not be opened.',
+        'Die Ordnerauswahl konnte nicht geöffnet werden.',
+      );
+  }
+  return error.message ?? fallback;
 }

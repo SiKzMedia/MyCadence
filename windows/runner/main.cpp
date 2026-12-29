@@ -108,7 +108,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   Win32Window::Point origin(start_x, start_y);
   Win32Window::Size size(start_width, start_height);
-  if (!window.Create(L"Rille - Offline-Musikplayer", origin, size)) {
+  if (!window.Create(L"Rille - Music player", origin, size)) {
     if (single_instance != nullptr) ::CloseHandle(single_instance);
     return EXIT_FAILURE;
   }

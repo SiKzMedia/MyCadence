@@ -49,7 +49,7 @@ Future<void> _openDialog(WidgetTester tester, String buttonLabel) async {
   await tester.tap(button);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  expect(find.text('Wiedergabe automatisch stoppen.'), findsOneWidget);
+  expect(find.text('Stop playback automatically.'), findsOneWidget);
 }
 
 Future<void> _tapOption(WidgetTester tester, String label) async {
@@ -77,7 +77,7 @@ void main() {
     expect(player.sleepTimerEndsAt, isNull);
     expect(player.sleepTimerRemaining, isNull);
     expect(engine.calls, contains('pause'));
-    expect(player.takeNotice(), 'Sleep-Timer: Wiedergabe gestoppt.');
+    expect(player.takeNotice(), 'Sleep timer: playback stopped.');
     expect(player.takeNotice(), isNull);
   });
 
@@ -99,7 +99,7 @@ void main() {
     expect(player.sleepAtTrackEnd, isFalse);
     expect(
       player.takeNotice(),
-      'Sleep-Timer: Wiedergabe nach diesem Titel gestoppt.',
+      'Sleep timer: playback stopped after this track.',
     );
   });
 
@@ -131,33 +131,33 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    expect(find.text('Sleep-Timer'), findsOneWidget);
+    expect(find.text('Sleep timer'), findsOneWidget);
     expect(find.byIcon(Icons.bedtime_outlined), findsOneWidget);
 
     // 15 minutes.
-    await _openDialog(tester, 'Sleep-Timer');
-    expect(find.text('Kein Sleep-Timer aktiv.'), findsOneWidget);
-    await _tapOption(tester, '15 Minuten');
+    await _openDialog(tester, 'Sleep timer');
+    expect(find.text('No sleep timer active.'), findsOneWidget);
+    await _tapOption(tester, '15 minutes');
     expect(player.sleepTimerEndsAt, isNotNull);
     expect(player.sleepAtTrackEnd, isFalse);
-    expect(find.text('Wiedergabe automatisch stoppen.'), findsNothing);
+    expect(find.text('Stop playback automatically.'), findsNothing);
     expect(find.byIcon(Icons.bedtime_rounded), findsOneWidget);
 
     // Reopen: the running timer is shown, then switch to track end.
-    await _openDialog(tester, 'Sleep-Timer');
-    expect(find.textContaining('Noch 15 Min.'), findsOneWidget);
-    await _tapOption(tester, 'Nach diesem Titel');
+    await _openDialog(tester, 'Sleep timer');
+    expect(find.textContaining('15 min left.'), findsOneWidget);
+    await _tapOption(tester, 'After this track');
     expect(player.sleepAtTrackEnd, isTrue);
     expect(player.sleepTimerEndsAt, isNull);
-    expect(find.text('Stopp nach Titel'), findsOneWidget);
+    expect(find.text('Stop after track'), findsOneWidget);
 
     // Reopen again: turning the timer off.
-    await _openDialog(tester, 'Stopp nach Titel');
-    expect(find.text('Stoppt nach dem aktuellen Titel.'), findsOneWidget);
-    await _tapOption(tester, 'Aus');
+    await _openDialog(tester, 'Stop after track');
+    expect(find.text('Stops after the current track.'), findsOneWidget);
+    await _tapOption(tester, 'Off');
     expect(player.sleepAtTrackEnd, isFalse);
     expect(player.sleepTimerEndsAt, isNull);
-    expect(find.text('Sleep-Timer'), findsOneWidget);
+    expect(find.text('Sleep timer'), findsOneWidget);
     expect(find.byIcon(Icons.bedtime_outlined), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 100));

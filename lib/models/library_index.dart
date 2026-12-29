@@ -146,9 +146,10 @@ LibraryIndex buildLibraryIndex(List<Track> tracks) {
     );
   }
   artists.sort((a, b) {
-    const unknown = 'unbekannter künstler';
-    final aUnknown = _norm(a.name) == unknown;
-    final bUnknown = _norm(b.name) == unknown;
+    // Fallback artist names in both UI languages sort to the end.
+    const unknown = <String>{'unbekannter künstler', 'unknown artist'};
+    final aUnknown = unknown.contains(_norm(a.name));
+    final bUnknown = unknown.contains(_norm(b.name));
     if (aUnknown != bUnknown) return aUnknown ? 1 : -1;
     return _norm(a.name).compareTo(_norm(b.name));
   });

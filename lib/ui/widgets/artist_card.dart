@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/artist.dart';
 import 'controls.dart';
 import 'cover_art.dart';
@@ -41,7 +42,10 @@ class _ArtistCardState extends State<ArtistCard> {
   @override
   Widget build(BuildContext context) {
     final artist = widget.artist;
-    final label = '${artist.name}, ${artist.tracks.length} Titel';
+    final label = tr(
+      '${artist.name}, ${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
+      '${artist.name}, ${artist.tracks.length} Titel',
+    );
     return FocusableActionDetector(
       focusNode: _focusNode,
       onFocusChange: (value) {
@@ -137,7 +141,10 @@ class _ArtistCardState extends State<ArtistCard> {
                               child: PlayCircleButton(
                                 playing: false,
                                 size: 40,
-                                tooltip: '${artist.name} abspielen',
+                                tooltip: tr(
+                                  'Play ${artist.name}',
+                                  '${artist.name} abspielen',
+                                ),
                                 onPressed: widget.onPlay,
                               ),
                             ),
@@ -156,7 +163,10 @@ class _ArtistCardState extends State<ArtistCard> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${artist.tracks.length} Titel',
+                    tr(
+                      '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
+                      '${artist.tracks.length} Titel',
+                    ),
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: AppText.small,

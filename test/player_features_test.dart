@@ -209,7 +209,7 @@ void main() {
       expect(player.playing, isFalse);
       expect(
         player.takeError(),
-        'Dieser Titel konnte nicht abgespielt werden.',
+        'This track could not be played.',
       );
 
       await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -321,7 +321,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(player.playing, isFalse);
       expect(player.sleepTimerEndsAt, isNull);
-      expect(player.takeNotice(), 'Sleep-Timer: Wiedergabe gestoppt.');
+      expect(player.takeNotice(), 'Sleep timer: playback stopped.');
       expect(player.takeNotice(), isNull);
       expect(engine.calls, contains('pause'));
     });
@@ -359,7 +359,7 @@ void main() {
       expect(player.position, player.duration);
       expect(
         player.takeNotice(),
-        'Sleep-Timer: Wiedergabe nach diesem Titel gestoppt.',
+        'Sleep timer: playback stopped after this track.',
       );
     });
 

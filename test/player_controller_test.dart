@@ -875,7 +875,7 @@ void main() {
       await local.playTracks(<Track>[_youtubeTrack('vid3', 'Ohne Dienst')]);
       expect(local.playing, isFalse);
       expect(localEngine.openedUrls, isEmpty);
-      expect(local.takeError(), 'YouTube-Wiedergabe ist nicht eingerichtet.');
+      expect(local.takeError(), 'YouTube playback is not set up.');
     });
 
     test(

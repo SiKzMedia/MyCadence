@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
@@ -16,7 +17,7 @@ Future<void> showQueuePanel(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Warteschlange schließen',
+    barrierLabel: tr('Close queue', 'Warteschlange schließen'),
     barrierColor: Colors.black.withValues(alpha: 0.55),
     transitionDuration: AppMotion.dialog,
     pageBuilder: (dialogContext, _, _) {
@@ -84,12 +85,15 @@ class QueuePanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Text('Warteschlange', style: AppText.title),
+                    Text(tr('Queue', 'Warteschlange'), style: AppText.title),
                     const SizedBox(height: 5),
                     Text(
                       current == null
-                          ? 'Noch keine Titel'
-                          : '${player.queue.length} Titel in der Warteschlange',
+                          ? tr('No tracks yet', 'Noch keine Titel')
+                          : tr(
+                              '${player.queue.length} ${player.queue.length == 1 ? 'track' : 'tracks'} in the queue',
+                              '${player.queue.length} Titel in der Warteschlange',
+                            ),
                       style: AppText.small,
                     ),
                   ],
@@ -97,7 +101,7 @@ class QueuePanel extends StatelessWidget {
               ),
               AppIconButton(
                 icon: Icons.close_rounded,
-                tooltip: 'Warteschlange schließen',
+                tooltip: tr('Close queue', 'Warteschlange schließen'),
                 size: 34,
                 iconSize: 19,
                 background: AppColors.surface,
@@ -152,7 +156,10 @@ class QueuePanel extends StatelessWidget {
                               _DragHandle(index: i),
                               AppIconButton(
                                 icon: Icons.close_rounded,
-                                tooltip: 'Aus Warteschlange entfernen',
+                                tooltip: tr(
+                                  'Remove from queue',
+                                  'Aus Warteschlange entfernen',
+                                ),
                                 size: 28,
                                 iconSize: 16,
                                 color: AppColors.muted,
@@ -177,7 +184,7 @@ class QueuePanel extends StatelessWidget {
                   ),
                 ),
                 TextLink(
-                  label: 'Leeren',
+                  label: tr('Clear', 'Leeren'),
                   onTap: () {
                     unawaited(player.clearQueue());
                     onClose();
@@ -193,11 +200,13 @@ class QueuePanel extends StatelessWidget {
 
   String _modeSummary(PlayerController player) {
     final repeat = switch (player.repeatMode) {
-      RepeatSetting.off => 'ohne Wiederholung',
-      RepeatSetting.all => 'alle wiederholen',
-      RepeatSetting.one => 'Titel wiederholen',
+      RepeatSetting.off => tr('no repeat', 'ohne Wiederholung'),
+      RepeatSetting.all => tr('repeat all', 'alle wiederholen'),
+      RepeatSetting.one => tr('repeat track', 'Titel wiederholen'),
     };
-    final shuffle = player.shuffle ? 'Zufall' : 'Reihenfolge';
+    final shuffle = player.shuffle
+        ? tr('shuffle', 'Zufall')
+        : tr('in order', 'Reihenfolge');
     return '$shuffle · $repeat';
   }
 }
@@ -217,7 +226,7 @@ class _QueueListHeader extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: Text(
-            'Läuft gerade',
+            tr('Now playing', 'Läuft gerade'),
             style: TextStyle(
               fontFamily: AppText.family,
               fontSize: 12,
@@ -233,14 +242,14 @@ class _QueueListHeader extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Text(
-                'Als Nächstes',
+                tr('Up next', 'Als Nächstes'),
                 style: AppText.label.copyWith(color: AppColors.muted),
               ),
               if (hint == null) ...<Widget>[
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Ziehen zum Umsortieren',
+                    tr('Drag to reorder', 'Ziehen zum Umsortieren'),
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -287,8 +296,11 @@ class _StaticQueue extends StatelessWidget {
         _QueueListHeader(
           current: current,
           hint: repeatOne
-              ? 'Titel wiederholen ist aktiv. Schalte die Wiederholung aus, um Titel zu verschieben oder zu entfernen.'
-              : 'Die Warteschlange ist zu Ende.',
+              ? tr(
+                  'Repeat track is on. Turn repeat off to move or remove tracks.',
+                  'Titel wiederholen ist aktiv. Schalte die Wiederholung aus, um Titel zu verschieben oder zu entfernen.',
+                )
+              : tr('The queue has ended.', 'Die Warteschlange ist zu Ende.'),
         ),
       ],
     );
@@ -303,7 +315,7 @@ class _DragHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Zum Umsortieren ziehen',
+      message: tr('Drag to reorder', 'Zum Umsortieren ziehen'),
       child: ReorderableDragStartListener(
         index: index,
         child: MouseRegion(
@@ -348,14 +360,17 @@ class _EmptyQueue extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Nichts in der Warteschlange',
+            Text(
+              tr('Nothing in the queue', 'Nichts in der Warteschlange'),
               textAlign: TextAlign.center,
               style: AppText.bodyStrong,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Starte einen Titel oder füge Songs über das Plus-Symbol hinzu.',
+            Text(
+              tr(
+                'Start a track or add songs with the plus button.',
+                'Starte einen Titel oder füge Songs über das Plus-Symbol hinzu.',
+              ),
               textAlign: TextAlign.center,
               style: AppText.small,
             ),

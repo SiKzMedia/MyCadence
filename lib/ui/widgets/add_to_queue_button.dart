@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
@@ -27,7 +28,7 @@ class AddToQueueButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppIconButton(
       icon: Icons.playlist_add_rounded,
-      tooltip: 'Zur Warteschlange hinzufügen',
+      tooltip: tr('Add to queue', 'Zur Warteschlange hinzufügen'),
       size: size,
       iconSize: iconSize,
       color: color,
@@ -55,15 +56,23 @@ void showQueueAddedSnack(
   bool repeatCleared = false,
 }) {
   final base = switch (result) {
-    AddToQueueResult.added =>
+    AddToQueueResult.added => tr(
+      '“${track.title}” is now in the queue.',
       '„${track.title}“ ist jetzt in der Warteschlange.',
-    AddToQueueResult.movedToTop =>
+    ),
+    AddToQueueResult.movedToTop => tr(
+      '“${track.title}” is now at the top of the queue.',
       '„${track.title}“ steht jetzt ganz oben in der Warteschlange.',
-    AddToQueueResult.alreadyCurrent =>
+    ),
+    AddToQueueResult.alreadyCurrent => tr(
+      '“${track.title}” is already the current track.',
       '„${track.title}“ ist bereits der aktuelle Titel.',
+    ),
   };
   showAppSnack(
     context,
-    repeatCleared ? '$base Wiederholen ist ausgeschaltet.' : base,
+    repeatCleared
+        ? tr('$base Repeat is off.', '$base Wiederholen ist ausgeschaltet.')
+        : base,
   );
 }

@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import '../core/l10n.dart';
+
 /// User-facing error from the Last.fm API.
 class LastfmException implements Exception {
   const LastfmException(this.message, {this.code});
@@ -98,14 +100,22 @@ Future<String> lastfmHttpPost(Uri url, Map<String, String> form) async {
     final body = await response.transform(utf8.decoder).join();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LastfmException(
-        'Last.fm hat nicht geantwortet (${response.statusCode}).',
+        tr(
+          'Last.fm did not respond (${response.statusCode}).',
+          'Last.fm hat nicht geantwortet (${response.statusCode}).',
+        ),
       );
     }
     return body;
   } on LastfmException {
     rethrow;
   } catch (_) {
-    throw const LastfmException('Last.fm ist gerade nicht erreichbar.');
+    throw LastfmException(
+      tr(
+        'Last.fm is not reachable right now.',
+        'Last.fm ist gerade nicht erreichbar.',
+      ),
+    );
   } finally {
     client.close(force: true);
   }
@@ -159,10 +169,14 @@ class LastfmService {
     try {
       decoded = jsonDecode(body);
     } catch (_) {
-      throw const LastfmException('Unerwartete Antwort von Last.fm.');
+      throw LastfmException(
+        tr('Unexpected response from Last.fm.', 'Unerwartete Antwort von Last.fm.'),
+      );
     }
     if (decoded is! Map) {
-      throw const LastfmException('Unerwartete Antwort von Last.fm.');
+      throw LastfmException(
+        tr('Unexpected response from Last.fm.', 'Unerwartete Antwort von Last.fm.'),
+      );
     }
     final error = decoded['error'];
     if (error is num) {
@@ -177,16 +191,34 @@ class LastfmService {
 
   static String _errorMessage(int code, String? fallback) {
     return switch (code) {
-      4 => 'Der API-Schlüssel oder das Geheimnis stimmt nicht.',
-      6 => 'Der Bestätigungscode ist ungültig. Starte die Verbindung neu.',
-      9 => 'Die Last.fm-Sitzung ist abgelaufen. Verbinde Rille neu.',
-      10 => 'Der API-Schlüssel ist ungültig.',
-      13 => 'Die Last.fm-Anmeldung ist ungültig. Versuche es erneut.',
-      14 => 'Bestätige die Anmeldung zuerst im Browser.',
-      26 => 'Dieser API-Schlüssel ist gesperrt.',
+      4 => tr(
+        'The API key or the secret is wrong.',
+        'Der API-Schlüssel oder das Geheimnis stimmt nicht.',
+      ),
+      6 => tr(
+        'The confirmation code is invalid. Start the connection again.',
+        'Der Bestätigungscode ist ungültig. Starte die Verbindung neu.',
+      ),
+      9 => tr(
+        'The Last.fm session has expired. Connect Rille again.',
+        'Die Last.fm-Sitzung ist abgelaufen. Verbinde Rille neu.',
+      ),
+      10 => tr('The API key is invalid.', 'Der API-Schlüssel ist ungültig.'),
+      13 => tr(
+        'The Last.fm sign-in is invalid. Try again.',
+        'Die Last.fm-Anmeldung ist ungültig. Versuche es erneut.',
+      ),
+      14 => tr(
+        'Approve the sign-in in the browser first.',
+        'Bestätige die Anmeldung zuerst im Browser.',
+      ),
+      26 => tr('This API key is blocked.', 'Dieser API-Schlüssel ist gesperrt.'),
       _ =>
         fallback == null || fallback.isEmpty
-            ? 'Last.fm hat die Anfrage abgelehnt (Code $code).'
+            ? tr(
+                'Last.fm rejected the request (code $code).',
+                'Last.fm hat die Anfrage abgelehnt (Code $code).',
+              )
             : 'Last.fm: $fallback',
     };
   }
@@ -202,8 +234,11 @@ class LastfmService {
     }, apiSecret: apiSecret);
     final token = result['token'];
     if (token is! String || token.isEmpty) {
-      throw const LastfmException(
-        'Last.fm hat keinen Bestätigungscode geliefert.',
+      throw LastfmException(
+        tr(
+          'Last.fm did not return a confirmation code.',
+          'Last.fm hat keinen Bestätigungscode geliefert.',
+        ),
       );
     }
     return token;
@@ -230,7 +265,12 @@ class LastfmService {
     }, apiSecret: apiSecret);
     final session = result['session'];
     if (session is! Map || session['key'] is! String) {
-      throw const LastfmException('Last.fm hat keine Sitzung geliefert.');
+      throw LastfmException(
+        tr(
+          'Last.fm did not return a session.',
+          'Last.fm hat keine Sitzung geliefert.',
+        ),
+      );
     }
     return LastfmSession(
       key: session['key'] as String,

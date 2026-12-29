@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rille/core/app_theme.dart';
+import 'package:rille/core/l10n.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/services/youtube_service.dart';
 import 'package:rille/state/player_controller.dart';
@@ -332,17 +333,20 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Was möchtest du auf YouTube hören?'), findsOneWidget);
+    expect(
+      find.text('What do you want to hear on YouTube?'),
+      findsOneWidget,
+    );
     expect(find.text('Lofi Beats'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'nujabes feather');
-    await tester.tap(find.widgetWithText(PillButton, 'Suchen'));
+    await tester.tap(find.widgetWithText(PillButton, 'Search'));
     await tester.pump();
     await tester.pump();
 
     expect(tester.takeException(), isNull);
     expect(provider.queries, <String>['nujabes feather']);
-    expect(find.text('Ergebnisse'), findsOneWidget);
+    expect(find.text('Results'), findsOneWidget);
     expect(find.text('Erstes Lied'), findsOneWidget);
     expect(find.text('Kanal Eins'), findsOneWidget);
     expect(find.text('Zweites Lied'), findsOneWidget);
@@ -359,7 +363,7 @@ void main() {
     expect(engine.openedUrls, hasLength(1));
     expect(engine.openedUrls.single.url, 'https://audio.example/vid1');
     expect(engine.openedUrls.single.play, isTrue);
-    expect(find.text('Läuft gerade in Rille'), findsOneWidget);
+    expect(find.text('Playing in Rille'), findsOneWidget);
   });
 
   testWidgets('YouTube page adds results to the top of the queue', (
@@ -398,11 +402,11 @@ void main() {
     );
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'lieder');
-    await tester.tap(find.widgetWithText(PillButton, 'Suchen'));
+    await tester.tap(find.widgetWithText(PillButton, 'Search'));
     await tester.pump();
     await tester.pump();
 
-    final addButtons = find.byTooltip('Zur Warteschlange hinzufügen');
+    final addButtons = find.byTooltip('Add to queue');
     expect(addButtons, findsNWidgets(3));
 
     await tester.tap(addButtons.at(1));
@@ -412,7 +416,7 @@ void main() {
     expect(player.currentTrack?.title, 'Läuft schon');
     expect(player.upNext.map((t) => t.title), <String>['Zweites Lied']);
     expect(
-      find.text('„Zweites Lied“ ist jetzt in der Warteschlange.'),
+      find.text('“Zweites Lied” is now in the queue.'),
       findsOneWidget,
     );
 
@@ -456,20 +460,20 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'test');
-    await tester.tap(find.widgetWithText(PillButton, 'Suchen'));
+    await tester.tap(find.widgetWithText(PillButton, 'Search'));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Suche nicht möglich'), findsOneWidget);
+    expect(find.text('Search not possible'), findsOneWidget);
     expect(find.text('Keine Verbindung zu YouTube.'), findsOneWidget);
 
     provider.error = null;
     provider.results = <Track>[_yt('vid9', 'Wieder da')];
-    await tester.tap(find.text('Erneut versuchen'));
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Wieder da'), findsOneWidget);
-    expect(find.text('Suche nicht möglich'), findsNothing);
+    expect(find.text('Search not possible'), findsNothing);
   });
 
   group('parseYouTubeVideoId', () {
@@ -553,7 +557,7 @@ void main() {
     test('falls back to YouTube defaults and rejects broken JSON', () {
       final bare = parseYouTubeOEmbed('dQw4w9WgXcQ', '{}');
       expect(bare, isNotNull);
-      expect(bare!.title, 'YouTube-Video');
+      expect(bare!.title, 'YouTube video');
       expect(bare.artist, 'YouTube');
       expect(bare.imageUrl, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
       expect(parseYouTubeOEmbed('dQw4w9WgXcQ', 'kein json'), isNull);
@@ -590,7 +594,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await controller.search('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-      expect(controller.error, 'Diesen YouTube-Link konnte ich nicht lesen.');
+      expect(controller.error, 'Rille could not read this YouTube link.');
       expect(controller.results, isEmpty);
       expect(controller.searching, isFalse);
 
@@ -653,14 +657,14 @@ void main() {
         find.byType(TextField),
         'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       );
-      await tester.tap(find.widgetWithText(PillButton, 'Suchen'));
+      await tester.tap(find.widgetWithText(PillButton, 'Search'));
       await tester.pump();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
       expect(provider.linkIds, <String>['dQw4w9WgXcQ']);
       expect(provider.queries, isEmpty);
-      expect(find.text('Video aus deinem Link'), findsOneWidget);
+      expect(find.text('Video from your link'), findsOneWidget);
       expect(find.text('Verlinktes Lied'), findsOneWidget);
 
       await tester.tap(find.text('Verlinktes Lied'));
@@ -685,7 +689,7 @@ void main() {
         )
         ..updateResult = const YoutubeHelperUpdate(
           ok: true,
-          message: 'Der YouTube-Helfer ist aktuell (Version 2026.12.22).',
+          message: 'The YouTube helper is up to date (version 2026.12.22).',
         );
       final youtube = YoutubeController(provider: provider);
       addTearDown(youtube.dispose);
@@ -708,11 +712,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Helfer bereit · Version 2026.12.21'),
+        find.textContaining('Helper ready · version 2026.12.21'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('zuletzt geprüft am 28.12.2026'),
+        find.textContaining('last checked on 12/28/2026'),
         findsOneWidget,
       );
 
@@ -721,7 +725,7 @@ void main() {
         version: '2026.12.22',
         lastChecked: DateTime(2026, 12, 28),
       );
-      await tester.tap(find.widgetWithText(PillButton, 'Jetzt aktualisieren'));
+      await tester.tap(find.widgetWithText(PillButton, 'Update now'));
       await tester.pump();
       await tester.pump();
       await tester.pump();
@@ -730,11 +734,11 @@ void main() {
       expect(provider.updateHelperCalls, 1);
       expect(provider.helperInfoCalls, greaterThanOrEqualTo(2));
       expect(
-        find.text('Der YouTube-Helfer ist aktuell (Version 2026.12.22).'),
+        find.text('The YouTube helper is up to date (version 2026.12.22).'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('Helfer bereit · Version 2026.12.22'),
+        find.textContaining('Helper ready · version 2026.12.22'),
         findsOneWidget,
       );
     });
@@ -766,7 +770,53 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Helfer wird beim ersten Abspielen geladen.'),
+        find.text('The helper is loaded on the first play.'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(PillButton, 'Update now'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the helper status in German after switching', (
+      tester,
+    ) async {
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      final provider = _FakeYoutube()
+        ..manageHelper = true
+        ..helperInfoValue = YoutubeHelperInfo(
+          ready: true,
+          version: '2026.12.21',
+          lastChecked: DateTime(2026, 12, 28),
+        );
+      final youtube = YoutubeController(provider: provider);
+      addTearDown(youtube.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: <ChangeNotifierProvider<dynamic>>[
+            ChangeNotifierProvider<YoutubeController>.value(value: youtube),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: YoutubeHelperSection()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining('Helfer bereit · Version 2026.12.21'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('zuletzt geprüft am 28.12.2026'),
         findsOneWidget,
       );
       expect(
@@ -799,7 +849,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('YouTube'), findsOneWidget);
-      expect(find.text('Jetzt aktualisieren'), findsNothing);
+      expect(find.text('Update now'), findsNothing);
       expect(provider.helperInfoCalls, 0);
     });
 
@@ -818,7 +868,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.textContaining('yt-dlp'), findsOneWidget);
-      expect(find.text('Jetzt aktualisieren'), findsNothing);
+      expect(find.text('Update now'), findsNothing);
     });
   });
 

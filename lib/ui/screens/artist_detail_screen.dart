@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/artist.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
@@ -26,9 +27,12 @@ class ArtistDetailScreen extends StatelessWidget {
     final library = context.watch<LibraryController>();
     final artist = library.artistByName(artistName);
     if (artist == null) {
-      return const MissingItemView(
-        title: 'Künstler nicht gefunden',
-        message: 'Dieser Künstler ist nicht mehr in deiner Bibliothek.',
+      return MissingItemView(
+        title: tr('Artist not found', 'Künstler nicht gefunden'),
+        message: tr(
+          'This artist is no longer in your library.',
+          'Dieser Künstler ist nicht mehr in deiner Bibliothek.',
+        ),
       );
     }
     final navigation = context.read<NavigationController>();
@@ -57,8 +61,11 @@ class ArtistDetailScreen extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(horizontal, 22, horizontal, 0),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  title: 'Titel',
-                  subtitle: '${artist.tracks.length} Titel',
+                  title: tr('Tracks', 'Titel'),
+                  subtitle: tr(
+                    '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
+                    '${artist.tracks.length} Titel',
+                  ),
                 ),
               ),
             ),
@@ -85,9 +92,11 @@ class ArtistDetailScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(horizontal, 28, horizontal, 0),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Alben',
-                    subtitle:
-                        '${artist.albums.length} ${artist.albums.length == 1 ? 'Veröffentlichung' : 'Veröffentlichungen'}',
+                    title: tr('Albums', 'Alben'),
+                    subtitle: tr(
+                      '${artist.albums.length} ${artist.albums.length == 1 ? 'release' : 'releases'}',
+                      '${artist.albums.length} ${artist.albums.length == 1 ? 'Veröffentlichung' : 'Veröffentlichungen'}',
+                    ),
                   ),
                 ),
               ),
@@ -165,7 +174,7 @@ class _ArtistHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         MetaBadge(
-          label: 'Künstler',
+          label: tr('Artist', 'Künstler'),
           icon: Icons.person_rounded,
           foreground: AppColors.accent,
           background: AppColors.accent.withValues(alpha: 0.1),
@@ -183,7 +192,10 @@ class _ArtistHeader extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '${artist.tracks.length} Titel · $albumCount ${albumCount == 1 ? 'Album' : 'Alben'}',
+          tr(
+            '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'} · $albumCount ${albumCount == 1 ? 'album' : 'albums'}',
+            '${artist.tracks.length} Titel · $albumCount ${albumCount == 1 ? 'Album' : 'Alben'}',
+          ),
           style: AppText.small.copyWith(fontSize: 13),
         ),
         const SizedBox(height: 20),
@@ -193,13 +205,13 @@ class _ArtistHeader extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             PillButton(
-              label: 'Abspielen',
+              label: tr('Play', 'Abspielen'),
               icon: Icons.play_arrow_rounded,
               onPressed: () => unawaited(player.playTracks(artist.tracks)),
             ),
             AppIconButton(
               icon: Icons.shuffle_rounded,
-              tooltip: 'Zufällig abspielen',
+              tooltip: tr('Shuffle play', 'Zufällig abspielen'),
               size: 46,
               iconSize: 22,
               color: AppColors.text,

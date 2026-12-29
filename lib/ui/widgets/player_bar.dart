@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/player_controller.dart';
@@ -71,8 +72,14 @@ class _FullBar extends StatelessWidget {
                         AppIconButton(
                           icon: Icons.shuffle_rounded,
                           tooltip: player.shuffle
-                              ? 'Zufallswiedergabe ausschalten'
-                              : 'Zufallswiedergabe einschalten',
+                              ? tr(
+                                  'Turn shuffle off',
+                                  'Zufallswiedergabe ausschalten',
+                                )
+                              : tr(
+                                  'Turn shuffle on',
+                                  'Zufallswiedergabe einschalten',
+                                ),
                           active: player.shuffle,
                           size: 34,
                           iconSize: 18,
@@ -84,7 +91,7 @@ class _FullBar extends StatelessWidget {
                         const SizedBox(width: 2),
                         AppIconButton(
                           icon: Icons.skip_previous_rounded,
-                          tooltip: 'Vorheriger Titel',
+                          tooltip: tr('Previous track', 'Vorheriger Titel'),
                           size: 38,
                           iconSize: 24,
                           color: AppColors.text,
@@ -97,7 +104,7 @@ class _FullBar extends StatelessWidget {
                           playing: player.playing,
                           busy: player.preparing,
                           tooltip: player.hasResumePosition
-                              ? 'Weiterhören'
+                              ? tr('Resume', 'Weiterhören')
                               : null,
                           size: 44,
                           onPressed: hasTrack
@@ -107,7 +114,7 @@ class _FullBar extends StatelessWidget {
                         const SizedBox(width: 2),
                         AppIconButton(
                           icon: Icons.skip_next_rounded,
-                          tooltip: 'Nächster Titel',
+                          tooltip: tr('Next track', 'Nächster Titel'),
                           size: 38,
                           iconSize: 24,
                           color: AppColors.text,
@@ -121,9 +128,18 @@ class _FullBar extends StatelessWidget {
                               ? Icons.repeat_one_rounded
                               : Icons.repeat_rounded,
                           tooltip: switch (player.repeatMode) {
-                            RepeatSetting.off => 'Wiederholen einschalten',
-                            RepeatSetting.all => 'Nur einen Titel wiederholen',
-                            RepeatSetting.one => 'Wiederholen ausschalten',
+                            RepeatSetting.off => tr(
+                              'Turn repeat on',
+                              'Wiederholen einschalten',
+                            ),
+                            RepeatSetting.all => tr(
+                              'Repeat one track',
+                              'Nur einen Titel wiederholen',
+                            ),
+                            RepeatSetting.one => tr(
+                              'Turn repeat off',
+                              'Wiederholen ausschalten',
+                            ),
                           },
                           active: player.repeatMode != RepeatSetting.off,
                           size: 34,
@@ -154,7 +170,9 @@ class _FullBar extends StatelessWidget {
               children: <Widget>[
                 AppIconButton(
                   icon: _volumeIcon(player.volume),
-                  tooltip: player.muted ? 'Ton einschalten' : 'Stummschalten',
+                  tooltip: player.muted
+                      ? tr('Unmute', 'Ton einschalten')
+                      : tr('Mute', 'Stummschalten'),
                   size: 34,
                   iconSize: 19,
                   onPressed: player.toggleMute,
@@ -190,7 +208,7 @@ class _FullBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 AppIconButton(
                   icon: Icons.queue_music_rounded,
-                  tooltip: 'Warteschlange öffnen',
+                  tooltip: tr('Open queue', 'Warteschlange öffnen'),
                   size: 38,
                   iconSize: 21,
                   background: AppColors.surface,
@@ -236,7 +254,7 @@ class _CompactBar extends StatelessWidget {
                 ),
                 AppIconButton(
                   icon: Icons.skip_previous_rounded,
-                  tooltip: 'Vorheriger Titel',
+                  tooltip: tr('Previous track', 'Vorheriger Titel'),
                   size: 36,
                   iconSize: 24,
                   color: AppColors.text,
@@ -247,7 +265,9 @@ class _CompactBar extends StatelessWidget {
                 PlayCircleButton(
                   playing: player.playing,
                   busy: player.preparing,
-                  tooltip: player.hasResumePosition ? 'Weiterhören' : null,
+                  tooltip: player.hasResumePosition
+                      ? tr('Resume', 'Weiterhören')
+                      : null,
                   size: 42,
                   onPressed: track != null
                       ? () => unawaited(player.togglePlay())
@@ -255,7 +275,7 @@ class _CompactBar extends StatelessWidget {
                 ),
                 AppIconButton(
                   icon: Icons.skip_next_rounded,
-                  tooltip: 'Nächster Titel',
+                  tooltip: tr('Next track', 'Nächster Titel'),
                   size: 36,
                   iconSize: 24,
                   color: AppColors.text,
@@ -264,7 +284,7 @@ class _CompactBar extends StatelessWidget {
                 const SizedBox(width: 4),
                 AppIconButton(
                   icon: Icons.queue_music_rounded,
-                  tooltip: 'Warteschlange öffnen',
+                  tooltip: tr('Open queue', 'Warteschlange öffnen'),
                   size: 36,
                   iconSize: 20,
                   background: AppColors.surface,
@@ -328,7 +348,7 @@ class _NowPlayingInfo extends StatelessWidget {
     } else {
       final radius = AppLook.circular(12);
       cover = Tooltip(
-        message: 'Jetzt läuft öffnen',
+        message: tr('Open now playing', 'Jetzt läuft öffnen'),
         child: HoverBuilder(
           builder: (context, hovered) {
             return GestureDetector(
@@ -379,7 +399,7 @@ class _NowPlayingInfo extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                current?.title ?? 'Nichts spielt',
+                current?.title ?? tr('Nothing playing', 'Nichts spielt'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.bodyStrong.copyWith(
@@ -390,9 +410,12 @@ class _NowPlayingInfo extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 current == null
-                    ? 'Wähle einen Titel aus'
+                    ? tr('Choose a track', 'Wähle einen Titel aus')
                     : player.hasResumePosition
-                    ? '${current.artist} · weiter bei ${formatClock(player.position)}'
+                    ? tr(
+                        '${current.artist} · resumes at ${formatClock(player.position)}',
+                        '${current.artist} · weiter bei ${formatClock(player.position)}',
+                      )
                     : current.artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -409,8 +432,8 @@ class _NowPlayingInfo extends StatelessWidget {
                 ? Icons.favorite_rounded
                 : Icons.favorite_border_rounded,
             tooltip: isFavorite
-                ? 'Aus Favoriten entfernen'
-                : 'Zu Favoriten hinzufügen',
+                ? tr('Remove from favorites', 'Aus Favoriten entfernen')
+                : tr('Add to favorites', 'Zu Favoriten hinzufügen'),
             size: 34,
             iconSize: 18,
             active: isFavorite,

@@ -1,3 +1,4 @@
+import '../core/l10n.dart';
 import 'track.dart';
 
 /// A release made of one or more tracks.
@@ -30,7 +31,7 @@ class Album {
       tracks.fold(Duration.zero, (sum, track) => sum + track.duration);
 
   String get kindLabel {
-    if (isSingle) return 'Einzeltitel';
+    if (isSingle) return tr('Single track', 'Einzeltitel');
     if (tracks.length == 1) return 'Single';
     return 'Album';
   }
@@ -39,7 +40,8 @@ class Album {
     final parts = <String>[
       kindLabel,
       if (year != null && year! > 0) '$year',
-      if (tracks.length > 1) '${tracks.length} Titel',
+      if (tracks.length > 1)
+        tr('${tracks.length} tracks', '${tracks.length} Titel'),
     ];
     return parts.join(' · ');
   }

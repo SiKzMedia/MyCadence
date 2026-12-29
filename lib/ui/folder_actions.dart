@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/l10n.dart';
 import '../services/android_media.dart';
 import '../state/library_controller.dart';
 
@@ -19,7 +20,7 @@ Future<String?> pickFolderAndAdd(BuildContext context) async {
   final initial = library.folders.isNotEmpty ? library.folders.first : null;
   try {
     final uri = await FilePicker.pickDirectory(
-      dialogTitle: 'Musikordner auswählen',
+      dialogTitle: tr('Select music folder', 'Musikordner auswählen'),
       initialDirectory: initial,
     );
     if (uri == null) return null;
@@ -30,18 +31,27 @@ Future<String?> pickFolderAndAdd(BuildContext context) async {
     final result = await library.addFolder(path);
     return result.message;
   } catch (_) {
-    return 'Der Ordner konnte nicht geöffnet werden.';
+    return tr(
+      'The folder could not be opened.',
+      'Der Ordner konnte nicht geöffnet werden.',
+    );
   }
 }
 
 Future<String?> _addAndroidFolders(LibraryController library) async {
   final media = AndroidMedia();
   if (!await media.ensureAccess()) {
-    return 'Rille braucht Zugriff auf deine Audiodateien. Erlaube ihn in den Android-Einstellungen.';
+    return tr(
+      'Rille needs access to your audio files. Allow it in the Android settings.',
+      'Rille braucht Zugriff auf deine Audiodateien. Erlaube ihn in den Android-Einstellungen.',
+    );
   }
   final folders = await media.musicFolders();
   if (folders.isEmpty) {
-    return 'Keine Musik gefunden. Kopiere Musik auf dein Gerät, zum Beispiel in den Ordner Music.';
+    return tr(
+      'No music found. Copy music to your device, for example into the Music folder.',
+      'Keine Musik gefunden. Kopiere Musik auf dein Gerät, zum Beispiel in den Ordner Music.',
+    );
   }
   for (final folder in folders) {
     await library.addFolder(folder);

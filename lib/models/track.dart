@@ -1,3 +1,5 @@
+import '../core/l10n.dart';
+
 /// One playable item: a local audio file or a YouTube video.
 class Track {
   const Track({
@@ -109,8 +111,12 @@ class Track {
   factory Track.fromJson(Map<String, dynamic> json) {
     return Track(
       path: json['path'] as String,
-      title: (json['title'] as String?) ?? 'Unbenannter Titel',
-      artist: (json['artist'] as String?) ?? 'Unbekannter Künstler',
+      title:
+          (json['title'] as String?) ??
+          tr('Untitled track', 'Unbenannter Titel'),
+      artist:
+          (json['artist'] as String?) ??
+          tr('Unknown artist', 'Unbekannter Künstler'),
       albumTag: json['albumTag'] as String?,
       albumArtistTag: json['albumArtistTag'] as String?,
       coverPath: json['coverPath'] as String?,

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Widget;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../core/l10n.dart';
 import 'playback_engine.dart';
 
 /// Prefix of the pseudo URL that sends YouTube tracks to the embedded player.
@@ -341,8 +342,14 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
       final code = decoded['code'];
       _setPlaying(false);
       final text = (code == 101 || code == 150 || code == 100)
-          ? 'Dieses YouTube-Video lässt sich nicht in Rille abspielen.'
-          : 'Dieses YouTube-Video konnte nicht abgespielt werden.';
+          ? tr(
+              'This YouTube video cannot play in Rille.',
+              'Dieses YouTube-Video lässt sich nicht in Rille abspielen.',
+            )
+          : tr(
+              'This YouTube video could not be played.',
+              'Dieses YouTube-Video konnte nicht abgespielt werden.',
+            );
       if (!_error.isClosed) _error.add(text);
     }
   }
@@ -359,7 +366,12 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
   Future<void> load(String videoId, {bool play = true}) async {
     if (!RegExp(r'^[A-Za-z0-9_-]{6,20}$').hasMatch(videoId)) {
       if (!_error.isClosed) {
-        _error.add('Dieses YouTube-Video konnte nicht abgespielt werden.');
+        _error.add(
+          tr(
+            'This YouTube video could not be played.',
+            'Dieses YouTube-Video konnte nicht abgespielt werden.',
+          ),
+        );
       }
       return;
     }

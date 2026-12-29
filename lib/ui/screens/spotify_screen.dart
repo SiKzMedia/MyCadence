@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/spotify.dart';
 import '../../services/local_playlist_builder.dart';
 import '../../services/spotify_service.dart';
@@ -111,7 +112,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       // The clipboard may not be available; the URI is visible on screen.
     }
     if (!mounted) return;
-    showAppSnack(context, 'Redirect-URI kopiert.');
+    showAppSnack(context, tr('Redirect URI copied.', 'Redirect-URI kopiert.'));
   }
 
   void _submitSearch() {
@@ -132,7 +133,13 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     } catch (_) {
       // Search is not available in this context.
     }
-    showAppSnack(context, 'Rille sucht nach „${track.searchQuery}“.');
+    showAppSnack(
+      context,
+      tr(
+        'Rille searches for “${track.searchQuery}”.',
+        'Rille sucht nach „${track.searchQuery}“.',
+      ),
+    );
   }
 
   /// Finds the tracks of [playlist] in the local library and saves them as a
@@ -155,7 +162,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       if (source.isEmpty) {
         showAppSnack(
           context,
-          'Diese Wiedergabeliste enthält keine Titel.',
+          tr(
+            'This playlist has no tracks.',
+            'Diese Wiedergabeliste enthält keine Titel.',
+          ),
           error: true,
         );
         return;
@@ -164,7 +174,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       if (result.matched.isEmpty) {
         showAppSnack(
           context,
-          'Keiner der Titel ist in deiner Bibliothek.',
+          tr(
+            'None of the tracks are in your library.',
+            'Keiner der Titel ist in deiner Bibliothek.',
+          ),
           error: true,
         );
         return;
@@ -185,14 +198,23 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       showAppSnack(
         context,
         missing == 0
-            ? '„$name“ mit ${result.matched.length} ${result.matched.length == 1 ? 'Titel' : 'Titeln'} gespeichert.'
-            : '„$name“ mit ${result.matched.length} von ${result.total} Titeln gespeichert. $missing ${missing == 1 ? 'Titel fehlt' : 'Titel fehlen'} in deiner Bibliothek.',
+            ? tr(
+                'Saved “$name” with ${result.matched.length} ${result.matched.length == 1 ? 'track' : 'tracks'}.',
+                '„$name“ mit ${result.matched.length} ${result.matched.length == 1 ? 'Titel' : 'Titeln'} gespeichert.',
+              )
+            : tr(
+                'Saved “$name” with ${result.matched.length} of ${result.total} tracks. $missing ${missing == 1 ? 'track is' : 'tracks are'} missing from your library.',
+                '„$name“ mit ${result.matched.length} von ${result.total} Titeln gespeichert. $missing ${missing == 1 ? 'Titel fehlt' : 'Titel fehlen'} in deiner Bibliothek.',
+              ),
       );
     } catch (_) {
       if (mounted) {
         showAppSnack(
           context,
-          'Die Wiedergabeliste konnte nicht gespeichert werden.',
+          tr(
+            'The playlist could not be saved.',
+            'Die Wiedergabeliste konnte nicht gespeichert werden.',
+          ),
           error: true,
         );
       }
@@ -211,9 +233,15 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
 
   String _subtitle(SpotifyController spotify) {
     if (spotify.isConnected) {
-      return 'Playlists, Favoriten und Suche aus deinem Spotify-Konto. Die Wiedergabe steuert Spotify auf deinem Gerät.';
+      return tr(
+        'Playlists, favorites and search from your Spotify account. Playback runs in the Spotify app on your device.',
+        'Playlists, Favoriten und Suche aus deinem Spotify-Konto. Die Wiedergabe steuert Spotify auf deinem Gerät.',
+      );
     }
-    return 'Eigenes Spotify-Konto verbinden und Playlists, Favoriten und Suche direkt in Rille nutzen.';
+    return tr(
+      'Connect your own Spotify account and use playlists, favorites and search directly in Rille.',
+      'Eigenes Spotify-Konto verbinden und Playlists, Favoriten und Suche direkt in Rille nutzen.',
+    );
   }
 
   @override
@@ -268,9 +296,15 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             _StatusView(
               icon: Icons.login_rounded,
               spinner: true,
-              title: 'Warte auf die Anmeldung im Browser …',
-              message: 'Melde dich im geöffneten Browserfenster bei Spotify an. Rille meldet dich danach automatisch an.',
-              actionLabel: 'Abbrechen',
+              title: tr(
+                'Waiting for sign-in in the browser…',
+                'Warte auf die Anmeldung im Browser …',
+              ),
+              message: tr(
+                'Sign in to Spotify in the browser window that opened. Rille signs you in automatically afterwards.',
+                'Melde dich im geöffneten Browserfenster bei Spotify an. Rille meldet dich danach automatisch an.',
+              ),
+              actionLabel: tr('Cancel', 'Abbrechen'),
               actionIcon: Icons.close_rounded,
               onAction: spotify.cancelAuthorization,
             ),
@@ -303,8 +337,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           // explains the Free plan, so the static banner stays hidden then.
           if (spotify.freePlan && !spotify.premiumRequired) {
             addBox(
-              const _NoticeBanner(
-                text: 'Spotify Free: Du kannst Playlists ansehen, suchen und Titel in Rille suchen. Für die Wiedergabe-Steuerung brauchst du Spotify Premium.',
+              _NoticeBanner(
+                text: tr(
+                  'Spotify Free: you can view playlists, search and look up tracks in Rille. Playback control requires Spotify Premium.',
+                  'Spotify Free: Du kannst Playlists ansehen, suchen und Titel in Rille suchen. Für die Wiedergabe-Steuerung brauchst du Spotify Premium.',
+                ),
                 isError: false,
               ),
             );
@@ -357,13 +394,13 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
                   ),
                   FilterPill(
                     key: const Key('spotify-tab-liked'),
-                    label: 'Favoriten',
+                    label: tr('Favorites', 'Favoriten'),
                     selected: _tab == 1,
                     onTap: () => _selectTab(1),
                   ),
                   FilterPill(
                     key: const Key('spotify-tab-search'),
-                    label: 'Suche',
+                    label: tr('Search', 'Suche'),
                     selected: _tab == 2,
                     onTap: () => _selectTab(2),
                   ),
@@ -405,8 +442,14 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             _StatusView(
               icon: Icons.cloud_sync_rounded,
               spinner: true,
-              title: 'Spotify-Konto wird geladen …',
-              message: 'Rille holt dein Profil, deine Playlists und deine Favoriten.',
+              title: tr(
+                'Loading Spotify account…',
+                'Spotify-Konto wird geladen …',
+              ),
+              message: tr(
+                'Rille fetches your profile, playlists and favorites.',
+                'Rille holt dein Profil, deine Playlists und deine Favoriten.',
+              ),
             ),
           );
         } else {
@@ -445,9 +488,12 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       addStatus(
         _StatusView(
           icon: Icons.queue_music_rounded,
-          title: 'Keine Playlists gefunden',
-          message: 'In deinem Spotify-Konto gibt es keine Playlists, die Rille lesen darf. Lege in Spotify eine Playlist an oder folge einer anderen.',
-          actionLabel: 'Aktualisieren',
+          title: tr('No playlists found', 'Keine Playlists gefunden'),
+          message: tr(
+            'Your Spotify account has no playlists that Rille can read. Create a playlist in Spotify or follow one.',
+            'In deinem Spotify-Konto gibt es keine Playlists, die Rille lesen darf. Lege in Spotify eine Playlist an oder folge einer anderen.',
+          ),
+          actionLabel: tr('Refresh', 'Aktualisieren'),
           actionIcon: Icons.refresh_rounded,
           onAction: () => unawaited(spotify.reloadAccount()),
         ),
@@ -461,9 +507,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         padding: EdgeInsets.fromLTRB(horizontal, 0, horizontal, 0),
         sliver: SliverToBoxAdapter(
           child: SectionHeader(
-            title: 'Deine Playlists',
-            subtitle:
-                '${spotify.playlists.length} ${spotify.playlists.length == 1 ? 'Playlist' : 'Playlists'} · antippen zum Öffnen',
+            title: tr('Your playlists', 'Deine Playlists'),
+            subtitle: tr(
+              '${spotify.playlists.length} ${spotify.playlists.length == 1 ? 'playlist' : 'playlists'} · tap to open',
+              '${spotify.playlists.length} ${spotify.playlists.length == 1 ? 'Playlist' : 'Playlists'} · antippen zum Öffnen',
+            ),
           ),
         ),
       ),
@@ -496,8 +544,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             child: Center(
               child: PillButton(
                 label: spotify.loadingMorePlaylists
-                    ? 'Lädt …'
-                    : 'Mehr Playlists laden',
+                    ? tr('Loading…', 'Lädt …')
+                    : tr('Load more playlists', 'Mehr Playlists laden'),
                 icon: Icons.expand_more_rounded,
                 dense: true,
                 primary: false,
@@ -531,9 +579,12 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       addStatus(
         _StatusView(
           icon: Icons.favorite_border_rounded,
-          title: 'Keine gespeicherten Titel',
-          message: 'Tippe in Spotify bei Titeln auf das Herz. Sie erscheinen dann hier als Favoriten.',
-          actionLabel: 'Aktualisieren',
+          title: tr('No saved tracks', 'Keine gespeicherten Titel'),
+          message: tr(
+            'Tap the heart on tracks in Spotify. They will show up here as favorites.',
+            'Tippe in Spotify bei Titeln auf das Herz. Sie erscheinen dann hier als Favoriten.',
+          ),
+          actionLabel: tr('Refresh', 'Aktualisieren'),
           actionIcon: Icons.refresh_rounded,
           onAction: () => unawaited(spotify.reloadAccount()),
         ),
@@ -543,9 +594,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     _trackList(
       spotify,
       tracks: spotify.likedTracks,
-      title: 'Deine Favoriten',
-      subtitle:
-          '${spotify.likedTracks.length} Titel${spotify.likedHasMore ? ' · weitere verfügbar' : ''}',
+      title: tr('Your favorites', 'Deine Favoriten'),
+      subtitle: tr(
+        '${spotify.likedTracks.length} ${spotify.likedTracks.length == 1 ? 'track' : 'tracks'}${spotify.likedHasMore ? ' · more available' : ''}',
+        '${spotify.likedTracks.length} Titel${spotify.likedHasMore ? ' · weitere verfügbar' : ''}',
+      ),
       hasMore: spotify.likedHasMore,
       loadingMore: spotify.loadingMoreLiked,
       onLoadMore: () => unawaited(spotify.loadMoreLiked()),
@@ -577,8 +630,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         _StatusView(
           icon: Icons.search_rounded,
           spinner: true,
-          title: 'Spotify wird durchsucht …',
-          message: 'Die Suche nach „${spotify.searchQuery}“ läuft.',
+          title: tr('Searching Spotify…', 'Spotify wird durchsucht …'),
+          message: tr(
+            'Looking for “${spotify.searchQuery}”.',
+            'Die Suche nach „${spotify.searchQuery}“ läuft.',
+          ),
         ),
       );
       return;
@@ -589,7 +645,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         _NoticeBanner(
           text: error,
           isError: true,
-          actionLabel: 'Erneut versuchen',
+          actionLabel: tr('Try again', 'Erneut versuchen'),
           onAction: spotify.retrySearch,
         ),
       );
@@ -599,8 +655,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       addStatus(
         _StatusView(
           icon: Icons.search_rounded,
-          title: 'Titel auf Spotify suchen',
-          message: 'Suche nach Songs, Künstlern oder Alben. Jeden Treffer kannst du auf Spotify abspielen oder in deiner Rille-Bibliothek suchen.',
+          title: tr('Search Spotify for tracks', 'Titel auf Spotify suchen'),
+          message: tr(
+            'Search for songs, artists or albums. You can play every result on Spotify or look it up in your Rille library.',
+            'Suche nach Songs, Künstlern oder Alben. Jeden Treffer kannst du auf Spotify abspielen oder in deiner Rille-Bibliothek suchen.',
+          ),
         ),
         fill: false,
       );
@@ -610,9 +669,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       addStatus(
         _StatusView(
           icon: Icons.music_off_rounded,
-          title: 'Keine Titel gefunden',
-          message:
-              'Für „${spotify.searchQuery}“ hat Spotify keine Treffer geliefert. Versuche einen anderen Begriff.',
+          title: tr('No tracks found', 'Keine Titel gefunden'),
+          message: tr(
+            'Spotify returned no results for “${spotify.searchQuery}”. Try another word.',
+            'Für „${spotify.searchQuery}“ hat Spotify keine Treffer geliefert. Versuche einen anderen Begriff.',
+          ),
         ),
         fill: false,
       );
@@ -621,9 +682,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     _trackList(
       spotify,
       tracks: spotify.searchResults,
-      title: 'Treffer',
-      subtitle:
-          '${spotify.searchResults.length} Titel für „${spotify.searchQuery}“',
+      title: tr('Results', 'Treffer'),
+      subtitle: tr(
+        '${spotify.searchResults.length} ${spotify.searchResults.length == 1 ? 'track' : 'tracks'} for “${spotify.searchQuery}”',
+        '${spotify.searchResults.length} Titel für „${spotify.searchQuery}“',
+      ),
       hasMore: spotify.searchHasMore,
       loadingMore: spotify.loadingMoreSearch,
       onLoadMore: () => unawaited(spotify.loadMoreSearch()),
@@ -655,7 +718,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     // The API total stays correct while only the first page is loaded.
     final count = playlist.trackCount > 0 ? playlist.trackCount : tracks.length;
     final meta = <String>[
-      '$count Titel',
+      tr('$count ${count == 1 ? 'track' : 'tracks'}', '$count Titel'),
       if (playlist.ownerName.isNotEmpty) playlist.ownerName,
     ].join(' · ');
     final coverSize = narrow ? 96.0 : 140.0;
@@ -666,13 +729,13 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           AppIconButton(
             key: const Key('spotify-back-button'),
             icon: Icons.arrow_back_rounded,
-            tooltip: 'Zurück',
+            tooltip: tr('Back', 'Zurück'),
             onPressed: spotify.closePlaylist,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Zurück zu deinen Playlists',
+              tr('Back to your playlists', 'Zurück zu deinen Playlists'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppText.small.copyWith(color: AppColors.textDim),
@@ -726,14 +789,17 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     final error = spotify.playlistError;
     if (spotify.playlistLoading) {
       slivers.add(
-        const SliverPadding(
-          padding: EdgeInsets.fromLTRB(24, 12, 24, 48),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
           sliver: SliverToBoxAdapter(
             child: _StatusView(
               icon: Icons.queue_music_rounded,
               spinner: true,
-              title: 'Titel werden geladen …',
-              message: 'Rille holt die Titel dieser Playlist von Spotify.',
+              title: tr('Loading tracks…', 'Titel werden geladen …'),
+              message: tr(
+                'Rille fetches the tracks of this playlist from Spotify.',
+                'Rille holt die Titel dieser Playlist von Spotify.',
+              ),
             ),
           ),
         ),
@@ -743,7 +809,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         _NoticeBanner(
           text: error,
           isError: true,
-          actionLabel: 'Erneut versuchen',
+          actionLabel: tr('Try again', 'Erneut versuchen'),
           onAction: () => unawaited(spotify.retryPlaylist()),
         ),
         bottom: 36,
@@ -755,8 +821,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           sliver: SliverToBoxAdapter(
             child: _StatusView(
               icon: Icons.music_off_rounded,
-              title: 'Keine abspielbaren Titel',
-              message: 'Diese Playlist enthält keine Titel, die Rille anzeigen oder abspielen kann. Lokale Dateien und Podcast-Folgen werden übersprungen.',
+              title: tr('No playable tracks', 'Keine abspielbaren Titel'),
+              message: tr(
+                'This playlist has no tracks that Rille can show or play. Local files and podcast episodes are skipped.',
+                'Diese Playlist enthält keine Titel, die Rille anzeigen oder abspielen kann. Lokale Dateien und Podcast-Folgen werden übersprungen.',
+              ),
             ),
           ),
         ),
@@ -767,10 +836,16 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           padding: EdgeInsets.fromLTRB(horizontal, 0, horizontal, 0),
           sliver: SliverToBoxAdapter(
             child: SectionHeader(
-              title: 'Titel',
+              title: tr('Tracks', 'Titel'),
               subtitle: spotify.playlistHasMore
-                  ? '${tracks.length} geladen · weitere verfügbar'
-                  : '${tracks.length} Titel',
+                  ? tr(
+                      '${tracks.length} loaded · more available',
+                      '${tracks.length} geladen · weitere verfügbar',
+                    )
+                  : tr(
+                      '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'}',
+                      '${tracks.length} Titel',
+                    ),
             ),
           ),
         ),
@@ -802,8 +877,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
               child: Center(
                 child: PillButton(
                   label: spotify.loadingMorePlaylist
-                      ? 'Lädt …'
-                      : 'Mehr Titel laden',
+                      ? tr('Loading…', 'Lädt …')
+                      : tr('Load more tracks', 'Mehr Titel laden'),
                   icon: Icons.expand_more_rounded,
                   dense: true,
                   primary: false,
@@ -838,7 +913,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text('WIEDERGABELISTE', style: AppText.label),
+        Text(tr('PLAYLIST', 'WIEDERGABELISTE'), style: AppText.label),
         const SizedBox(height: 6),
         Text(
           playlist.name,
@@ -868,7 +943,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       runSpacing: 8,
       children: <Widget>[
         PillButton(
-          label: 'Auf Spotify abspielen',
+          label: tr('Play on Spotify', 'Auf Spotify abspielen'),
           icon: Icons.play_arrow_rounded,
           dense: true,
           onPressed: spotify.commandBusy || empty
@@ -876,7 +951,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
               : () => unawaited(spotify.playPlaylist(playlist)),
         ),
         PillButton(
-          label: 'In Rille suchen',
+          label: tr('Search in Rille', 'In Rille suchen'),
           icon: Icons.search_rounded,
           dense: true,
           primary: false,
@@ -895,7 +970,9 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         ),
         PillButton(
           key: const ValueKey<String>('spotify-save-local'),
-          label: _savingPlaylist ? 'Speichert …' : 'Als Rille-Liste speichern',
+          label: _savingPlaylist
+              ? tr('Saving…', 'Speichert …')
+              : tr('Save as Rille playlist', 'Als Rille-Liste speichern'),
           icon: Icons.playlist_add_rounded,
           dense: true,
           primary: false,
@@ -951,7 +1028,9 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           sliver: SliverToBoxAdapter(
             child: Center(
               child: PillButton(
-                label: loadingMore ? 'Lädt …' : 'Mehr laden',
+                label: loadingMore
+                    ? tr('Loading…', 'Lädt …')
+                    : tr('Load more', 'Mehr laden'),
                 icon: Icons.expand_more_rounded,
                 dense: true,
                 primary: false,
@@ -1023,12 +1102,15 @@ class _SetupCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Spotify verbinden',
+                      tr('Connect Spotify', 'Spotify verbinden'),
                       style: AppText.title.copyWith(fontSize: 22),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Einmalig einrichten – dauert etwa zwei Minuten.',
+                      tr(
+                        'One-time setup – takes about two minutes.',
+                        'Einmalig einrichten – dauert etwa zwei Minuten.',
+                      ),
                       style: AppText.small,
                     ),
                   ],
@@ -1040,7 +1122,10 @@ class _SetupCard extends StatelessWidget {
           _SetupStep(
             number: 1,
             child: Text(
-              'Öffne developer.spotify.com/dashboard, melde dich mit deinem Spotify-Konto an und lege eine neue App an.',
+              tr(
+                'Open developer.spotify.com/dashboard, sign in with your Spotify account and create a new app.',
+                'Öffne developer.spotify.com/dashboard, melde dich mit deinem Spotify-Konto an und lege eine neue App an.',
+              ),
               style: AppText.body.copyWith(fontSize: 13.5),
             ),
           ),
@@ -1051,7 +1136,10 @@ class _SetupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Trage in der App unter „Redirect URIs“ diese Adresse ein:',
+                  tr(
+                    'In the app, add this address under “Redirect URIs”:',
+                    'Trage in der App unter „Redirect URIs“ diese Adresse ein:',
+                  ),
                   style: AppText.body.copyWith(fontSize: 13.5),
                 ),
                 const SizedBox(height: 8),
@@ -1077,7 +1165,7 @@ class _SetupCard extends StatelessWidget {
                       AppIconButton(
                         key: const Key('spotify-copy-redirect-button'),
                         icon: Icons.copy_rounded,
-                        tooltip: 'Redirect-URI kopieren',
+                        tooltip: tr('Copy redirect URI', 'Redirect-URI kopieren'),
                         size: 34,
                         iconSize: 17,
                         onPressed: onCopyRedirect,
@@ -1092,7 +1180,10 @@ class _SetupCard extends StatelessWidget {
           _SetupStep(
             number: 3,
             child: Text(
-              'Kopiere die Client-ID aus den App-Einstellungen und füge sie hier ein. Ein Client-Secret braucht Rille nicht.',
+              tr(
+                'Copy the Client ID from the app settings and paste it here. Rille does not need a client secret.',
+                'Kopiere die Client-ID aus den App-Einstellungen und füge sie hier ein. Ein Client-Secret braucht Rille nicht.',
+              ),
               style: AppText.body.copyWith(fontSize: 13.5),
             ),
           ),
@@ -1123,7 +1214,10 @@ class _SetupCard extends StatelessWidget {
                   horizontal: 16,
                   vertical: 14,
                 ),
-                hintText: 'Client-ID (32 Hex-Zeichen)',
+                hintText: tr(
+                  'Client ID (32 hex characters)',
+                  'Client-ID (32 Hex-Zeichen)',
+                ),
                 hintStyle: AppText.small.copyWith(color: AppColors.faint),
                 prefixIcon: const Icon(
                   Icons.key_rounded,
@@ -1154,7 +1248,7 @@ class _SetupCard extends StatelessWidget {
           const SizedBox(height: 14),
           PillButton(
             key: const Key('spotify-connect-button'),
-            label: 'Speichern und verbinden',
+            label: tr('Save and connect', 'Speichern und verbinden'),
             icon: Icons.login_rounded,
             onPressed: () => onConnect(clientIdController.text),
           ),
@@ -1183,7 +1277,10 @@ class _SetupFootnote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Rille nutzt die offizielle Spotify-Web-API mit deinem eigenen kostenlosen Entwickler-Zugang. Deine Anmeldung läuft im Browser über accounts.spotify.com; Rille speichert nur Client-ID und Anmelde-Token auf diesem Computer. Die App bleibt im Entwicklungsmodus – dort kannst du unter „User Management“ die Spotify-Konten freigeben, die Rille nutzen dürfen.',
+            tr(
+              'Rille uses the official Spotify Web API with your own free developer access. Sign-in runs in your browser via accounts.spotify.com; Rille stores only the Client ID and sign-in token on this computer. The app stays in Development Mode – there you can allow the Spotify accounts under “User Management” that may use Rille.',
+              'Rille nutzt die offizielle Spotify-Web-API mit deinem eigenen kostenlosen Entwickler-Zugang. Deine Anmeldung läuft im Browser über accounts.spotify.com; Rille speichert nur Client-ID und Anmelde-Token auf diesem Computer. Die App bleibt im Entwicklungsmodus – dort kannst du unter „User Management“ die Spotify-Konten freigeben, die Rille nutzen dürfen.',
+            ),
             style: AppText.small.copyWith(fontSize: 11.5),
           ),
         ),
@@ -1230,12 +1327,15 @@ class _ConnectCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Mit Spotify verbinden',
+                      tr('Connect with Spotify', 'Mit Spotify verbinden'),
                       style: AppText.title.copyWith(fontSize: 22),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Rille zeigt deine Playlists, Favoriten und die Suche und steuert die Wiedergabe in der Spotify-App auf deinem Gerät.',
+                      tr(
+                        'Rille shows your playlists, favorites and search and controls playback in the Spotify app on your device.',
+                        'Rille zeigt deine Playlists, Favoriten und die Suche und steuert die Wiedergabe in der Spotify-App auf deinem Gerät.',
+                      ),
                       style: AppText.small,
                     ),
                   ],
@@ -1249,7 +1349,7 @@ class _ConnectCard extends StatelessWidget {
           ],
           const SizedBox(height: 18),
           Text(
-            'Client-ID deiner Spotify-App',
+            tr('Client ID of your Spotify app', 'Client-ID deiner Spotify-App'),
             style: AppText.label.copyWith(color: AppColors.textDim),
           ),
           const SizedBox(height: 8),
@@ -1275,7 +1375,10 @@ class _ConnectCard extends StatelessWidget {
                   horizontal: 16,
                   vertical: 14,
                 ),
-                hintText: 'Client-ID (32 Hex-Zeichen)',
+                hintText: tr(
+                  'Client ID (32 hex characters)',
+                  'Client-ID (32 Hex-Zeichen)',
+                ),
                 hintStyle: AppText.small.copyWith(color: AppColors.faint),
                 prefixIcon: const Icon(
                   Icons.key_rounded,
@@ -1312,13 +1415,13 @@ class _ConnectCard extends StatelessWidget {
               if (canRetry)
                 PillButton(
                   key: const Key('spotify-retry-button'),
-                  label: 'Erneut versuchen',
+                  label: tr('Try again', 'Erneut versuchen'),
                   icon: Icons.refresh_rounded,
                   onPressed: onRetry,
                 ),
               PillButton(
                 key: const Key('spotify-connect-button'),
-                label: 'Mit Spotify verbinden',
+                label: tr('Connect with Spotify', 'Mit Spotify verbinden'),
                 icon: Icons.login_rounded,
                 primary: !canRetry,
                 onPressed: () => onConnect(clientIdController.text),
@@ -1326,7 +1429,7 @@ class _ConnectCard extends StatelessWidget {
               if (savedClientId.isNotEmpty)
                 TextLink(
                   key: const Key('spotify-forget-button'),
-                  label: 'Client-ID entfernen',
+                  label: tr('Remove Client ID', 'Client-ID entfernen'),
                   onTap: onForget,
                 ),
             ],
@@ -1346,7 +1449,10 @@ class _ConnectCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Rille spielt Spotify-Titel nicht selbst ab. Die Steuerung unten nutzt die aktive Spotify-App auf Handy, Computer oder Lautsprecher und braucht Spotify Premium; Playlists, Favoriten und Suche funktionieren auch mit Spotify Free.',
+                  tr(
+                    'Rille does not play Spotify tracks itself. The controls below use the active Spotify app on your phone, computer or speaker and require Spotify Premium; playlists, favorites and search also work with Spotify Free.',
+                    'Rille spielt Spotify-Titel nicht selbst ab. Die Steuerung unten nutzt die aktive Spotify-App auf Handy, Computer oder Lautsprecher und braucht Spotify Premium; Playlists, Favoriten und Suche funktionieren auch mit Spotify Free.',
+                  ),
                   style: AppText.small.copyWith(fontSize: 11.5),
                 ),
               ),
@@ -1494,7 +1600,7 @@ class _NoticeBanner extends StatelessWidget {
             const SizedBox(width: 4),
             AppIconButton(
               icon: Icons.close_rounded,
-              tooltip: 'Hinweis schließen',
+              tooltip: tr('Dismiss notice', 'Hinweis schließen'),
               size: 30,
               iconSize: 16,
               onPressed: onDismiss,
@@ -1551,7 +1657,10 @@ class _AccountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Verbunden als ${profile.displayName}',
+                  tr(
+                    'Connected as ${profile.displayName}',
+                    'Verbunden als ${profile.displayName}',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppText.bodyStrong.copyWith(fontSize: 15),
@@ -1577,8 +1686,14 @@ class _AccountCard extends StatelessWidget {
                       ),
                     Text(
                       freePlan
-                          ? 'Wiedergabe-Steuerung braucht Premium'
-                          : 'Wiedergabe auf deinen Geräten steuerbar',
+                          ? tr(
+                              'Playback control requires Premium',
+                              'Wiedergabe-Steuerung braucht Premium',
+                            )
+                          : tr(
+                              'Playback controllable on your devices',
+                              'Wiedergabe auf deinen Geräten steuerbar',
+                            ),
                       style: AppText.small.copyWith(fontSize: 11.5),
                     ),
                   ],
@@ -1590,13 +1705,13 @@ class _AccountCard extends StatelessWidget {
           AppIconButton(
             key: const Key('spotify-refresh-button'),
             icon: refreshing ? Icons.sync_rounded : Icons.refresh_rounded,
-            tooltip: 'Aktualisieren',
+            tooltip: tr('Refresh', 'Aktualisieren'),
             onPressed: refreshing || busy ? null : onRefresh,
           ),
           const SizedBox(width: 4),
           PillButton(
             key: const Key('spotify-disconnect-button'),
-            label: 'Abmelden',
+            label: tr('Sign out', 'Abmelden'),
             icon: Icons.logout_rounded,
             dense: true,
             primary: false,
@@ -1649,12 +1764,21 @@ class _NowPlayingCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Nichts läuft auf Spotify', style: AppText.bodyStrong),
+                Text(
+                  tr('Nothing is playing on Spotify', 'Nichts läuft auf Spotify'),
+                  style: AppText.bodyStrong,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   devices.isEmpty
-                      ? 'Öffne Spotify auf einem Gerät (Handy, Computer oder Lautsprecher) und starte kurz einen Titel. Danach kannst du die Wiedergabe hier steuern.'
-                      : 'Starte einen Titel in der Spotify-App. Rille zeigt ihn dann hier an und kann ihn steuern.',
+                      ? tr(
+                          'Open Spotify on a device (phone, computer or speaker) and play a track for a moment. Then you can control playback here.',
+                          'Öffne Spotify auf einem Gerät (Handy, Computer oder Lautsprecher) und starte kurz einen Titel. Danach kannst du die Wiedergabe hier steuern.',
+                        )
+                      : tr(
+                          'Play a track in the Spotify app. Rille will show it here and can control it.',
+                          'Starte einen Titel in der Spotify-App. Rille zeigt ihn dann hier an und kann ihn steuern.',
+                        ),
                   style: AppText.small,
                 ),
               ],
@@ -1686,7 +1810,9 @@ class _NowPlayingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      playing ? 'LÄUFT AUF SPOTIFY' : 'PAUSIERT AUF SPOTIFY',
+                      playing
+                          ? tr('PLAYING ON SPOTIFY', 'LÄUFT AUF SPOTIFY')
+                          : tr('PAUSED ON SPOTIFY', 'PAUSIERT AUF SPOTIFY'),
                       style: AppText.label.copyWith(
                         color: playing ? AppColors.accent : AppColors.muted,
                         fontSize: 10.5,
@@ -1726,7 +1852,7 @@ class _NowPlayingCard extends StatelessWidget {
               AppIconButton(
                 key: const Key('spotify-previous-button'),
                 icon: Icons.skip_previous_rounded,
-                tooltip: 'Vorheriger Titel',
+                tooltip: tr('Previous track', 'Vorheriger Titel'),
                 onPressed: busy ? null : onPrevious,
               ),
               const SizedBox(width: 4),
@@ -1734,14 +1860,14 @@ class _NowPlayingCard extends StatelessWidget {
                 key: const Key('spotify-toggle-button'),
                 playing: playing,
                 size: 46,
-                tooltip: playing ? 'Pause' : 'Abspielen',
+                tooltip: playing ? 'Pause' : tr('Play', 'Abspielen'),
                 onPressed: busy ? null : onToggle,
               ),
               const SizedBox(width: 4),
               AppIconButton(
                 key: const Key('spotify-next-button'),
                 icon: Icons.skip_next_rounded,
-                tooltip: 'Nächster Titel',
+                tooltip: tr('Next track', 'Nächster Titel'),
                 onPressed: busy ? null : onNext,
               ),
             ],
@@ -1774,7 +1900,10 @@ class _NowPlayingCard extends StatelessWidget {
           if (device != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
-              'Gerät: ${device.name} (${device.typeLabel})',
+              tr(
+                'Device: ${device.name} (${device.typeLabel})',
+                'Gerät: ${device.name} (${device.typeLabel})',
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppText.small.copyWith(fontSize: 11.5),
@@ -1795,14 +1924,19 @@ class _NowPlayingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Text(
-                devices.isEmpty ? 'Spotify-Geräte' : 'Gerät wechseln',
+                devices.isEmpty
+                    ? tr('Spotify devices', 'Spotify-Geräte')
+                    : tr('Change device', 'Gerät wechseln'),
                 style: AppText.label.copyWith(color: AppColors.textDim),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: devices.isEmpty
                     ? Text(
-                        'Kein Gerät gefunden. Öffne die Spotify-App auf Handy oder Computer.',
+                        tr(
+                          'No device found. Open the Spotify app on your phone or computer.',
+                          'Kein Gerät gefunden. Öffne die Spotify-App auf Handy oder Computer.',
+                        ),
                         style: AppText.small.copyWith(fontSize: 11.5),
                       )
                     : Wrap(
@@ -1812,11 +1946,20 @@ class _NowPlayingCard extends StatelessWidget {
                           for (final item in devices)
                             Tooltip(
                               message: item.isActive
-                                  ? '${item.typeLabel}: ${item.name} · aktiv'
-                                  : 'Wiedergabe auf ${item.name} umschalten',
+                                  ? tr(
+                                      '${item.typeLabel}: ${item.name} · active',
+                                      '${item.typeLabel}: ${item.name} · aktiv',
+                                    )
+                                  : tr(
+                                      'Switch playback to ${item.name}',
+                                      'Wiedergabe auf ${item.name} umschalten',
+                                    ),
                               child: FilterPill(
                                 label: item.isActive
-                                    ? '${item.name} · aktiv'
+                                    ? tr(
+                                        '${item.name} · active',
+                                        '${item.name} · aktiv',
+                                      )
                                     : item.name,
                                 selected: item.isActive,
                                 onTap: () {
@@ -1832,7 +1975,10 @@ class _NowPlayingCard extends StatelessWidget {
           if (freePlan) ...<Widget>[
             const SizedBox(height: 8),
             Text(
-              'Mit Spotify Free kannst du Playlists, Favoriten und die Suche nutzen. Zum Abspielen und Pausieren brauchst du Spotify Premium.',
+              tr(
+                'With Spotify Free you can use playlists, favorites and search. To play and pause you need Spotify Premium.',
+                'Mit Spotify Free kannst du Playlists, Favoriten und die Suche nutzen. Zum Abspielen und Pausieren brauchst du Spotify Premium.',
+              ),
               style: AppText.small.copyWith(fontSize: 11.5),
             ),
           ],
@@ -1858,7 +2004,10 @@ class _SpotifyPlaylistCard extends StatelessWidget {
     final radius = AppLook.circular(16);
     return Semantics(
       button: true,
-      label: 'Spotify-Playlist ${playlist.name} öffnen',
+      label: tr(
+        'Open Spotify playlist ${playlist.name}',
+        'Spotify-Playlist ${playlist.name} öffnen',
+      ),
       child: HoverBuilder(
         builder: (context, hovered) {
           return Material(
@@ -1921,8 +2070,10 @@ class _SpotifyPlaylistCard extends StatelessWidget {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip:
-                                      '${playlist.name} auf Spotify abspielen',
+                                  tooltip: tr(
+                                    'Play ${playlist.name} on Spotify',
+                                    '${playlist.name} auf Spotify abspielen',
+                                  ),
                                   onPressed: playlist.trackCount == 0
                                       ? null
                                       : onPlay,
@@ -2101,7 +2252,7 @@ class _SpotifyTrackTile extends StatelessWidget {
                     const SizedBox(width: 4),
                     AppIconButton(
                       icon: Icons.search_rounded,
-                      tooltip: 'In Rille suchen',
+                      tooltip: tr('Search in Rille', 'In Rille suchen'),
                       size: 36,
                       iconSize: 18,
                       onPressed: onSearch,
@@ -2113,7 +2264,7 @@ class _SpotifyTrackTile extends StatelessWidget {
                           : Icons.play_arrow_rounded,
                       tooltip: active && playing
                           ? 'Pause'
-                          : 'Auf Spotify abspielen',
+                          : tr('Play on Spotify', 'Auf Spotify abspielen'),
                       size: 36,
                       iconSize: 20,
                       background: active ? AppColors.accent : AppColors.surface,
@@ -2181,7 +2332,10 @@ class _SearchRow extends StatelessWidget {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                hintText: 'Titel, Künstler oder Album auf Spotify suchen',
+                hintText: tr(
+                  'Search tracks, artists or albums on Spotify',
+                  'Titel, Künstler oder Album auf Spotify suchen',
+                ),
                 hintStyle: AppText.small.copyWith(
                   color: AppColors.faint,
                   fontSize: 13.5,
@@ -2200,7 +2354,7 @@ class _SearchRow extends StatelessWidget {
                         padding: const EdgeInsets.only(right: 6),
                         child: AppIconButton(
                           icon: Icons.close_rounded,
-                          tooltip: 'Suche leeren',
+                          tooltip: tr('Clear search', 'Suche leeren'),
                           size: 30,
                           iconSize: 16,
                           onPressed: onClear,
@@ -2217,7 +2371,9 @@ class _SearchRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         PillButton(
-          label: searching ? 'Sucht …' : 'Suchen',
+          label: searching
+              ? tr('Searching…', 'Sucht …')
+              : tr('Search', 'Suchen'),
           icon: Icons.search_rounded,
           onPressed: searching ? null : onSubmitted,
         ),

@@ -113,11 +113,14 @@ String _normalizeArtist(String raw) {
   return text;
 }
 
-const String _unknownArtist = 'unbekannter kunstler';
+const Set<String> _unknownArtists = <String>{
+  'unbekannter kunstler',
+  'unknown artist',
+};
 
 int _artistScore(SpotifyTrack item, Track track) {
   final localArtist = _normalizeArtist(track.artist);
-  if (localArtist.isEmpty || localArtist == _unknownArtist) return 1;
+  if (localArtist.isEmpty || _unknownArtists.contains(localArtist)) return 1;
   final spotifyArtists = item.artists
       .map(_normalizeArtist)
       .where((name) => name.isNotEmpty)

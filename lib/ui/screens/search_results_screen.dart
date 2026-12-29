@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/player_controller.dart';
@@ -55,8 +56,11 @@ class SearchResultsScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(horizontal, 6, horizontal, 0),
             sliver: SliverToBoxAdapter(
               child: PageHeading(
-                title: 'Suchergebnisse',
-                subtitle: '$totalMatches Treffer für „$trimmed“',
+                title: tr('Search results', 'Suchergebnisse'),
+                subtitle: tr(
+                  '$totalMatches ${totalMatches == 1 ? 'result' : 'results'} for “$trimmed”',
+                  '$totalMatches Treffer für „$trimmed“',
+                ),
               ),
             ),
           ),
@@ -88,16 +92,22 @@ class SearchResultsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const Text('Nichts gefunden', style: AppText.title),
+                        Text(
+                          tr('Nothing found', 'Nichts gefunden'),
+                          style: AppText.title,
+                        ),
                         const SizedBox(height: 8),
                         Text(
-                          'Für „$trimmed“ gibt es keine Treffer. Prüfe die Schreibweise oder versuche einen anderen Begriff.',
+                          tr(
+                            'There are no results for “$trimmed”. Check the spelling or try another word.',
+                            'Für „$trimmed“ gibt es keine Treffer. Prüfe die Schreibweise oder versuche einen anderen Begriff.',
+                          ),
                           textAlign: TextAlign.center,
                           style: AppText.small,
                         ),
                         const SizedBox(height: 20),
                         PillButton(
-                          label: 'Suche leeren',
+                          label: tr('Clear search', 'Suche leeren'),
                           icon: Icons.close_rounded,
                           primary: false,
                           dense: true,
@@ -119,9 +129,12 @@ class SearchResultsScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(horizontal, 24, horizontal, 0),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Titel',
+                    title: tr('Tracks', 'Titel'),
                     subtitle: allTracks.length > tracks.length
-                        ? 'Die ersten ${tracks.length} von ${allTracks.length} Treffern'
+                        ? tr(
+                            'The first ${tracks.length} of ${allTracks.length} results',
+                            'Die ersten ${tracks.length} von ${allTracks.length} Treffern',
+                          )
                         : null,
                   ),
                 ),
@@ -153,9 +166,12 @@ class SearchResultsScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 0),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Alben',
+                    title: tr('Albums', 'Alben'),
                     subtitle: allAlbums.length > albums.length
-                        ? '${allAlbums.length} Treffer'
+                        ? tr(
+                            '${allAlbums.length} results',
+                            '${allAlbums.length} Treffer',
+                          )
                         : null,
                   ),
                 ),
@@ -192,9 +208,12 @@ class SearchResultsScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 0),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Künstler',
+                    title: tr('Artists', 'Künstler'),
                     subtitle: allArtists.length > artists.length
-                        ? '${allArtists.length} Treffer'
+                        ? tr(
+                            '${allArtists.length} results',
+                            '${allArtists.length} Treffer',
+                          )
                         : null,
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 
 /// Builds a widget and rebuilds it when the mouse enters or leaves.
 class HoverBuilder extends StatefulWidget {
@@ -35,12 +36,12 @@ class _HoverBuilderState extends State<HoverBuilder> {
 Future<T?> showMotionDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  String barrierLabel = 'Schließen',
+  String? barrierLabel,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: barrierLabel,
+    barrierLabel: barrierLabel ?? tr('Close', 'Schließen'),
     barrierColor: Colors.black.withValues(alpha: 0.62),
     transitionDuration: AppMotion.dialog,
     pageBuilder: (dialogContext, _, _) => builder(dialogContext),
@@ -151,7 +152,8 @@ class PlayCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final resolvedTooltip = tooltip ?? (playing ? 'Pause' : 'Abspielen');
+    final resolvedTooltip =
+        tooltip ?? (playing ? 'Pause' : tr('Play', 'Abspielen'));
     final button = Semantics(
       button: true,
       enabled: enabled,

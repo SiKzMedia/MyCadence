@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/l10n.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/player_controller.dart';
@@ -38,9 +39,11 @@ class ArtistsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     PageHeading(
-                      title: 'Künstler',
-                      subtitle:
-                          '${artists.length} Künstler in deiner Bibliothek',
+                      title: tr('Artists', 'Künstler'),
+                      subtitle: tr(
+                        '${artists.length} artists in your library',
+                        '${artists.length} Künstler in deiner Bibliothek',
+                      ),
                     ),
                     const SizedBox(height: 24),
                   ],

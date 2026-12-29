@@ -131,7 +131,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Entdecken'), findsOneWidget);
+      expect(find.text('Discover'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('discover-save')),
         findsOneWidget,
@@ -150,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(playlists.playlists, hasLength(1));
-      expect(playlists.playlists.single.name, 'Entdecken: Meistgespielt');
+      expect(playlists.playlists.single.name, 'Discover: Most played');
       expect(
         playlists.playlists.single.tracks.map((track) => track.title),
         <String>['Pop Lied'],
@@ -229,7 +229,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('Liedtext'), findsOneWidget);
+      expect(find.text('Lyrics'), findsOneWidget);
       expect(find.text('Zeile A'), findsOneWidget);
       expect(find.text('Zeile B'), findsOneWidget);
       expect(find.text('Zeile C'), findsOneWidget);
@@ -264,7 +264,7 @@ void main() {
       await player.playTracks(<Track>[second]);
       await tester.pump();
       await tester.pump();
-      expect(find.text('Kein Liedtext gefunden.'), findsOneWidget);
+      expect(find.text('No lyrics found.'), findsOneWidget);
     });
   });
 
@@ -291,8 +291,8 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('Nichts spielt'), findsOneWidget);
-      await tester.tap(find.byTooltip('Volles Fenster'));
+      expect(find.text('Nothing playing'), findsOneWidget);
+      await tester.tap(find.byTooltip('Full window'));
       await tester.pump();
       expect(expanded, 1);
 
@@ -311,7 +311,7 @@ void main() {
         find.text('Ein sehr langer Titel für das kleine Fenster'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Nächster Titel'), findsOneWidget);
+      expect(find.byTooltip('Next track'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
     });

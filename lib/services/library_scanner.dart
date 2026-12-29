@@ -6,6 +6,7 @@ import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/l10n.dart';
 import '../models/track.dart';
 
 /// Extensions Rille lists in the library. Video containers are left out.
@@ -199,7 +200,9 @@ class LibraryScanner {
     stem = _stripDecorations(stem);
     stem = stem.replaceAll('_', ' ');
     stem = stem.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (stem.isEmpty) return (title: 'Unbenannter Titel', artist: '');
+    if (stem.isEmpty) {
+      return (title: tr('Untitled track', 'Unbenannter Titel'), artist: '');
+    }
 
     final separator = RegExp(r'\s+[-–—]\s+').firstMatch(stem);
     if (separator != null) {
@@ -414,8 +417,10 @@ List<Map<String, dynamic>> _scanSync(
         artist = parsed.artist;
       }
     }
-    if (title.isEmpty) title = 'Unbenannter Titel';
-    if (artist.isEmpty) artist = 'Unbekannter Künstler';
+    if (title.isEmpty) title = tr('Untitled track', 'Unbenannter Titel');
+    if (artist.isEmpty) {
+      artist = tr('Unknown artist', 'Unbekannter Künstler');
+    }
 
     final album = file.rawAlbum.isNotEmpty ? file.rawAlbum : null;
     final albumArtist = file.rawAlbumArtist.isNotEmpty

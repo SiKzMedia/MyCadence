@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n.dart';
 import '../models/track.dart';
 import '../services/app_storage.dart';
 import '../services/lastfm_service.dart';
@@ -186,7 +187,10 @@ class LastfmController extends ChangeNotifier {
     _error = null;
     _notice = null;
     if (apiKey.isEmpty || apiSecret.isEmpty) {
-      _error = 'Bitte API-Schlüssel und Geheimnis eintragen.';
+      _error = tr(
+        'Enter the API key and secret.',
+        'Bitte API-Schlüssel und Geheimnis eintragen.',
+      );
       notifyListeners();
       return;
     }
@@ -207,17 +211,26 @@ class LastfmController extends ChangeNotifier {
       if (_disposed) return;
       if (!opened) {
         _pendingToken = null;
-        _error = 'Rille konnte den Browser nicht öffnen. Versuche es erneut.';
+        _error = tr(
+          'Rille could not open the browser. Try again.',
+          'Rille konnte den Browser nicht öffnen. Versuche es erneut.',
+        );
         return;
       }
       _awaitingConfirm = true;
-      _notice = 'Bestätige Rille im Browser und tippe danach auf „Verbindung abschließen“.';
+      _notice = tr(
+        'Approve Rille in the browser, then tap “Finish connection”.',
+        'Bestätige Rille im Browser und tippe danach auf „Verbindung abschließen“.'
+      );
     } on LastfmException catch (error) {
       _pendingToken = null;
       _error = error.message;
     } catch (_) {
       _pendingToken = null;
-      _error = 'Last.fm ist gerade nicht erreichbar.';
+      _error = tr(
+        'Last.fm is not reachable right now.',
+        'Last.fm ist gerade nicht erreichbar.',
+      );
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -247,8 +260,11 @@ class LastfmController extends ChangeNotifier {
       _scrobbledPath = null;
       await _storage?.saveLastfmSession(session.key, session.username);
       _notice = session.username.isEmpty
-          ? 'Mit Last.fm verbunden.'
-          : 'Mit Last.fm verbunden als ${session.username}.';
+          ? tr('Connected to Last.fm.', 'Mit Last.fm verbunden.')
+          : tr(
+              'Connected to Last.fm as ${session.username}.',
+              'Mit Last.fm verbunden als ${session.username}.',
+            );
     } on LastfmException catch (error) {
       _error = error.message;
       if (error.code == 6) {
@@ -257,7 +273,10 @@ class LastfmController extends ChangeNotifier {
         _awaitingConfirm = false;
       }
     } catch (_) {
-      _error = 'Last.fm ist gerade nicht erreichbar.';
+      _error = tr(
+        'Last.fm is not reachable right now.',
+        'Last.fm ist gerade nicht erreichbar.',
+      );
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -290,7 +309,7 @@ class LastfmController extends ChangeNotifier {
     _nowPlayingPath = null;
     _scrobbledPath = null;
     _error = null;
-    _notice = 'Last.fm getrennt.';
+    _notice = tr('Disconnected from Last.fm.', 'Last.fm getrennt.');
     notifyListeners();
   }
 

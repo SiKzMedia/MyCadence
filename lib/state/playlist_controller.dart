@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/l10n.dart';
 import '../models/playlist.dart';
 import '../models/track.dart';
 import '../services/app_storage.dart';
@@ -218,10 +219,13 @@ class PlaylistController extends ChangeNotifier {
     try {
       final file = File(filePath);
       if (!await file.exists()) {
-        return const PlaylistImportResult(
+        return PlaylistImportResult(
           imported: 0,
           skipped: 0,
-          error: 'Die Datei wurde nicht gefunden.',
+          error: tr(
+            'The file was not found.',
+            'Die Datei wurde nicht gefunden.',
+          ),
         );
       }
       final content = utf8.decode(
@@ -236,10 +240,13 @@ class PlaylistController extends ChangeNotifier {
       );
       return result;
     } catch (_) {
-      return const PlaylistImportResult(
+      return PlaylistImportResult(
         imported: 0,
         skipped: 0,
-        error: 'Die M3U-Datei konnte nicht gelesen werden.',
+        error: tr(
+          'The M3U file could not be read.',
+          'Die M3U-Datei konnte nicht gelesen werden.',
+        ),
       );
     }
   }
@@ -273,11 +280,19 @@ class PlaylistController extends ChangeNotifier {
         imported: 0,
         skipped: skipped,
         error: entries.isEmpty
-            ? 'Die Datei enthält keine Titel.'
-            : 'Keiner der Titel ist in deiner Bibliothek.',
+            ? tr(
+                'The file contains no tracks.',
+                'Die Datei enthält keine Titel.',
+              )
+            : tr(
+                'None of the tracks are in your library.',
+                'Keiner der Titel ist in deiner Bibliothek.',
+              ),
       );
     }
-    final baseName = _cleanName(name ?? 'Importierte Liste');
+    final baseName = _cleanName(
+      name ?? tr('Imported list', 'Importierte Liste'),
+    );
     final playlist = await create(_uniqueName(baseName), tracks: tracks);
     return PlaylistImportResult(
       playlist: playlist,
@@ -296,14 +311,20 @@ class PlaylistController extends ChangeNotifier {
   }
 
   /// Writes the playlist as M3U file to [filePath]. Returns null on success
-  /// or a German error message.
+  /// or an error message in the active UI language.
   Future<String?> exportM3uFile(String playlistId, String filePath) async {
     if (playlistById(playlistId) == null) {
-      return 'Die Wiedergabeliste wurde nicht gefunden.';
+      return tr(
+        'The playlist was not found.',
+        'Die Wiedergabeliste wurde nicht gefunden.',
+      );
     }
     final content = buildM3uExport(playlistId);
     if (content == null) {
-      return 'Die Liste enthält keine lokalen Titel.';
+      return tr(
+        'The list contains no local tracks.',
+        'Die Liste enthält keine lokalen Titel.',
+      );
     }
     try {
       final file = File(filePath);
@@ -311,7 +332,10 @@ class PlaylistController extends ChangeNotifier {
       await file.writeAsString(content, encoding: utf8, flush: true);
       return null;
     } catch (_) {
-      return 'Die M3U-Datei konnte nicht gespeichert werden.';
+      return tr(
+        'The M3U file could not be saved.',
+        'Die M3U-Datei konnte nicht gespeichert werden.',
+      );
     }
   }
 
@@ -327,7 +351,7 @@ class PlaylistController extends ChangeNotifier {
 
   String _cleanName(String raw) {
     final value = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
-    return value.isEmpty ? 'Neue Wiedergabeliste' : value;
+    return value.isEmpty ? tr('New playlist', 'Neue Wiedergabeliste') : value;
   }
 
   String _newId(DateTime now) {

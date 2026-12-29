@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
 
@@ -9,7 +10,7 @@ import 'controls.dart';
 Future<void> showSleepTimerDialog(BuildContext context) {
   return showMotionDialog<void>(
     context,
-    barrierLabel: 'Sleep-Timer schließen',
+    barrierLabel: tr('Close sleep timer', 'Sleep-Timer schließen'),
     builder: (_) => const SleepTimerDialog(),
   );
 }
@@ -27,10 +28,10 @@ class SleepTimerDialog extends StatelessWidget {
     final atTrackEnd = player.sleepAtTrackEnd;
     final nothingActive = !atTrackEnd && remaining == null;
     final status = atTrackEnd
-        ? 'Stoppt nach dem aktuellen Titel.'
+        ? tr('Stops after the current track.', 'Stoppt nach dem aktuellen Titel.')
         : remaining != null
-        ? 'Noch ${_remainingLabel(remaining)}.'
-        : 'Kein Sleep-Timer aktiv.';
+        ? tr('${_remainingLabel(remaining)} left.', 'Noch ${_remainingLabel(remaining)}.')
+        : tr('No sleep timer active.', 'Kein Sleep-Timer aktiv.');
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -59,14 +60,17 @@ class SleepTimerDialog extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('Sleep-Timer', style: AppText.title),
-                        SizedBox(height: 5),
+                        Text(tr('Sleep timer', 'Sleep-Timer'), style: AppText.title),
+                        const SizedBox(height: 5),
                         Text(
-                          'Wiedergabe automatisch stoppen.',
+                          tr(
+                            'Stop playback automatically.',
+                            'Wiedergabe automatisch stoppen.',
+                          ),
                           style: AppText.small,
                         ),
                       ],
@@ -75,7 +79,7 @@ class SleepTimerDialog extends StatelessWidget {
                   const SizedBox(width: 12),
                   AppIconButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'Sleep-Timer schließen',
+                    tooltip: tr('Close sleep timer', 'Sleep-Timer schließen'),
                     size: 34,
                     iconSize: 19,
                     background: AppColors.surface,
@@ -121,14 +125,14 @@ class SleepTimerDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Nach Zeit', style: AppText.smallStrong),
+              Text(tr('After a time', 'Nach Zeit'), style: AppText.smallStrong),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
                   _SleepOption(
-                    label: 'Aus',
+                    label: tr('Off', 'Aus'),
                     selected: nothingActive,
                     onTap: () => _apply(
                       context,
@@ -139,7 +143,7 @@ class SleepTimerDialog extends StatelessWidget {
                   ),
                   for (final minutes in minuteOptions)
                     _SleepOption(
-                      label: '$minutes Minuten',
+                      label: tr('$minutes minutes', '$minutes Minuten'),
                       selected:
                           remaining != null &&
                           remaining > Duration(minutes: minutes - 5) &&
@@ -154,12 +158,12 @@ class SleepTimerDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text('Nach dem Titel', style: AppText.smallStrong),
+              Text(tr('After the track', 'Nach dem Titel'), style: AppText.smallStrong),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
                 child: _SleepOption(
-                  label: 'Nach diesem Titel',
+                  label: tr('After this track', 'Nach diesem Titel'),
                   selected: atTrackEnd,
                   onTap: () =>
                       _apply(context, player, minutes: null, atTrackEnd: true),
@@ -167,7 +171,10 @@ class SleepTimerDialog extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Der Timer gilt nur für diese Sitzung.',
+                tr(
+                  'The timer applies to this session only.',
+                  'Der Timer gilt nur für diese Sitzung.',
+                ),
                 style: AppText.small.copyWith(fontSize: 11.5),
               ),
             ],
@@ -181,9 +188,12 @@ class SleepTimerDialog extends StatelessWidget {
     final seconds = remaining.inSeconds;
     if (seconds >= 60) {
       final minutes = (seconds / 60).ceil();
-      return '$minutes Min.';
+      return tr('$minutes min', '$minutes Min.');
     }
-    return '${seconds < 0 ? 0 : seconds} Sek.';
+    return tr(
+      '${seconds < 0 ? 0 : seconds} sec',
+      '${seconds < 0 ? 0 : seconds} Sek.',
+    );
   }
 
   void _apply(
@@ -222,7 +232,7 @@ class _SleepOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Sleep-Timer $label',
+      label: tr('Sleep timer $label', 'Sleep-Timer $label'),
       excludeSemantics: true,
       child: FilterPill(label: label, selected: selected, onTap: onTap),
     );

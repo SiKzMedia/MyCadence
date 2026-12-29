@@ -241,7 +241,7 @@ void main() {
           name: 'Leer',
         );
         expect(empty.ok, isFalse);
-        expect(empty.error, 'Keiner der Titel ist in deiner Bibliothek.');
+        expect(empty.error, 'None of the tracks are in your library.');
         expect(controller.playlists, hasLength(2));
 
         // Import from a real file with a relative entry.
@@ -300,11 +300,11 @@ void main() {
           onlyYoutube.id,
           p.join(temp.path, 'x.m3u'),
         ),
-        'Die Liste enthält keine lokalen Titel.',
+        'The list contains no local tracks.',
       );
       expect(
         await controller.exportM3uFile('fehlt', p.join(temp.path, 'y.m3u')),
-        'Die Wiedergabeliste wurde nicht gefunden.',
+        'The playlist was not found.',
       );
     });
 

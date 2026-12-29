@@ -71,28 +71,28 @@ void main() {
     await _pumpQueue(tester, player);
 
     expect(tester.takeException(), isNull);
-    expect(find.byTooltip('Zum Umsortieren ziehen'), findsNWidgets(3));
-    expect(find.byTooltip('Aus Warteschlange entfernen'), findsNWidgets(3));
+    expect(find.byTooltip('Drag to reorder'), findsNWidgets(3));
+    expect(find.byTooltip('Remove from queue'), findsNWidgets(3));
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Aus Warteschlange entfernen').first);
+    await tester.tap(find.byTooltip('Remove from queue').first);
     await tester.pump();
 
     expect(tester.takeException(), isNull);
     expect(player.upNext.map((t) => t.title), <String>['Gamma', 'Delta']);
     expect(find.text('Beta'), findsNothing);
-    expect(find.text('3 Titel in der Warteschlange'), findsOneWidget);
+    expect(find.text('3 tracks in the queue'), findsOneWidget);
     expect(player.currentTrack?.title, 'Alpha');
 
     // Removing the last upcoming entry leaves the current track alone.
-    await tester.tap(find.byTooltip('Aus Warteschlange entfernen').first);
+    await tester.tap(find.byTooltip('Remove from queue').first);
     await tester.pump();
-    await tester.tap(find.byTooltip('Aus Warteschlange entfernen').first);
+    await tester.tap(find.byTooltip('Remove from queue').first);
     await tester.pump();
     expect(player.upNext, isEmpty);
-    expect(find.text('Die Warteschlange ist zu Ende.'), findsOneWidget);
-    expect(find.byTooltip('Aus Warteschlange entfernen'), findsNothing);
+    expect(find.text('The queue has ended.'), findsOneWidget);
+    expect(find.byTooltip('Remove from queue'), findsNothing);
   });
 
   testWidgets('dragging an upcoming entry reorders the queue', (tester) async {
@@ -111,7 +111,7 @@ void main() {
     );
     expect(firstItem, findsOneWidget);
     final itemHeight = tester.getSize(firstItem).height;
-    final handle = find.byTooltip('Zum Umsortieren ziehen').first;
+    final handle = find.byTooltip('Drag to reorder').first;
     final gesture = await tester.startGesture(tester.getCenter(handle));
     await tester.pump(const Duration(milliseconds: 40));
     const steps = 10;
@@ -156,9 +156,9 @@ void main() {
     await _pumpQueue(tester, player);
 
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Titel wiederholen ist aktiv'), findsOneWidget);
-    expect(find.byTooltip('Zum Umsortieren ziehen'), findsNothing);
-    expect(find.byTooltip('Aus Warteschlange entfernen'), findsNothing);
+    expect(find.textContaining('Repeat track is on.'), findsOneWidget);
+    expect(find.byTooltip('Drag to reorder'), findsNothing);
+    expect(find.byTooltip('Remove from queue'), findsNothing);
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsNothing);
   });

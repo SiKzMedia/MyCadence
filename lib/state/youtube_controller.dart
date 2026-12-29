@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n.dart';
 import '../models/track.dart';
 import '../services/youtube_service.dart';
 
@@ -33,7 +34,10 @@ class YoutubeController extends ChangeNotifier {
     if (provider == null) {
       _query = query;
       _hasSearched = true;
-      _error = 'Die YouTube-Suche ist nicht eingerichtet.';
+      _error = tr(
+        'YouTube search is not set up.',
+        'Die YouTube-Suche ist nicht eingerichtet.',
+      );
       _results = const <Track>[];
       _searching = false;
       _notify();
@@ -54,7 +58,10 @@ class YoutubeController extends ChangeNotifier {
         if (track == null) {
           _results = const <Track>[];
           _searching = false;
-          _error = 'Diesen YouTube-Link konnte ich nicht lesen.';
+          _error = tr(
+            'Rille could not read this YouTube link.',
+            'Diesen YouTube-Link konnte ich nicht lesen.',
+          );
           _notify();
           return;
         }
@@ -78,7 +85,10 @@ class YoutubeController extends ChangeNotifier {
       if (_disposed || id != _requestId) return;
       _results = const <Track>[];
       _searching = false;
-      _error = 'Die YouTube-Suche ist gerade nicht möglich. Prüfe deine Internetverbindung.';
+      _error = tr(
+        'YouTube search is not possible right now. Check your internet connection.',
+        'Die YouTube-Suche ist gerade nicht möglich. Prüfe deine Internetverbindung.',
+      );
       _notify();
     }
   }

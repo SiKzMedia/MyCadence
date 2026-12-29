@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/l10n.dart';
 import '../models/album.dart';
 import '../models/artist.dart';
 import '../models/library_index.dart';
@@ -26,12 +27,22 @@ extension AddFolderResultMessage on AddFolderResult {
   String? get message {
     return switch (this) {
       AddFolderResult.added => null,
-      AddFolderResult.alreadyIncluded =>
+      AddFolderResult.alreadyIncluded => tr(
+        'This folder is already in your library.',
         'Dieser Ordner ist bereits in deiner Bibliothek.',
-      AddFolderResult.insideExisting =>
+      ),
+      AddFolderResult.insideExisting => tr(
+        'This folder is already included through a parent folder.',
         'Dieser Ordner ist schon über einen übergeordneten Ordner eingebunden.',
-      AddFolderResult.notFound => 'Der Ordner wurde nicht gefunden.',
-      AddFolderResult.failed => 'Der Ordner konnte nicht hinzugefügt werden.',
+      ),
+      AddFolderResult.notFound => tr(
+        'The folder was not found.',
+        'Der Ordner wurde nicht gefunden.',
+      ),
+      AddFolderResult.failed => tr(
+        'The folder could not be added.',
+        'Der Ordner konnte nicht hinzugefügt werden.',
+      ),
     };
   }
 }
@@ -289,7 +300,10 @@ class LibraryController extends ChangeNotifier {
       }
     } catch (_) {
       if (token != _scanToken || _disposed) return;
-      _error = 'Die Bibliothek konnte nicht gelesen werden.';
+      _error = tr(
+        'The library could not be read.',
+        'Die Bibliothek konnte nicht gelesen werden.',
+      );
       _hasScannedOnce = true;
     } finally {
       if (token == _scanToken && !_disposed) {

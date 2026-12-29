@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../core/formatters.dart';
+import '../core/l10n.dart';
 import '../state/library_controller.dart';
 import 'folder_actions.dart';
 import 'widgets/controls.dart';
@@ -13,7 +14,7 @@ import 'widgets/controls.dart';
 Future<void> showFolderDialog(BuildContext context) {
   return showMotionDialog<void>(
     context,
-    barrierLabel: 'Musikordner schließen',
+    barrierLabel: tr('Close music folders', 'Musikordner schließen'),
     builder: (_) => const FolderDialog(),
   );
 }
@@ -77,14 +78,20 @@ class _FolderDialogState extends State<FolderDialog> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('Musikordner', style: AppText.title),
-                          SizedBox(height: 6),
                           Text(
-                            'Rille liest nur von deinem Gerät. Deine Dateien bleiben unverändert.',
+                            tr('Music folders', 'Musikordner'),
+                            style: AppText.title,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            tr(
+                              'Rille only reads from your device. Your files stay unchanged.',
+                              'Rille liest nur von deinem Gerät. Deine Dateien bleiben unverändert.',
+                            ),
                             style: AppText.small,
                           ),
                         ],
@@ -93,7 +100,7 @@ class _FolderDialogState extends State<FolderDialog> {
                     const SizedBox(width: 12),
                     AppIconButton(
                       icon: Icons.close_rounded,
-                      tooltip: 'Dialog schließen',
+                      tooltip: tr('Close dialog', 'Dialog schließen'),
                       size: 34,
                       iconSize: 19,
                       background: AppColors.surface,
@@ -113,17 +120,20 @@ class _FolderDialogState extends State<FolderDialog> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.lineSoft),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: <Widget>[
-                        Icon(
+                        const Icon(
                           Icons.folder_off_outlined,
                           size: 22,
                           color: AppColors.faint,
                         ),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Noch keine Musikordner eingebunden.',
+                            tr(
+                              'No music folders added yet.',
+                              'Noch keine Musikordner eingebunden.',
+                            ),
                             style: AppText.small,
                           ),
                         ),
@@ -177,7 +187,10 @@ class _FolderDialogState extends State<FolderDialog> {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      '${formatCount(count)} Titel · $folder',
+                                      tr(
+                                        '${formatCount(count)} ${count == 1 ? 'track' : 'tracks'} · $folder',
+                                        '${formatCount(count)} Titel · $folder',
+                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppText.small.copyWith(
@@ -190,7 +203,7 @@ class _FolderDialogState extends State<FolderDialog> {
                               const SizedBox(width: 8),
                               AppIconButton(
                                 icon: Icons.delete_outline_rounded,
-                                tooltip: 'Ordner entfernen',
+                                tooltip: tr('Remove folder', 'Ordner entfernen'),
                                 size: 34,
                                 iconSize: 19,
                                 color: AppColors.muted,
@@ -241,7 +254,10 @@ class _FolderDialogState extends State<FolderDialog> {
                       ),
                       SizedBox(width: 9),
                       Text(
-                        'Bibliothek wird eingelesen …',
+                        tr(
+                          'Reading library…',
+                          'Bibliothek wird eingelesen …',
+                        ),
                         style: AppText.small,
                       ),
                     ],
@@ -257,7 +273,7 @@ class _FolderDialogState extends State<FolderDialog> {
                     OutlinedButton.icon(
                       onPressed: _picking ? null : _addFolder,
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Ordner hinzufügen'),
+                      label: Text(tr('Add folder', 'Ordner hinzufügen')),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 42),
                       ),
@@ -266,14 +282,14 @@ class _FolderDialogState extends State<FolderDialog> {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         TextLink(
-                          label: 'Neu einlesen',
+                          label: tr('Rescan', 'Neu einlesen'),
                           onTap: () {
                             if (!working) unawaited(library.rescan());
                           },
                         ),
                         const SizedBox(width: 8),
                         PillButton(
-                          label: 'Fertig',
+                          label: tr('Done', 'Fertig'),
                           icon: Icons.check_rounded,
                           dense: true,
                           onPressed: () => Navigator.of(context).pop(),

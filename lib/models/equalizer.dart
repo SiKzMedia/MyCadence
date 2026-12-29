@@ -1,3 +1,5 @@
+import '../core/l10n.dart';
+
 /// Frequencies (Hz) of the ten graphic equalizer bands.
 const List<double> kEqualizerFrequencies = <double>[
   31,
@@ -65,17 +67,20 @@ List<double> normalizeEqualizerBands(Object? raw) {
 
 /// Ready-made sound profiles plus the implicit custom profile.
 enum EqualizerPreset {
-  neutral('Neutral', <double>[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-  bass('Bass', <double>[5, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
-  treble('Höhen', <double>[0, 0, 0, 0, 0, 1, 2, 4, 5, 5]),
-  vShape('V-Kurve', <double>[4, 3, 2, 0, -1, -1, 0, 2, 3, 4]),
-  vocal('Stimme', <double>[-2, -2, -1, 1, 3, 4, 3, 1, -1, -2]),
-  warm('Warm', <double>[3, 3, 2, 1, 1, 0, -1, -2, -2, -3]),
-  custom('Eigene', null);
+  neutral('Neutral', 'Neutral', <double>[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  bass('Bass', 'Bass', <double>[5, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+  treble('Treble', 'Höhen', <double>[0, 0, 0, 0, 0, 1, 2, 4, 5, 5]),
+  vShape('V-shape', 'V-Kurve', <double>[4, 3, 2, 0, -1, -1, 0, 2, 3, 4]),
+  vocal('Vocals', 'Stimme', <double>[-2, -2, -1, 1, 3, 4, 3, 1, -1, -2]),
+  warm('Warm', 'Warm', <double>[3, 3, 2, 1, 1, 0, -1, -2, -2, -3]),
+  custom('Custom', 'Eigene', null);
 
-  const EqualizerPreset(this.label, this.bands);
+  const EqualizerPreset(this.en, this.de, this.bands);
 
-  final String label;
+  final String en;
+  final String de;
+
+  String get label => tr(en, de);
 
   /// Band gains in dB, or null for the custom profile.
   final List<double>? bands;

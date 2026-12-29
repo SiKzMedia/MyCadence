@@ -73,7 +73,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.bySemanticsLabel(RegExp('Album Eins von Ada')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Album Eins by Ada')), findsOneWidget);
 
     await tester.tap(find.byType(AlbumCard));
     await tester.pump();
@@ -112,7 +112,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.bySemanticsLabel(RegExp('Ada, 1 Titel')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Ada, 1 track')), findsOneWidget);
 
     await tester.tap(find.byType(ArtistCard));
     await tester.pump();

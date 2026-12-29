@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/app_theme.dart';
+import '../core/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/equalizer.dart';
 import '../services/app_storage.dart';
@@ -20,6 +21,7 @@ class SettingsController extends ChangeNotifier {
   Timer? _eqSaveTimer;
 
   AppSettings get value => _value;
+  AppLanguage get language => _value.language;
   AccentPreset get accent => _value.accent;
   BackdropPreset get backdrop => _value.backdrop;
   CoverShape get coverShape => _value.coverShape;
@@ -46,6 +48,9 @@ class SettingsController extends ChangeNotifier {
       // Defaults stay active when settings cannot be read.
     }
   }
+
+  Future<void> setLanguage(AppLanguage value) =>
+      _set(_value.copyWith(language: value));
 
   Future<void> setAccent(AccentPreset value) =>
       _set(_value.copyWith(accent: value));
@@ -137,6 +142,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   void _apply() {
+    L10n.language = _value.language;
     AppColors.apply(accentPreset: _value.accent, backdrop: _value.backdrop);
     AppLook.coverShape = _value.coverShape;
     AppMotion.enabled = _value.animationsEnabled;

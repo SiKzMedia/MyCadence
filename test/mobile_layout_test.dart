@@ -136,16 +136,16 @@ void main() {
 
       // Phone layout: no permanent sidebar, the menu button opens it as drawer.
       expect(find.byType(Sidebar), findsNothing);
-      expect(find.byTooltip('Menü öffnen'), findsOneWidget);
+      expect(find.byTooltip('Open menu'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Menü öffnen'));
+      await tester.tap(find.byTooltip('Open menu'));
       await _settleUi(tester);
       _expectClean(tester);
       expect(find.byType(Sidebar), findsOneWidget);
 
       final drawer = find.byType(Sidebar);
       await tester.tap(
-        find.descendant(of: drawer, matching: find.text('Alben')),
+        find.descendant(of: drawer, matching: find.text('Albums')),
       );
       await _settleUi(tester);
       _expectClean(tester);
@@ -154,7 +154,7 @@ void main() {
 
       // System back closes an open drawer first, then walks the app history.
       expect(navigation.canGoBack, isTrue);
-      await tester.tap(find.byTooltip('Menü öffnen'));
+      await tester.tap(find.byTooltip('Open menu'));
       await _settleUi(tester);
       expect(find.byType(Sidebar), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -168,7 +168,7 @@ void main() {
       expect(navigation.current.section, AppSection.home);
       expect(navigation.canGoBack, isFalse);
       // Without history, back closes the drawer instead of leaving the app.
-      await tester.tap(find.byTooltip('Menü öffnen'));
+      await tester.tap(find.byTooltip('Open menu'));
       await _settleUi(tester);
       expect(find.byType(Sidebar), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -206,20 +206,20 @@ void main() {
       await _settleUi(tester);
       _expectClean(tester, 'playing');
 
-      await tester.tap(find.byTooltip('Warteschlange öffnen'));
+      await tester.tap(find.byTooltip('Open queue'));
       await _settleUi(tester);
       _expectClean(tester, 'queue panel');
-      expect(find.text('Warteschlange'), findsOneWidget);
+      expect(find.text('Queue'), findsOneWidget);
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await _settleUi(tester);
 
-      await tester.tap(find.byTooltip('Jetzt läuft öffnen'));
+      await tester.tap(find.byTooltip('Open now playing'));
       await _settleUi(tester);
       _expectClean(tester, 'now playing');
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await _settleUi(tester);
 
-      await tester.tap(find.byTooltip('Einstellungen'));
+      await tester.tap(find.byTooltip('Settings'));
       await _settleUi(tester);
       _expectClean(tester, 'settings');
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -230,7 +230,7 @@ void main() {
       await _settleUi(tester);
       _expectClean(tester, 'landscape home');
       expect(find.byType(Sidebar), findsNothing);
-      expect(find.byTooltip('Menü öffnen'), findsOneWidget);
+      expect(find.byTooltip('Open menu'), findsOneWidget);
       for (final section in <AppSection>[
         AppSection.songs,
         AppSection.discover,
@@ -241,7 +241,7 @@ void main() {
         await _settleUi(tester);
         _expectClean(tester, 'landscape $section');
       }
-      await tester.tap(find.byTooltip('Jetzt läuft öffnen'));
+      await tester.tap(find.byTooltip('Open now playing'));
       await _settleUi(tester);
       _expectClean(tester, 'landscape now playing');
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -262,7 +262,7 @@ void main() {
         await _settleUi(tester);
         _expectClean(tester, 'large font $section');
       }
-      await tester.tap(find.byTooltip('Einstellungen'));
+      await tester.tap(find.byTooltip('Settings'));
       await _settleUi(tester);
       _expectClean(tester, 'large font settings');
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();

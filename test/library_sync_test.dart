@@ -366,7 +366,7 @@ void main() {
       addTearDown(sync.dispose);
       await sync.initialize();
       await _waitForError(sync);
-      expect(sync.error, contains('keine Rille-Abgleichdatei'));
+      expect(sync.error, contains('not a Rille sync file'));
       expect(await storage.loadFavorites(), <String>['C:/a.mp3']);
     });
 

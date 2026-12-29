@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/play_stat.dart';
 import '../models/playback_session.dart';
@@ -544,15 +545,28 @@ class AppStorage {
     try {
       decoded = jsonDecode(raw);
     } catch (_) {
-      throw const FormatException('Die Datei ist keine gültige Sicherung.');
+      throw FormatException(
+        tr(
+          'The file is not a valid backup.',
+          'Die Datei ist keine gültige Sicherung.',
+        ),
+      );
     }
     if (decoded is! Map || decoded['app'] != 'Rille') {
-      throw const FormatException('Die Datei ist keine Rille-Sicherung.');
+      throw FormatException(
+        tr(
+          'The file is not a Rille backup.',
+          'Die Datei ist keine Rille-Sicherung.',
+        ),
+      );
     }
     final version = decoded['version'];
     if (version is! int || version < 1 || version > backupVersion) {
-      throw const FormatException(
-        'Diese Sicherung stammt aus einer neueren Version von Rille.',
+      throw FormatException(
+        tr(
+          'This backup comes from a newer version of Rille.',
+          'Diese Sicherung stammt aus einer neueren Version von Rille.',
+        ),
       );
     }
 

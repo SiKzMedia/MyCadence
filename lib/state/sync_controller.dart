@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/l10n.dart';
 import '../services/app_storage.dart';
 import '../services/library_sync.dart';
 import 'library_controller.dart';
@@ -95,10 +96,10 @@ class SyncController extends ChangeNotifier {
           .split('/')
           .where((part) => part.isNotEmpty)
           .toList();
-      if (parts.isEmpty) return 'Gewählter Ordner';
+      if (parts.isEmpty) return tr('Selected folder', 'Gewählter Ordner');
       return parts.last;
     } catch (_) {
-      return 'Gewählter Ordner';
+      return tr('Selected folder', 'Gewählter Ordner');
     }
   }
 
@@ -140,11 +141,22 @@ class SyncController extends ChangeNotifier {
           ? await _channel.invokeMethod<String>('pickFolder')
           : await _pickDesktopFolder();
     } on MissingPluginException {
-      _error = 'Der Abgleich wird auf diesem Gerät nicht unterstützt.';
+      _error = tr(
+        'Sync is not supported on this device.',
+        'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
+      );
     } on PlatformException catch (error) {
-      _error = error.message ?? 'Der Ordner konnte nicht gewählt werden.';
+      _error =
+          error.message ??
+          tr(
+            'The folder could not be selected.',
+            'Der Ordner konnte nicht gewählt werden.',
+          );
     } catch (_) {
-      _error = 'Der Ordner konnte nicht gewählt werden.';
+      _error = tr(
+        'The folder could not be selected.',
+        'Der Ordner konnte nicht gewählt werden.',
+      );
     }
     _busy = false;
     if (folder == null || folder.trim().isEmpty) {
@@ -200,8 +212,11 @@ class SyncController extends ChangeNotifier {
       if (raw != null && raw.trim().isNotEmpty) {
         remote = SyncData.tryParse(raw);
         if (remote == null) {
-          throw const SyncException(
-            'Die Datei im Abgleich-Ordner ist keine Rille-Abgleichdatei.',
+          throw SyncException(
+            tr(
+              'The file in the sync folder is not a Rille sync file.',
+              'Die Datei im Abgleich-Ordner ist keine Rille-Abgleichdatei.',
+            ),
           );
         }
       }
@@ -214,11 +229,14 @@ class SyncController extends ChangeNotifier {
       }
       _lastSyncAt = DateTime.now();
       await _storage.saveSyncLastAt(_lastSyncAt!);
-      if (manual) _message = 'Abgeglichen.';
+      if (manual) _message = tr('Synced.', 'Abgeglichen.');
     } on SyncException catch (error) {
       _error = error.message;
     } catch (_) {
-      _error = 'Abgleich fehlgeschlagen. Prüfe, ob der Ordner erreichbar ist.';
+      _error = tr(
+        'Sync failed. Check that the folder is reachable.',
+        'Abgleich fehlgeschlagen. Prüfe, ob der Ordner erreichbar ist.',
+      );
     } finally {
       _syncing = false;
       _busy = false;
@@ -257,13 +275,19 @@ class SyncController extends ChangeNotifier {
           'folder': folder,
         });
       } on MissingPluginException {
-        throw const SyncException(
-          'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
+        throw SyncException(
+          tr(
+            'Sync is not supported on this device.',
+            'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
+          ),
         );
       } on PlatformException catch (error) {
         throw SyncException(
           error.message ??
-              'Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.',
+              tr(
+                'The folder is no longer reachable. Select it again.',
+                'Der Ordner ist nicht mehr erreichbar. Wähle ihn neu.',
+              ),
         );
       }
     }
@@ -272,10 +296,15 @@ class SyncController extends ChangeNotifier {
       if (!await file.exists()) return null;
       return await file.readAsString();
     } on FormatException {
-      throw const SyncException('Die Abgleichdatei ist beschädigt.');
+      throw SyncException(
+        tr('The sync file is damaged.', 'Die Abgleichdatei ist beschädigt.'),
+      );
     } on FileSystemException {
-      throw const SyncException(
-        'Der Ordner ist nicht erreichbar. Prüfe, ob er noch existiert.',
+      throw SyncException(
+        tr(
+          'The folder is not reachable. Check that it still exists.',
+          'Der Ordner ist nicht erreichbar. Prüfe, ob er noch existiert.',
+        ),
       );
     }
   }
@@ -288,18 +317,28 @@ class SyncController extends ChangeNotifier {
           <String, Object>{'folder': folder, 'content': content},
         );
         if (ok != true) {
-          throw const SyncException(
-            'Die Abgleichdatei konnte nicht geschrieben werden.',
+          throw SyncException(
+            tr(
+              'The sync file could not be written.',
+              'Die Abgleichdatei konnte nicht geschrieben werden.',
+            ),
           );
         }
         return;
       } on MissingPluginException {
-        throw const SyncException(
-          'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
+        throw SyncException(
+          tr(
+            'Sync is not supported on this device.',
+            'Der Abgleich wird auf diesem Gerät nicht unterstützt.',
+          ),
         );
       } on PlatformException catch (error) {
         throw SyncException(
-          error.message ?? 'Die Abgleichdatei konnte nicht geschrieben werden.',
+          error.message ??
+              tr(
+                'The sync file could not be written.',
+                'Die Abgleichdatei konnte nicht geschrieben werden.',
+              ),
         );
       }
     }
@@ -308,8 +347,11 @@ class SyncController extends ChangeNotifier {
       await file.parent.create(recursive: true);
       await file.writeAsString(content, encoding: utf8, flush: true);
     } on FileSystemException {
-      throw const SyncException(
-        'Die Abgleichdatei konnte nicht geschrieben werden.',
+      throw SyncException(
+        tr(
+          'The sync file could not be written.',
+          'Die Abgleichdatei konnte nicht geschrieben werden.',
+        ),
       );
     }
   }
@@ -325,7 +367,7 @@ class SyncController extends ChangeNotifier {
 
   static Future<String?> _defaultPickDesktopFolder() async {
     final uri = await FilePicker.pickDirectory(
-      dialogTitle: 'Abgleich-Ordner auswählen',
+      dialogTitle: tr('Select sync folder', 'Abgleich-Ordner auswählen'),
     );
     if (uri == null) return null;
     final path = uri.scheme == 'file'

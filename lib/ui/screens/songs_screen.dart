@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
@@ -20,11 +21,11 @@ enum SongSort { title, artist, album, duration, added }
 extension SongSortLabel on SongSort {
   String get label {
     return switch (this) {
-      SongSort.title => 'Titel',
-      SongSort.artist => 'Künstler',
+      SongSort.title => tr('Title', 'Titel'),
+      SongSort.artist => tr('Artist', 'Künstler'),
       SongSort.album => 'Album',
-      SongSort.duration => 'Dauer',
-      SongSort.added => 'Hinzugefügt',
+      SongSort.duration => tr('Duration', 'Dauer'),
+      SongSort.added => tr('Added', 'Hinzugefügt'),
     };
   }
 }
@@ -53,16 +54,21 @@ class _SongsScreenState extends State<SongsScreen> {
     final onlyFavorites = favoritesMode || _favoritesOnly;
     final base = onlyFavorites ? library.favoriteTracks : library.tracks;
     final tracks = _sorted(base);
-    final title = onlyFavorites ? 'Favoriten' : 'Titel';
+    final title = onlyFavorites
+        ? tr('Favorites', 'Favoriten')
+        : tr('Tracks', 'Titel');
     final totalDuration = tracks.fold(
       Duration.zero,
       (sum, track) => sum + track.duration,
     );
     final subtitle = tracks.isEmpty
         ? (onlyFavorites
-              ? 'Noch keine Lieblingssongs gesammelt'
-              : 'Keine Titel in deiner Bibliothek')
-        : '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(totalDuration)}';
+              ? tr('No favorite songs yet', 'Noch keine Lieblingssongs gesammelt')
+              : tr('No tracks in your library', 'Keine Titel in deiner Bibliothek'))
+        : tr(
+            '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(totalDuration)}',
+            '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(totalDuration)}',
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -96,20 +102,20 @@ class _SongsScreenState extends State<SongsScreen> {
                           children: <Widget>[
                             if (!favoritesMode) ...<Widget>[
                               FilterPill(
-                                label: 'Alle',
+                                label: tr('All', 'Alle'),
                                 selected: !_favoritesOnly,
                                 onTap: () =>
                                     setState(() => _favoritesOnly = false),
                               ),
                               FilterPill(
-                                label: 'Favoriten',
+                                label: tr('Favorites', 'Favoriten'),
                                 selected: _favoritesOnly,
                                 onTap: () =>
                                     setState(() => _favoritesOnly = true),
                               ),
                             ],
                             PillButton(
-                              label: 'Abspielen',
+                              label: tr('Play', 'Abspielen'),
                               icon: Icons.play_arrow_rounded,
                               dense: true,
                               onPressed: tracks.isEmpty
@@ -118,7 +124,7 @@ class _SongsScreenState extends State<SongsScreen> {
                             ),
                             AppIconButton(
                               icon: Icons.shuffle_rounded,
-                              tooltip: 'Zufällig abspielen',
+                              tooltip: tr('Shuffle play', 'Zufällig abspielen'),
                               size: 38,
                               iconSize: 19,
                               color: AppColors.textDim,
@@ -167,9 +173,12 @@ class _SongsScreenState extends State<SongsScreen> {
                               child: Text('#', style: AppText.label),
                             ),
                             if (showCoverColumn) const SizedBox(width: 54),
-                            const Expanded(
+                            Expanded(
                               flex: 5,
-                              child: Text('Titel', style: AppText.label),
+                              child: Text(
+                                tr('Title', 'Titel'),
+                                style: AppText.label,
+                              ),
                             ),
                             if (showAlbumColumn)
                               const Expanded(
@@ -183,7 +192,7 @@ class _SongsScreenState extends State<SongsScreen> {
                             SizedBox(
                               width: 48,
                               child: Text(
-                                'Dauer',
+                                tr('Duration', 'Dauer'),
                                 textAlign: TextAlign.right,
                                 style: AppText.label,
                               ),
@@ -266,7 +275,7 @@ class _SortMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<SongSort>(
-      tooltip: 'Sortierung wählen',
+      tooltip: tr('Choose sort order', 'Sortierung wählen'),
       position: PopupMenuPosition.under,
       onSelected: onChanged,
       itemBuilder: (context) {
@@ -319,7 +328,7 @@ class _SortMenu extends StatelessWidget {
             ),
             const SizedBox(width: 7),
             Text(
-              'Sortieren: ${value.label}',
+              tr('Sort: ${value.label}', 'Sortieren: ${value.label}'),
               style: AppText.smallStrong.copyWith(
                 fontSize: 12.5,
                 color: AppColors.textDim,
@@ -368,18 +377,24 @@ class _EmptySongs extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text('Noch keine Favoriten', style: AppText.title),
+              Text(
+                tr('No favorites yet', 'Noch keine Favoriten'),
+                style: AppText.title,
+              ),
               const SizedBox(height: 8),
-              const Text(
-                'Tippe auf das Herz bei einem Titel. Dann erscheint er hier.',
+              Text(
+                tr(
+                  'Tap the heart on a track. It will then appear here.',
+                  'Tippe auf das Herz bei einem Titel. Dann erscheint er hier.',
+                ),
                 textAlign: TextAlign.center,
                 style: AppText.small,
               ),
               const SizedBox(height: 20),
               PillButton(
                 label: favoritesMode
-                    ? 'Zu allen Titeln'
-                    : 'Alle Titel anzeigen',
+                    ? tr('Show all tracks', 'Zu allen Titeln')
+                    : tr('Show all tracks', 'Alle Titel anzeigen'),
                 icon: Icons.library_music_rounded,
                 primary: false,
                 dense: true,

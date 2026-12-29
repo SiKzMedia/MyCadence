@@ -1,4 +1,5 @@
 // Data from the Spotify Web API shown on the Spotify page.
+import '../core/l10n.dart';
 
 /// The connected Spotify account.
 class SpotifyProfile {
@@ -45,12 +46,12 @@ class SpotifyDevice {
     'Computer' => 'Computer',
     'Smartphone' => 'Smartphone',
     'Tablet' => 'Tablet',
-    'Speaker' => 'Lautsprecher',
-    'TV' => 'Fernseher',
-    'GameConsole' => 'Spielkonsole',
-    'CastVideo' || 'CastAudio' => 'Cast-Gerät',
-    'Automobile' => 'Auto',
-    _ => 'Gerät',
+    'Speaker' => tr('Speaker', 'Lautsprecher'),
+    'TV' => tr('TV', 'Fernseher'),
+    'GameConsole' => tr('Game console', 'Spielkonsole'),
+    'CastVideo' || 'CastAudio' => tr('Cast device', 'Cast-Gerät'),
+    'Automobile' => tr('Car', 'Auto'),
+    _ => tr('Device', 'Gerät'),
   };
 }
 
@@ -98,8 +99,8 @@ class SpotifyPlaylist {
   String get coverSeed => 'spotify-playlist:$name $ownerName';
 
   String get subtitle {
-    final count = '$trackCount Titel';
-    if (isOwn) return '$count · Von dir';
+    final count = tr('$trackCount tracks', '$trackCount Titel');
+    if (isOwn) return tr('$count · By you', '$count · Von dir');
     if (ownerName.isNotEmpty) return '$count · $ownerName';
     return count;
   }
@@ -127,8 +128,9 @@ class SpotifyTrack {
   final Duration duration;
   final bool explicit;
 
-  String get artistLine =>
-      artists.isEmpty ? 'Unbekannter Künstler' : artists.join(', ');
+  String get artistLine => artists.isEmpty
+      ? tr('Unknown artist', 'Unbekannter Künstler')
+      : artists.join(', ');
 
   String get coverSeed => 'spotify:$title $artistLine';
 

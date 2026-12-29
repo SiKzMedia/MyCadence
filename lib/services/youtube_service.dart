@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/l10n.dart';
 import '../models/track.dart';
 import 'library_scanner.dart';
 
@@ -62,10 +63,13 @@ abstract class YoutubeProvider {
   Future<YoutubeHelperInfo> helperInfo() async =>
       const YoutubeHelperInfo(ready: false);
 
-  /// Fetches the newest helper and reports the result in German.
-  Future<YoutubeHelperUpdate> updateHelper() async => const YoutubeHelperUpdate(
+  /// Fetches the newest helper and reports the result in the UI language.
+  Future<YoutubeHelperUpdate> updateHelper() async => YoutubeHelperUpdate(
     ok: false,
-    message: 'Die Aktualisierung ist nicht verfügbar.',
+    message: tr(
+      'The update is not available.',
+      'Die Aktualisierung ist nicht verfügbar.',
+    ),
   );
 
   void dispose();
@@ -136,7 +140,7 @@ Track? parseYouTubeOEmbed(String videoId, String body) {
       ? cleanedTitle
       : rawTitle.isNotEmpty
       ? rawTitle
-      : 'YouTube-Video';
+      : tr('YouTube video', 'YouTube-Video');
   var artist = LibraryScanner.stripTopic(LibraryScanner.cleanTag(rawAuthor));
   if (artist.isEmpty) artist = 'YouTube';
   return Track(
@@ -227,14 +231,20 @@ class YoutubeService implements YoutubeProvider {
       );
       if (response.statusCode == 429) {
         await response.drain<void>();
-        throw const YoutubeException(
-          'YouTube begrenzt gerade die Anfragen. Versuche es später erneut.',
+        throw YoutubeException(
+          tr(
+            'YouTube is limiting requests right now. Try again later.',
+            'YouTube begrenzt gerade die Anfragen. Versuche es später erneut.',
+          ),
         );
       }
       if (response.statusCode != 200) {
         await response.drain<void>();
         throw YoutubeException(
-          'YouTube hat nicht geantwortet (${response.statusCode}).',
+          tr(
+            'YouTube did not respond (${response.statusCode}).',
+            'YouTube hat nicht geantwortet (${response.statusCode}).',
+          ),
         );
       }
       final html = await response
@@ -245,24 +255,39 @@ class YoutubeService implements YoutubeProvider {
     } on YoutubeException {
       rethrow;
     } on TimeoutException {
-      throw const YoutubeException(
-        'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not responding right now. Check your internet connection.',
+          'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+        ),
       );
     } on SocketException {
-      throw const YoutubeException(
-        'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'No connection to YouTube. Check your internet connection.',
+          'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+        ),
       );
     } on HandshakeException {
-      throw const YoutubeException(
-        'Keine sichere Verbindung zu YouTube möglich.',
+      throw YoutubeException(
+        tr(
+          'No secure connection to YouTube possible.',
+          'Keine sichere Verbindung zu YouTube möglich.',
+        ),
       );
     } on HttpException {
-      throw const YoutubeException(
-        'YouTube ist gerade nicht erreichbar. Versuche es später erneut.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not reachable right now. Try again later.',
+          'YouTube ist gerade nicht erreichbar. Versuche es später erneut.',
+        ),
       );
     } catch (_) {
-      throw const YoutubeException(
-        'Die YouTube-Suche ist gerade nicht möglich. Versuche es später erneut.',
+      throw YoutubeException(
+        tr(
+          'YouTube search is not possible right now. Try again later.',
+          'Die YouTube-Suche ist gerade nicht möglich. Versuche es später erneut.',
+        ),
       );
     }
   }
@@ -272,7 +297,7 @@ class YoutubeService implements YoutubeProvider {
     final id = videoId.trim();
     if (!_bareVideoIdPattern.hasMatch(id)) return null;
     if (_disposed) {
-      throw const YoutubeException('YouTube ist nicht verfügbar.');
+      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
     }
     final watch = Uri.https('www.youtube.com', '/watch', <String, String>{
       'v': id,
@@ -297,14 +322,20 @@ class YoutubeService implements YoutubeProvider {
           response.statusCode == 401 ||
           response.statusCode == 403) {
         await response.drain<void>();
-        throw const YoutubeException(
-          'Dieses YouTube-Video ist nicht abspielbar.',
+        throw YoutubeException(
+          tr(
+            'This YouTube video cannot be played.',
+            'Dieses YouTube-Video ist nicht abspielbar.',
+          ),
         );
       }
       if (response.statusCode != 200) {
         await response.drain<void>();
         throw YoutubeException(
-          'YouTube hat nicht geantwortet (${response.statusCode}).',
+          tr(
+            'YouTube did not respond (${response.statusCode}).',
+            'YouTube hat nicht geantwortet (${response.statusCode}).',
+          ),
         );
       }
       final body = await response
@@ -313,32 +344,50 @@ class YoutubeService implements YoutubeProvider {
           .timeout(const Duration(seconds: 10));
       final track = parseYouTubeOEmbed(id, body);
       if (track == null) {
-        throw const YoutubeException(
-          'Diesen YouTube-Link konnte ich nicht lesen.',
+        throw YoutubeException(
+          tr(
+            'Rille could not read this YouTube link.',
+            'Diesen YouTube-Link konnte ich nicht lesen.',
+          ),
         );
       }
       return track;
     } on YoutubeException {
       rethrow;
     } on TimeoutException {
-      throw const YoutubeException(
-        'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not responding right now. Check your internet connection.',
+          'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+        ),
       );
     } on SocketException {
-      throw const YoutubeException(
-        'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'No connection to YouTube. Check your internet connection.',
+          'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+        ),
       );
     } on HandshakeException {
-      throw const YoutubeException(
-        'Keine sichere Verbindung zu YouTube möglich.',
+      throw YoutubeException(
+        tr(
+          'No secure connection to YouTube possible.',
+          'Keine sichere Verbindung zu YouTube möglich.',
+        ),
       );
     } on HttpException {
-      throw const YoutubeException(
-        'YouTube ist gerade nicht erreichbar. Versuche es später erneut.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not reachable right now. Try again later.',
+          'YouTube ist gerade nicht erreichbar. Versuche es später erneut.',
+        ),
       );
     } catch (_) {
-      throw const YoutubeException(
-        'Diesen YouTube-Link konnte ich nicht lesen.',
+      throw YoutubeException(
+        tr(
+          'Rille could not read this YouTube link.',
+          'Diesen YouTube-Link konnte ich nicht lesen.',
+        ),
       );
     }
   }
@@ -374,9 +423,12 @@ class YoutubeService implements YoutubeProvider {
   Future<YoutubeHelperUpdate> updateHelper() {
     if (!Platform.isWindows) {
       return Future<YoutubeHelperUpdate>.value(
-        const YoutubeHelperUpdate(
+        YoutubeHelperUpdate(
           ok: true,
-          message: 'Den YouTube-Helfer stellt dein System bereit.',
+          message: tr(
+            'Your system provides the YouTube helper.',
+            'Den YouTube-Helfer stellt dein System bereit.',
+          ),
         ),
       );
     }
@@ -392,7 +444,7 @@ class YoutubeService implements YoutubeProvider {
   @override
   Future<String> resolveAudioUrl(String videoId, {bool refresh = false}) async {
     if (_disposed) {
-      throw const YoutubeException('YouTube ist nicht verfügbar.');
+      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
     }
     final cached = _streamCache[videoId];
     if (!refresh &&
@@ -410,16 +462,25 @@ class YoutubeService implements YoutubeProvider {
     } on YoutubeException {
       rethrow;
     } on TimeoutException {
-      throw const YoutubeException(
-        'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not responding right now. Check your internet connection.',
+          'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+        ),
       );
     } on SocketException {
-      throw const YoutubeException(
-        'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'No connection to YouTube. Check your internet connection.',
+          'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+        ),
       );
     } catch (_) {
-      throw const YoutubeException(
-        'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+      throw YoutubeException(
+        tr(
+          'YouTube could not deliver this video. Try again later.',
+          'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+        ),
       );
     }
   }
@@ -427,7 +488,7 @@ class YoutubeService implements YoutubeProvider {
   Future<String> _extractWithHelper(String videoId) async {
     final helper = await _ensureHelper();
     if (_disposed) {
-      throw const YoutubeException('YouTube ist nicht verfügbar.');
+      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
     }
     final watchUrl = 'https://www.youtube.com/watch?v=$videoId';
     try {
@@ -442,9 +503,23 @@ class YoutubeService implements YoutubeProvider {
   }
 
   bool _shouldRefreshAfter(String message) {
-    return message.contains('konnte dieses Video nicht liefern') ||
-        message.contains('Zugriff auf dieses Video abgelehnt') ||
-        message.contains('konnte nicht gestartet werden');
+    // Compare against the localized messages so the check works in both
+    // languages.
+    return message ==
+            tr(
+              'YouTube could not deliver this video. Try again later.',
+              'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+            ) ||
+        message ==
+            tr(
+              'YouTube denied access to this video.',
+              'YouTube hat den Zugriff auf dieses Video abgelehnt.',
+            ) ||
+        message ==
+            tr(
+              'The YouTube helper could not be started.',
+              'Der YouTube-Helfer konnte nicht gestartet werden.',
+            );
   }
 
   Future<String> _runExtraction(String helper, String watchUrl) async {
@@ -462,8 +537,11 @@ class YoutubeService implements YoutubeProvider {
       ], runInShell: false);
     } on ProcessException {
       if (Platform.isWindows) _helperFuture = null;
-      throw const YoutubeException(
-        'Der YouTube-Helfer konnte nicht gestartet werden.',
+      throw YoutubeException(
+        tr(
+          'The YouTube helper could not be started.',
+          'Der YouTube-Helfer konnte nicht gestartet werden.',
+        ),
       );
     }
     final stdoutFuture = process.stdout
@@ -477,8 +555,11 @@ class YoutubeService implements YoutubeProvider {
       exitCode = await process.exitCode.timeout(const Duration(seconds: 45));
     } on TimeoutException {
       process.kill();
-      throw const YoutubeException(
-        'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'YouTube is not responding right now. Check your internet connection.',
+          'YouTube antwortet gerade nicht. Prüfe deine Internetverbindung.',
+        ),
       );
     }
     final output = await stdoutFuture;
@@ -492,8 +573,11 @@ class YoutubeService implements YoutubeProvider {
         return line;
       }
     }
-    throw const YoutubeException(
-      'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+    throw YoutubeException(
+      tr(
+        'YouTube could not deliver this video. Try again later.',
+        'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+      ),
     );
   }
 
@@ -504,7 +588,10 @@ class YoutubeService implements YoutubeProvider {
         text.contains('login required') ||
         text.contains('please sign in') ||
         text.contains('cookies')) {
-      return 'YouTube verlangt für dieses Video eine Anmeldung.';
+      return tr(
+        'YouTube requires a sign-in for this video.',
+        'YouTube verlangt für dieses Video eine Anmeldung.',
+      );
     }
     if (text.contains('video unavailable') ||
         text.contains('private video') ||
@@ -514,26 +601,41 @@ class YoutubeService implements YoutubeProvider {
         text.contains('age-restricted') ||
         text.contains('inappropriate') ||
         text.contains('requested format is not available')) {
-      return 'Dieses YouTube-Video ist nicht abspielbar.';
+      return tr(
+        'This YouTube video cannot be played.',
+        'Dieses YouTube-Video ist nicht abspielbar.',
+      );
     }
     if (text.contains('getaddrinfo') ||
         text.contains('no such host') ||
         text.contains('timed out') ||
         text.contains('connection') ||
         text.contains('network')) {
-      return 'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.';
+      return tr(
+        'No connection to YouTube. Check your internet connection.',
+        'Keine Verbindung zu YouTube. Prüfe deine Internetverbindung.',
+      );
     }
     if (text.contains('403') || text.contains('forbidden')) {
-      return 'YouTube hat den Zugriff auf dieses Video abgelehnt.';
+      return tr(
+        'YouTube denied access to this video.',
+        'YouTube hat den Zugriff auf dieses Video abgelehnt.',
+      );
     }
-    return 'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.';
+    return tr(
+      'YouTube could not deliver this video. Try again later.',
+      'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
+    );
   }
 
   Future<String> _ensureHelper() async {
     if (Platform.isAndroid) {
       // yt-dlp is a desktop program; Android has no helper yet.
-      throw const YoutubeException(
-        'YouTube-Titel lassen sich auf Android noch nicht abspielen. Die Suche funktioniert.',
+      throw YoutubeException(
+        tr(
+          'YouTube tracks cannot play on Android yet. Search works.',
+          'YouTube-Titel lassen sich auf Android noch nicht abspielen. Die Suche funktioniert.',
+        ),
       );
     }
     if (!Platform.isWindows) return 'yt-dlp';
@@ -655,9 +757,12 @@ class YoutubeService implements YoutubeProvider {
       executable = await _helperExecutable();
       await executable.parent.create(recursive: true);
     } catch (_) {
-      return const YoutubeHelperUpdate(
+      return YoutubeHelperUpdate(
         ok: false,
-        message: 'Der YouTube-Helfer konnte nicht gespeichert werden.',
+        message: tr(
+          'The YouTube helper could not be saved.',
+          'Der YouTube-Helfer konnte nicht gespeichert werden.',
+        ),
       );
     }
     var ok = false;
@@ -676,9 +781,12 @@ class YoutubeService implements YoutubeProvider {
     }
     await _writeStamp(executable);
     if (!ok) {
-      return const YoutubeHelperUpdate(
+      return YoutubeHelperUpdate(
         ok: false,
-        message: 'Der YouTube-Helfer konnte nicht aktuell gehalten werden. Versuche es später erneut.',
+        message: tr(
+          'The YouTube helper could not be kept up to date. Try again later.',
+          'Der YouTube-Helfer konnte nicht aktuell gehalten werden. Versuche es später erneut.',
+        ),
       );
     }
     _helperFuture = null;
@@ -687,8 +795,14 @@ class YoutubeService implements YoutubeProvider {
     return YoutubeHelperUpdate(
       ok: true,
       message: version == null
-          ? 'Der YouTube-Helfer ist aktuell.'
-          : 'Der YouTube-Helfer ist aktuell (Version $version).',
+          ? tr(
+              'The YouTube helper is up to date.',
+              'Der YouTube-Helfer ist aktuell.',
+            )
+          : tr(
+              'The YouTube helper is up to date (version $version).',
+              'Der YouTube-Helfer ist aktuell (Version $version).',
+            ),
     );
   }
 
@@ -698,8 +812,11 @@ class YoutubeService implements YoutubeProvider {
       directory = await _helperDirectory();
       await directory.create(recursive: true);
     } catch (_) {
-      throw const YoutubeException(
-        'Der YouTube-Helfer konnte nicht gespeichert werden.',
+      throw YoutubeException(
+        tr(
+          'The YouTube helper could not be saved.',
+          'Der YouTube-Helfer konnte nicht gespeichert werden.',
+        ),
       );
     }
     final executable = File(p.join(directory.path, 'yt-dlp.exe'));
@@ -728,8 +845,11 @@ class YoutubeService implements YoutubeProvider {
       );
       if (response.statusCode != 200) {
         await response.drain<void>();
-        throw const YoutubeException(
-          'Der YouTube-Helfer konnte nicht geladen werden. Versuche es später erneut.',
+        throw YoutubeException(
+          tr(
+            'The YouTube helper could not be loaded. Try again later.',
+            'Der YouTube-Helfer konnte nicht geladen werden. Versuche es später erneut.',
+          ),
         );
       }
       if (await partial.exists()) await partial.delete();
@@ -741,8 +861,11 @@ class YoutubeService implements YoutubeProvider {
         )) {
           total += chunk.length;
           if (total > 90 * 1024 * 1024) {
-            throw const YoutubeException(
-              'Der YouTube-Helfer konnte nicht geladen werden.',
+            throw YoutubeException(
+              tr(
+                'The YouTube helper could not be loaded.',
+                'Der YouTube-Helfer konnte nicht geladen werden.',
+              ),
             );
           }
           sink.add(chunk);
@@ -752,8 +875,11 @@ class YoutubeService implements YoutubeProvider {
         await sink.close();
       }
       if (total < _minHelperBytes) {
-        throw const YoutubeException(
-          'Der YouTube-Helfer wurde unvollständig geladen. Versuche es erneut.',
+        throw YoutubeException(
+          tr(
+            'The YouTube helper was loaded incompletely. Try again.',
+            'Der YouTube-Helfer wurde unvollständig geladen. Versuche es erneut.',
+          ),
         );
       }
       if (await executable.exists()) await executable.delete();
@@ -761,16 +887,25 @@ class YoutubeService implements YoutubeProvider {
     } on YoutubeException {
       rethrow;
     } on TimeoutException {
-      throw const YoutubeException(
-        'Der YouTube-Helfer konnte nicht geladen werden. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'The YouTube helper could not be loaded. Check your internet connection.',
+          'Der YouTube-Helfer konnte nicht geladen werden. Prüfe deine Internetverbindung.',
+        ),
       );
     } on SocketException {
-      throw const YoutubeException(
-        'Der YouTube-Helfer konnte nicht geladen werden. Prüfe deine Internetverbindung.',
+      throw YoutubeException(
+        tr(
+          'The YouTube helper could not be loaded. Check your internet connection.',
+          'Der YouTube-Helfer konnte nicht geladen werden. Prüfe deine Internetverbindung.',
+        ),
       );
     } catch (_) {
-      throw const YoutubeException(
-        'Der YouTube-Helfer konnte nicht geladen werden. Versuche es später erneut.',
+      throw YoutubeException(
+        tr(
+          'The YouTube helper could not be loaded. Try again later.',
+          'Der YouTube-Helfer konnte nicht geladen werden. Versuche es später erneut.',
+        ),
       );
     } finally {
       try {

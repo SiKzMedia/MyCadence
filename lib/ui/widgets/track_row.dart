@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/player_controller.dart';
@@ -182,7 +183,8 @@ class TrackRow extends StatelessWidget {
                               child: Text(
                                 track.isYouTube
                                     ? 'YouTube'
-                                    : track.albumTag ?? 'Einzeltitel',
+                                    : track.albumTag ??
+                                          tr('Single track', 'Einzeltitel'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppText.small,
@@ -195,8 +197,14 @@ class TrackRow extends StatelessWidget {
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
                               tooltip: isFavorite
-                                  ? 'Aus Favoriten entfernen'
-                                  : 'Zu Favoriten hinzufügen',
+                                  ? tr(
+                                      'Remove from favorites',
+                                      'Aus Favoriten entfernen',
+                                    )
+                                  : tr(
+                                      'Add to favorites',
+                                      'Zu Favoriten hinzufügen',
+                                    ),
                               size: 34,
                               iconSize: 17,
                               active: isFavorite,

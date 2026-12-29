@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/playlist.dart';
 import '../../models/track.dart';
 import '../../state/playlist_controller.dart';
@@ -42,7 +43,7 @@ class AddToPlaylistButton extends StatelessWidget {
     }
     return AppIconButton(
       icon: Icons.playlist_add_check_rounded,
-      tooltip: 'Zu Wiedergabeliste hinzufügen',
+      tooltip: tr('Add to playlist', 'Zu Wiedergabeliste hinzufügen'),
       size: size,
       iconSize: iconSize,
       color: color,
@@ -66,31 +67,37 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Track track) async {
   if (controller == null) return;
   final outcome = await showMotionDialog<PlaylistAddOutcome>(
     context,
-    barrierLabel: 'Dialog schließen',
+    barrierLabel: tr('Close dialog', 'Dialog schließen'),
     builder: (_) => _AddToPlaylistDialog(controller: controller, track: track),
   );
   if (outcome == null || !context.mounted) return;
   showAppSnack(
     context,
     outcome.added
-        ? '„${track.title}“ wurde zu „${outcome.playlistName}“ hinzugefügt.'
-        : '„${track.title}“ ist schon in „${outcome.playlistName}“.',
+        ? tr(
+            '“${track.title}” was added to “${outcome.playlistName}”.',
+            '„${track.title}“ wurde zu „${outcome.playlistName}“ hinzugefügt.',
+          )
+        : tr(
+            '“${track.title}” is already in “${outcome.playlistName}”.',
+            '„${track.title}“ ist schon in „${outcome.playlistName}“.',
+          ),
   );
 }
 
 /// Asks for a playlist name. Returns the trimmed name or null on cancel.
 Future<String?> showPlaylistNameDialog(
   BuildContext context, {
-  String title = 'Neue Wiedergabeliste',
-  String confirmLabel = 'Anlegen',
+  String? title,
+  String? confirmLabel,
   String initial = '',
 }) {
   return showMotionDialog<String>(
     context,
-    barrierLabel: 'Dialog schließen',
+    barrierLabel: tr('Close dialog', 'Dialog schließen'),
     builder: (_) => _PlaylistNameDialog(
-      title: title,
-      confirmLabel: confirmLabel,
+      title: title ?? tr('New playlist', 'Neue Wiedergabeliste'),
+      confirmLabel: confirmLabel ?? tr('Create', 'Anlegen'),
       initial: initial,
     ),
   );
@@ -183,16 +190,16 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Zu Wiedergabeliste hinzufügen',
+                      tr('Add to playlist', 'Zu Wiedergabeliste hinzufügen'),
                       style: AppText.title,
                     ),
                   ),
                   const SizedBox(width: 10),
                   AppIconButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'Dialog schließen',
+                    tooltip: tr('Close dialog', 'Dialog schließen'),
                     size: 34,
                     iconSize: 19,
                     background: AppColors.surface,
@@ -202,7 +209,10 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
               ),
               const SizedBox(height: 6),
               Text(
-                '„${widget.track.title}“ · ${widget.track.artist}',
+                tr(
+                  '“${widget.track.title}” · ${widget.track.artist}',
+                  '„${widget.track.title}“ · ${widget.track.artist}',
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.small,
@@ -214,10 +224,13 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                   builder: (context, _) {
                     final playlists = widget.controller.playlists;
                     if (playlists.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         child: Text(
-                          'Noch keine Wiedergabeliste. Lege unten die erste an.',
+                          tr(
+                            'No playlists yet. Create the first one below.',
+                            'Noch keine Wiedergabeliste. Lege unten die erste an.',
+                          ),
                           style: AppText.small,
                         ),
                       );
@@ -261,7 +274,10 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      '$count ${count == 1 ? 'Titel' : 'Titel'}',
+                                      tr(
+                                        '$count ${count == 1 ? 'track' : 'tracks'}',
+                                        '$count ${count == 1 ? 'Titel' : 'Titel'}',
+                                      ),
                                       style: AppText.small.copyWith(
                                         fontSize: 11.5,
                                       ),
@@ -295,7 +311,10 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.surface,
-                    hintText: 'Name der Wiedergabeliste',
+                    hintText: tr(
+                      'Playlist name',
+                      'Name der Wiedergabeliste',
+                    ),
                     hintStyle: AppText.small.copyWith(color: AppColors.faint),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -317,12 +336,12 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                 Row(
                   children: <Widget>[
                     TextLink(
-                      label: 'Abbrechen',
+                      label: tr('Cancel', 'Abbrechen'),
                       onTap: () => setState(() => _creating = false),
                     ),
                     const Spacer(),
                     PillButton(
-                      label: 'Anlegen',
+                      label: tr('Create', 'Anlegen'),
                       icon: Icons.check_rounded,
                       dense: true,
                       onPressed: _busy || _name.text.trim().isEmpty
@@ -337,7 +356,9 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : _startCreating,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Neue Wiedergabeliste…'),
+                    label: Text(
+                      tr('New playlist…', 'Neue Wiedergabeliste…'),
+                    ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 40),
                       foregroundColor: AppColors.text,
@@ -410,7 +431,7 @@ class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
                   const SizedBox(width: 10),
                   AppIconButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'Dialog schließen',
+                    tooltip: tr('Close dialog', 'Dialog schließen'),
                     size: 34,
                     iconSize: 19,
                     background: AppColors.surface,
@@ -435,7 +456,7 @@ class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
                   isDense: true,
                   filled: true,
                   fillColor: AppColors.surface,
-                  hintText: 'Name der Wiedergabeliste',
+                  hintText: tr('Playlist name', 'Name der Wiedergabeliste'),
                   hintStyle: AppText.small.copyWith(color: AppColors.faint),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -457,7 +478,7 @@ class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
               Row(
                 children: <Widget>[
                   TextLink(
-                    label: 'Abbrechen',
+                    label: tr('Cancel', 'Abbrechen'),
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),

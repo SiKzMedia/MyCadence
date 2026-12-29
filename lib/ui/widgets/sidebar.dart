@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
@@ -81,7 +82,7 @@ class Sidebar extends StatelessWidget {
       currentSection: currentSection,
       icon: Icons.queue_music_outlined,
       activeIcon: Icons.queue_music_rounded,
-      label: 'Wiedergabelisten',
+      label: tr('Playlists', 'Wiedergabelisten'),
       trailing: count > 0 ? '$count' : null,
     );
   }
@@ -112,7 +113,7 @@ class Sidebar extends StatelessWidget {
         currentSection: currentSection,
         icon: Icons.home_outlined,
         activeIcon: Icons.home_rounded,
-        label: 'Start',
+        label: tr('Home', 'Start'),
       ),
       const SizedBox(height: 4),
       _navItem(
@@ -120,7 +121,7 @@ class Sidebar extends StatelessWidget {
         currentSection: currentSection,
         icon: Icons.album_outlined,
         activeIcon: Icons.album_rounded,
-        label: 'Alben',
+        label: tr('Albums', 'Alben'),
       ),
       const SizedBox(height: 4),
       _navItem(
@@ -128,7 +129,7 @@ class Sidebar extends StatelessWidget {
         currentSection: currentSection,
         icon: Icons.people_alt_outlined,
         activeIcon: Icons.people_alt_rounded,
-        label: 'Künstler',
+        label: tr('Artists', 'Künstler'),
       ),
       const SizedBox(height: 4),
       _navItem(
@@ -136,7 +137,7 @@ class Sidebar extends StatelessWidget {
         currentSection: currentSection,
         icon: Icons.library_music_outlined,
         activeIcon: Icons.library_music_rounded,
-        label: 'Titel',
+        label: tr('Tracks', 'Titel'),
       ),
       const SizedBox(height: 4),
       _navItem(
@@ -144,7 +145,7 @@ class Sidebar extends StatelessWidget {
         currentSection: currentSection,
         icon: Icons.explore_outlined,
         activeIcon: Icons.explore_rounded,
-        label: 'Entdecken',
+        label: tr('Discover', 'Entdecken'),
       ),
       const SizedBox(height: 4),
       _navItem(
@@ -171,7 +172,7 @@ class Sidebar extends StatelessWidget {
       currentSection: currentSection,
       icon: Icons.favorite_border_rounded,
       activeIcon: Icons.favorite_rounded,
-      label: 'Favoriten',
+      label: tr('Favorites', 'Favoriten'),
       trailing: library.favoriteCount > 0 ? '${library.favoriteCount}' : null,
     );
   }
@@ -193,7 +194,7 @@ class Sidebar extends StatelessWidget {
         const SizedBox(height: 8),
         AppIconButton(
           icon: Icons.keyboard_double_arrow_right_rounded,
-          tooltip: 'Seitenleiste ausklappen',
+          tooltip: tr('Expand sidebar', 'Seitenleiste ausklappen'),
           size: 32,
           iconSize: 19,
           onPressed: onToggleExpanded,
@@ -211,13 +212,13 @@ class Sidebar extends StatelessWidget {
         _playlistsNav(currentSection, playlistCount),
         if (spacious) const Spacer() else const SizedBox(height: 16),
         Tooltip(
-          message: 'Musikordner verwalten',
+          message: tr('Manage music folders', 'Musikordner verwalten'),
           child: _RailFolderButton(onTap: onManageFolders),
         ),
         const SizedBox(height: 8),
         AppIconButton(
           icon: Icons.add_rounded,
-          tooltip: 'Ordner hinzufügen',
+          tooltip: tr('Add folder', 'Ordner hinzufügen'),
           size: 40,
           iconSize: 20,
           background: AppColors.surface,
@@ -225,7 +226,7 @@ class Sidebar extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Tooltip(
-          message: 'Ganz offline',
+          message: tr('Fully offline', 'Ganz offline'),
           child: Container(
             width: 40,
             height: 40,
@@ -288,7 +289,7 @@ class Sidebar extends StatelessWidget {
         ),
         AppIconButton(
           icon: Icons.keyboard_double_arrow_left_rounded,
-          tooltip: 'Seitenleiste einklappen',
+          tooltip: tr('Collapse sidebar', 'Seitenleiste einklappen'),
           size: 28,
           iconSize: 18,
           onPressed: onToggleExpanded,
@@ -509,10 +510,10 @@ class _RecentSection extends StatelessWidget {
                 color: AppColors.faint,
               ),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Zuletzt gespielt',
-                  style: TextStyle(
+                  tr('Recently played', 'Zuletzt gespielt'),
+                  style: const TextStyle(
                     fontFamily: AppText.family,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -523,7 +524,7 @@ class _RecentSection extends StatelessWidget {
               if (recent.isNotEmpty)
                 AppIconButton(
                   icon: Icons.playlist_remove_rounded,
-                  tooltip: 'Verlauf leeren',
+                  tooltip: tr('Clear history', 'Verlauf leeren'),
                   size: 26,
                   iconSize: 16,
                   color: AppColors.faint,
@@ -534,9 +535,12 @@ class _RecentSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         if (recent.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(10, 6, 8, 8),
-            child: Text('Noch nichts gespielt.', style: AppText.small),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 8),
+            child: Text(
+              tr('Nothing played yet.', 'Noch nichts gespielt.'),
+              style: AppText.small,
+            ),
           )
         else
           for (final track in recent)
@@ -702,10 +706,10 @@ class _FoldersSection extends StatelessWidget {
           padding: const EdgeInsets.only(left: 10, right: 2),
           child: Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Ordner',
-                  style: TextStyle(
+                  tr('Folders', 'Ordner'),
+                  style: const TextStyle(
                     fontFamily: AppText.family,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -715,7 +719,7 @@ class _FoldersSection extends StatelessWidget {
               ),
               AppIconButton(
                 icon: Icons.add_rounded,
-                tooltip: 'Ordner hinzufügen',
+                tooltip: tr('Add folder', 'Ordner hinzufügen'),
                 size: 28,
                 iconSize: 17,
                 background: AppColors.surface,
@@ -726,9 +730,12 @@ class _FoldersSection extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         if (library.folders.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(10, 8, 8, 8),
-            child: Text('Noch keine Ordner eingebunden.', style: AppText.small),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+            child: Text(
+              tr('No folders added yet.', 'Noch keine Ordner eingebunden.'),
+              style: AppText.small,
+            ),
           )
         else
           for (final folder in library.folders)
@@ -860,8 +867,11 @@ class _OfflineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = library.isScanning && library.tracks.isEmpty
-        ? 'Wird eingelesen …'
-        : '${formatCount(library.tracks.length)} Titel · ${formatBytes(library.totalSizeBytes)}';
+        ? tr('Reading files…', 'Wird eingelesen …')
+        : tr(
+            '${formatCount(library.tracks.length)} tracks · ${formatBytes(library.totalSizeBytes)}',
+            '${formatCount(library.tracks.length)} Titel · ${formatBytes(library.totalSizeBytes)}',
+          );
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -888,10 +898,10 @@ class _OfflineCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Ganz offline',
-                  style: TextStyle(
+                  tr('Fully offline', 'Ganz offline'),
+                  style: const TextStyle(
                     fontFamily: AppText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -903,9 +913,12 @@ class _OfflineCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Deine Musik bleibt auf diesem Gerät. Kein Konto, keine Telemetrie.',
-            style: TextStyle(
+          Text(
+            tr(
+              'Your music stays on this device. No account, no telemetry.',
+              'Deine Musik bleibt auf diesem Gerät. Kein Konto, keine Telemetrie.',
+            ),
+            style: const TextStyle(
               fontFamily: AppText.family,
               fontSize: 12,
               fontWeight: FontWeight.w500,

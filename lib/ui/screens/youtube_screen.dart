@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/player_controller.dart';
 import '../../state/youtube_controller.dart';
@@ -114,9 +115,12 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const PageHeading(
+                  PageHeading(
                     title: 'YouTube',
-                    subtitle: 'In YouTube suchen, YouTube-Link einfügen und direkt in Rille abspielen. Benötigt Internet.',
+                    subtitle: tr(
+                      'Search YouTube, paste a YouTube link and play it right in Rille. Needs internet.',
+                      'In YouTube suchen, YouTube-Link einfügen und direkt in Rille abspielen. Benötigt Internet.',
+                    ),
                   ),
                   const SizedBox(height: 18),
                   _SearchRow(
@@ -145,11 +149,17 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
                     : Icons.search_rounded,
                 spinner: true,
                 title: youtube.isLink
-                    ? 'YouTube-Link wird geladen …'
-                    : 'YouTube wird durchsucht …',
+                    ? tr('Loading YouTube link…', 'YouTube-Link wird geladen …')
+                    : tr('Searching YouTube…', 'YouTube wird durchsucht …'),
                 message: youtube.isLink
-                    ? 'Rille liest Titel und Kanal des Videos.'
-                    : 'Die Suche nach „${youtube.query}“ läuft.',
+                    ? tr(
+                        'Rille reads the title and channel of the video.',
+                        'Rille liest Titel und Kanal des Videos.',
+                      )
+                    : tr(
+                        'Searching for “${youtube.query}”.',
+                        'Die Suche nach „${youtube.query}“ läuft.',
+                      ),
               ),
             ),
           );
@@ -159,9 +169,9 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
               hasScrollBody: false,
               child: _StatusView(
                 icon: Icons.wifi_off_rounded,
-                title: 'Suche nicht möglich',
+                title: tr('Search not possible', 'Suche nicht möglich'),
                 message: youtube.error!,
-                actionLabel: 'Erneut versuchen',
+                actionLabel: tr('Try again', 'Erneut versuchen'),
                 actionIcon: Icons.refresh_rounded,
                 onAction: youtube.retry,
               ),
@@ -185,10 +195,12 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
               hasScrollBody: false,
               child: _StatusView(
                 icon: Icons.video_library_outlined,
-                title: 'Keine Videos gefunden',
-                message:
-                    'Für „${youtube.query}“ hat YouTube keine abspielbaren Treffer geliefert. Versuche einen anderen Begriff.',
-                actionLabel: 'Suche leeren',
+                title: tr('No videos found', 'Keine Videos gefunden'),
+                message: tr(
+                  'YouTube returned no playable results for “${youtube.query}”. Try another search term.',
+                  'Für „${youtube.query}“ hat YouTube keine abspielbaren Treffer geliefert. Versuche einen anderen Begriff.',
+                ),
+                actionLabel: tr('Clear search', 'Suche leeren'),
                 actionIcon: Icons.close_rounded,
                 onAction: _clear,
               ),
@@ -201,13 +213,22 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: youtube.isLink
-                      ? 'Video aus deinem Link'
-                      : 'Ergebnisse',
+                      ? tr('Video from your link', 'Video aus deinem Link')
+                      : tr('Results', 'Ergebnisse'),
                   subtitle: youtube.isLink
-                      ? '1 Video · antippen zum Abspielen'
+                      ? tr(
+                          '1 video · tap to play',
+                          '1 Video · antippen zum Abspielen',
+                        )
                       : narrow
-                      ? '${youtube.results.length} Videos · antippen zum Abspielen'
-                      : '${youtube.results.length} Videos für „${youtube.query}“ · antippen zum Abspielen',
+                      ? tr(
+                          '${youtube.results.length} videos · tap to play',
+                          '${youtube.results.length} Videos · antippen zum Abspielen',
+                        )
+                      : tr(
+                          '${youtube.results.length} videos for “${youtube.query}” · tap to play',
+                          '${youtube.results.length} Videos für „${youtube.query}“ · antippen zum Abspielen',
+                        ),
                 ),
               ),
             ),
@@ -305,7 +326,10 @@ class _SearchRow extends StatelessWidget {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                hintText: 'Suchen oder YouTube-Link einfügen',
+                hintText: tr(
+                  'Search or paste a YouTube link',
+                  'Suchen oder YouTube-Link einfügen',
+                ),
                 hintStyle: AppText.small.copyWith(
                   color: AppColors.faint,
                   fontSize: 13.5,
@@ -324,7 +348,7 @@ class _SearchRow extends StatelessWidget {
                         padding: const EdgeInsets.only(right: 6),
                         child: AppIconButton(
                           icon: Icons.close_rounded,
-                          tooltip: 'Suche leeren',
+                          tooltip: tr('Clear search', 'Suche leeren'),
                           size: 30,
                           iconSize: 16,
                           onPressed: onClear,
@@ -341,7 +365,9 @@ class _SearchRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         PillButton(
-          label: searching ? 'Sucht …' : 'Suchen',
+          label: searching
+              ? tr('Searching…', 'Sucht …')
+              : tr('Search', 'Suchen'),
           icon: Icons.search_rounded,
           onPressed: searching ? null : () => onSubmit(controller.text),
         ),
@@ -356,13 +382,13 @@ class _IntroCard extends StatelessWidget {
   final ValueChanged<String> onSuggestion;
   final bool narrow;
 
-  static const List<String> _suggestions = <String>[
+  static List<String> get _suggestions => <String>[
     'Lofi Beats',
     'Jazz',
-    'Klassik',
-    '80er Hits',
+    tr('Classical', 'Klassik'),
+    tr('80s Hits', '80er Hits'),
     'Podcasts',
-    'Live-Konzerte',
+    tr('Live concerts', 'Live-Konzerte'),
   ];
 
   @override
@@ -399,14 +425,20 @@ class _IntroCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Was möchtest du auf YouTube hören?',
+            tr(
+              'What do you want to hear on YouTube?',
+              'Was möchtest du auf YouTube hören?',
+            ),
             style: AppText.title.copyWith(fontSize: narrow ? 22 : 26),
           ),
           const SizedBox(height: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: Text(
-              'Suche nach Songs, Mixes oder Podcasts oder füge einen YouTube-Link ein. Rille holt die Audiospur und spielt sie in deinem Player ab – mit Warteschlange, Favoriten und Verlauf.',
+              tr(
+                'Search for songs, mixes or podcasts, or paste a YouTube link. Rille fetches the audio track and plays it in your player, with queue, favorites and history.',
+                'Suche nach Songs, Mixes oder Podcasts oder füge einen YouTube-Link ein. Rille holt die Audiospur und spielt sie in deinem Player ab – mit Warteschlange, Favoriten und Verlauf.',
+              ),
               style: AppText.body.copyWith(color: AppColors.muted, height: 1.5),
             ),
           ),
@@ -438,7 +470,10 @@ class _IntroCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Die Suche nutzt die öffentliche YouTube-Seite und braucht kein Konto. Beim ersten Abspielen lädt Rille einmalig einen kleinen Helfer (yt-dlp) herunter und hält ihn selbst aktuell. Live-Streams werden nicht unterstützt.',
+                  tr(
+                    'Search uses the public YouTube page and needs no account. On the first play, Rille downloads a small helper (yt-dlp) once and keeps it up to date. Live streams are not supported.',
+                    'Die Suche nutzt die öffentliche YouTube-Seite und braucht kein Konto. Beim ersten Abspielen lädt Rille einmalig einen kleinen Helfer (yt-dlp) herunter und hält ihn selbst aktuell. Live-Streams werden nicht unterstützt.',
+                  ),
                   style: AppText.small.copyWith(fontSize: 11.5),
                 ),
               ),
@@ -696,10 +731,16 @@ class _YoutubeResultTile extends StatelessWidget {
                             const SizedBox(height: 5),
                             Text(
                               preparing
-                                  ? 'Audiospur wird geladen …'
+                                  ? tr(
+                                      'Loading audio track…',
+                                      'Audiospur wird geladen …',
+                                    )
                                   : playing
-                                  ? 'Läuft gerade in Rille'
-                                  : 'Pausiert',
+                                  ? tr(
+                                      'Playing in Rille',
+                                      'Läuft gerade in Rille',
+                                    )
+                                  : tr('Paused', 'Pausiert'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.small.copyWith(
@@ -747,7 +788,7 @@ class _YoutubeResultTile extends StatelessWidget {
                             : Icons.play_arrow_rounded,
                         tooltip: active && playing
                             ? 'Pause'
-                            : 'In Rille abspielen',
+                            : tr('Play in Rille', 'In Rille abspielen'),
                         size: 38,
                         iconSize: 21,
                         background: active

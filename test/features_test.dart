@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rille/core/l10n.dart';
 import 'package:rille/models/app_settings.dart';
 import 'package:rille/models/playlist.dart';
 import 'package:rille/models/track.dart';
@@ -104,6 +105,40 @@ void main() {
           isA<FormatException>().having(
             (error) => error.message,
             'message',
+            'The file is not a valid backup.',
+          ),
+        ),
+      );
+      await expectLater(
+        storage.importUserBackup('{"app":"Other","version":1}'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            'The file is not a Rille backup.',
+          ),
+        ),
+      );
+      await expectLater(
+        storage.importUserBackup('{"app":"Rille","version":99}'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            'This backup comes from a newer version of Rille.',
+          ),
+        ),
+      );
+
+      // The messages are localized: German comes back after switching.
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      await expectLater(
+        storage.importUserBackup('kein json'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
             'Die Datei ist keine gültige Sicherung.',
           ),
         ),
@@ -117,10 +152,6 @@ void main() {
             'Die Datei ist keine Rille-Sicherung.',
           ),
         ),
-      );
-      await expectLater(
-        storage.importUserBackup('{"app":"Rille","version":99}'),
-        throwsA(isA<FormatException>()),
       );
     });
 

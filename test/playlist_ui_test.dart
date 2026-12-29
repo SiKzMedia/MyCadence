@@ -103,20 +103,20 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byTooltip('Zu Wiedergabeliste hinzufügen'), findsOneWidget);
-    await tester.tap(find.byTooltip('Zu Wiedergabeliste hinzufügen'));
+    expect(find.byTooltip('Add to playlist'), findsOneWidget);
+    await tester.tap(find.byTooltip('Add to playlist'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(
-      find.text('Noch keine Wiedergabeliste. Lege unten die erste an.'),
+      find.text('No playlists yet. Create the first one below.'),
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Neue Wiedergabeliste…'));
+    await tester.tap(find.text('New playlist…'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Favoriten-Mix');
     await tester.pump();
-    await tester.tap(find.text('Anlegen'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -127,7 +127,7 @@ void main() {
       <String>['Alpha'],
     );
     expect(
-      find.text('„Alpha“ wurde zu „Favoriten-Mix“ hinzugefügt.'),
+      find.text('“Alpha” was added to “Favoriten-Mix”.'),
       findsOneWidget,
     );
 
@@ -136,15 +136,15 @@ void main() {
 
     // The playlist is listed now; adding the same song again does not
     // duplicate it.
-    await tester.tap(find.byTooltip('Zu Wiedergabeliste hinzufügen'));
+    await tester.tap(find.byTooltip('Add to playlist'));
     await tester.pumpAndSettle();
     expect(find.text('Favoriten-Mix'), findsOneWidget);
-    expect(find.text('1 Titel'), findsOneWidget);
+    expect(find.text('1 track'), findsOneWidget);
     await tester.tap(find.text('Favoriten-Mix'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(playlists.playlists.single.tracks, hasLength(1));
-    expect(find.text('„Alpha“ ist schon in „Favoriten-Mix“.'), findsOneWidget);
+    expect(find.text('“Alpha” is already in “Favoriten-Mix”.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });
@@ -182,13 +182,13 @@ void main() {
     await tester.pumpWidget(build());
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('Noch keine Wiedergabelisten'), findsWidgets);
+    expect(find.text('No playlists yet'), findsWidgets);
 
-    await tester.tap(find.text('Neue Wiedergabeliste'));
+    await tester.tap(find.text('New playlist'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Roadtrip');
     await tester.pump();
-    await tester.tap(find.text('Anlegen'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final created = playlists.playlists.single;
@@ -198,9 +198,9 @@ void main() {
     await playlists.addTrack(created.id, alpha);
     await playlists.addTrack(created.id, beta);
     await tester.pump();
-    expect(find.text('1 Wiedergabeliste · 2 Titel'), findsOneWidget);
+    expect(find.text('1 playlist · 2 tracks'), findsOneWidget);
     expect(find.text('Roadtrip'), findsOneWidget);
-    expect(find.textContaining('2 Titel'), findsWidgets);
+    expect(find.textContaining('2 tracks'), findsWidgets);
 
     // Tapping the card opens the playlist detail page.
     await tester.tap(find.text('Roadtrip'));
@@ -246,7 +246,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Mix'), findsOneWidget);
-    expect(find.textContaining('3 Titel'), findsOneWidget);
+    expect(find.textContaining('3 tracks'), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
@@ -281,7 +281,7 @@ void main() {
       <String>['Beta', 'Alpha', 'Gamma'],
     );
 
-    await tester.tap(find.byTooltip('Aus Wiedergabeliste entfernen').first);
+    await tester.tap(find.byTooltip('Remove from playlist').first);
     await tester.pump();
     expect(
       playlists.playlists.single.tracks.map((track) => track.title),
@@ -289,23 +289,23 @@ void main() {
     );
     expect(find.text('Beta'), findsNothing);
 
-    await tester.tap(find.byTooltip('Umbenennen'));
+    await tester.tap(find.byTooltip('Rename'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Neu');
     await tester.pump();
-    await tester.tap(find.text('Speichern'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(playlists.playlists.single.name, 'Neu');
     expect(find.text('Neu'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Wiedergabeliste löschen'));
+    await tester.tap(find.byTooltip('Delete playlist'));
     await tester.pumpAndSettle();
-    expect(find.text('Wiedergabeliste löschen?'), findsOneWidget);
-    await tester.tap(find.text('Löschen'));
+    expect(find.text('Delete playlist?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(playlists.playlists, isEmpty);
-    expect(find.text('Wiedergabeliste nicht gefunden'), findsOneWidget);
+    expect(find.text('Playlist not found'), findsOneWidget);
     expect(navigation.current.section, AppSection.playlists);
 
     await tester.pump(const Duration(seconds: 4));

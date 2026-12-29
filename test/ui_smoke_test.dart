@@ -157,10 +157,10 @@ void main() {
     await tester.pumpWidget(build(486));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('Ordner'), findsOneWidget);
+    expect(find.text('Folders'), findsOneWidget);
     expect(find.text('Ordner 9'), findsOneWidget);
 
-    await tester.tap(find.text('Alben'));
+    await tester.tap(find.text('Albums'));
     await tester.pump();
     expect(navigation.current.section, AppSection.albums);
 
@@ -169,7 +169,7 @@ void main() {
     await tester.pumpWidget(build(780));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('Ganz offline'), findsOneWidget);
+    expect(find.text('Fully offline'), findsOneWidget);
   });
 
   testWidgets('sidebar recent list plays tracks, clears and collapses', (
@@ -217,7 +217,7 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('Zuletzt gespielt'), findsOneWidget);
+    expect(find.text('Recently played'), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsOneWidget);
 
@@ -229,12 +229,12 @@ void main() {
     expect(engine.openedPath, alpha.path);
     expect(player.playing, isTrue);
 
-    await tester.tap(find.byTooltip('Verlauf leeren'));
+    await tester.tap(find.byTooltip('Clear history'));
     await tester.pump();
     expect(library.recentTracks, isEmpty);
-    expect(find.text('Noch nichts gespielt.'), findsOneWidget);
+    expect(find.text('Nothing played yet.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Seitenleiste einklappen'));
+    await tester.tap(find.byTooltip('Collapse sidebar'));
     await tester.pump();
     expect(toggles, 1);
   });
@@ -268,19 +268,19 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Warteschlange'), findsOneWidget);
-    expect(find.text('2 Titel in der Warteschlange'), findsOneWidget);
-    expect(find.text('Läuft gerade'), findsOneWidget);
-    expect(find.text('Als Nächstes'), findsOneWidget);
+    expect(find.text('Queue'), findsOneWidget);
+    expect(find.text('2 tracks in the queue'), findsOneWidget);
+    expect(find.text('Now playing'), findsOneWidget);
+    expect(find.text('Up next'), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsOneWidget);
-    expect(find.text('Reihenfolge · ohne Wiederholung'), findsOneWidget);
+    expect(find.text('in order · no repeat'), findsOneWidget);
 
-    await tester.tap(find.text('Leeren'));
+    await tester.tap(find.text('Clear'));
     await tester.pump();
     expect(player.queue, isEmpty);
     expect(closed, 1);
-    expect(find.text('Nichts in der Warteschlange'), findsOneWidget);
+    expect(find.text('Nothing in the queue'), findsOneWidget);
   });
 
   testWidgets('track row adds songs to the top of the queue', (tester) async {
@@ -317,18 +317,18 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Zur Warteschlange hinzufügen').first);
+    await tester.tap(find.byTooltip('Add to queue').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     expect(player.currentTrack?.title, 'Alpha');
     expect(player.upNext.map((t) => t.title), <String>['Gamma', 'Beta']);
     expect(
-      find.text('„Gamma“ ist jetzt in der Warteschlange.'),
+      find.text('“Gamma” is now in the queue.'),
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Zur Warteschlange hinzufügen').last);
+    await tester.tap(find.byTooltip('Add to queue').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
@@ -340,7 +340,7 @@ void main() {
       'Beta',
     ]);
     expect(
-      find.text('„Delta“ ist jetzt in der Warteschlange.'),
+      find.text('“Delta” is now in the queue.'),
       findsOneWidget,
     );
 
@@ -370,7 +370,7 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('4 Titel in der Warteschlange'), findsOneWidget);
+    expect(find.text('4 tracks in the queue'), findsOneWidget);
     double top(String title) => tester.getTopLeft(find.text(title)).dy;
     expect(top('Alpha'), lessThan(top('Delta')));
     expect(top('Delta'), lessThan(top('Gamma')));
@@ -406,10 +406,10 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Musikordner'), findsOneWidget);
+    expect(find.text('Music folders'), findsOneWidget);
     expect(find.text('Sammlung 0'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Fertig'));
+    await tester.ensureVisible(find.text('Done'));
     await tester.pump();
     expect(tester.takeException(), isNull);
   });

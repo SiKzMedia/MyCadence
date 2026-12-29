@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/player_controller.dart';
@@ -20,11 +21,11 @@ enum DiscoverMode { recent, mostPlayed, neverPlayed, genres, years }
 
 extension _DiscoverModeLabel on DiscoverMode {
   String get label => switch (this) {
-    DiscoverMode.recent => 'Zuletzt hinzugefügt',
-    DiscoverMode.mostPlayed => 'Meistgespielt',
-    DiscoverMode.neverPlayed => 'Nie gespielt',
+    DiscoverMode.recent => tr('Recently added', 'Zuletzt hinzugefügt'),
+    DiscoverMode.mostPlayed => tr('Most played', 'Meistgespielt'),
+    DiscoverMode.neverPlayed => tr('Never played', 'Nie gespielt'),
     DiscoverMode.genres => 'Genres',
-    DiscoverMode.years => 'Jahre',
+    DiscoverMode.years => tr('Years', 'Jahre'),
   };
 }
 
@@ -47,7 +48,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     if (playlists == null) return;
     setState(() => _saving = true);
     try {
-      final base = title.trim().isEmpty ? 'Entdecken' : 'Entdecken: $title';
+      final base = title.trim().isEmpty
+          ? tr('Discover', 'Entdecken')
+          : tr('Discover: $title', 'Entdecken: $title');
       final existing = playlists.playlists
           .map((item) => item.name.toLowerCase())
           .toSet();
@@ -61,13 +64,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       if (!mounted || created == null) return;
       showAppSnack(
         context,
-        'Wiedergabeliste „$name“ mit ${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titeln'} gespeichert.',
+        tr(
+          'Playlist “$name” saved with ${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'}.',
+          'Wiedergabeliste „$name“ mit ${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titeln'} gespeichert.',
+        ),
       );
     } catch (_) {
       if (mounted) {
         showAppSnack(
           context,
-          'Die Wiedergabeliste konnte nicht gespeichert werden.',
+          tr(
+            'The playlist could not be saved.',
+            'Die Wiedergabeliste konnte nicht gespeichert werden.',
+          ),
           error: true,
         );
       }
@@ -96,16 +105,25 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     switch (_mode) {
       case DiscoverMode.recent:
         tracks = library.recentlyAddedTracks();
-        viewTitle = 'Zuletzt hinzugefügt';
-        emptyText = 'Keine Titel in deiner Bibliothek.';
+        viewTitle = tr('Recently added', 'Zuletzt hinzugefügt');
+        emptyText = tr(
+          'No tracks in your library.',
+          'Keine Titel in deiner Bibliothek.',
+        );
       case DiscoverMode.mostPlayed:
         tracks = library.mostPlayedTracks();
-        viewTitle = 'Meistgespielt';
-        emptyText = 'Noch keine Wiedergabezähler. Spiele Titel ab, dann erscheinen sie hier.';
+        viewTitle = tr('Most played', 'Meistgespielt');
+        emptyText = tr(
+          'No play counts yet. Play some tracks and they will show up here.',
+          'Noch keine Wiedergabezähler. Spiele Titel ab, dann erscheinen sie hier.',
+        );
       case DiscoverMode.neverPlayed:
         tracks = library.neverPlayedTracks();
-        viewTitle = 'Nie gespielt';
-        emptyText = 'Du hast schon jeden Titel mindestens einmal gespielt.';
+        viewTitle = tr('Never played', 'Nie gespielt');
+        emptyText = tr(
+          'You have already played every track at least once.',
+          'Du hast schon jeden Titel mindestens einmal gespielt.',
+        );
       case DiscoverMode.genres:
         final selected = _genre;
         tracks = selected == null
@@ -113,35 +131,59 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             : genres[selected] ?? const <Track>[];
         viewTitle = selected == null ? 'Genres' : 'Genre: $selected';
         emptyText = selected == null
-            ? 'Wähle ein Genre, um seine Titel zu sehen.'
-            : 'Keine Titel in diesem Genre.';
+            ? tr(
+                'Pick a genre to see its tracks.',
+                'Wähle ein Genre, um seine Titel zu sehen.',
+              )
+            : tr(
+                'No tracks in this genre.',
+                'Keine Titel in diesem Genre.',
+              );
       case DiscoverMode.years:
         final selected = _year;
         tracks = selected == null
             ? const <Track>[]
             : years[selected] ?? const <Track>[];
-        viewTitle = selected == null ? 'Jahre' : 'Jahr: $selected';
+        viewTitle = selected == null
+            ? tr('Years', 'Jahre')
+            : tr('Year: $selected', 'Jahr: $selected');
         emptyText = selected == null
-            ? 'Wähle ein Jahr, um seine Titel zu sehen.'
-            : 'Keine Titel aus diesem Jahr.';
+            ? tr(
+                'Pick a year to see its tracks.',
+                'Wähle ein Jahr, um seine Titel zu sehen.',
+              )
+            : tr(
+                'No tracks from this year.',
+                'Keine Titel aus diesem Jahr.',
+              );
     }
     final hasFilterChoices =
         (_mode == DiscoverMode.genres && genres.isNotEmpty) ||
         (_mode == DiscoverMode.years && years.isNotEmpty);
     if (_mode == DiscoverMode.genres && genres.isEmpty) {
-      emptyText = 'Keine Genre-Angaben in deinen Titeln.';
+      emptyText = tr(
+        'No genre tags in your tracks.',
+        'Keine Genre-Angaben in deinen Titeln.',
+      );
     }
     if (_mode == DiscoverMode.years && years.isEmpty) {
-      emptyText = 'Keine Jahres-Angaben in deinen Titeln.';
+      emptyText = tr(
+        'No year tags in your tracks.',
+        'Keine Jahres-Angaben in deinen Titeln.',
+      );
     }
 
     final totalDuration = tracks.fold(
       Duration.zero,
       (sum, track) => sum + track.duration,
     );
+    final durationText = formatTotalDuration(totalDuration);
     final subtitle = library.tracks.isEmpty
-        ? 'Noch keine Titel in deiner Bibliothek'
-        : '${library.tracks.length} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre';
+        ? tr('No tracks in your library yet', 'Noch keine Titel in deiner Bibliothek')
+        : tr(
+            '${library.tracks.length} tracks · Recently added, Most played, Never played, Genres and Years',
+            '${library.tracks.length} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre',
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -156,7 +198,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    PageHeading(title: 'Entdecken', subtitle: subtitle),
+                    PageHeading(
+                      title: tr('Discover', 'Entdecken'),
+                      subtitle: subtitle,
+                    ),
                     const SizedBox(height: 18),
                     Wrap(
                       spacing: 8,
@@ -210,7 +255,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           PillButton(
-                            label: 'Abspielen',
+                            label: tr('Play', 'Abspielen'),
                             icon: Icons.play_arrow_rounded,
                             dense: true,
                             onPressed: () =>
@@ -218,7 +263,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ),
                           AppIconButton(
                             icon: Icons.shuffle_rounded,
-                            tooltip: 'Zufällig abspielen',
+                            tooltip: tr('Shuffle play', 'Zufällig abspielen'),
                             size: 38,
                             iconSize: 19,
                             color: AppColors.textDim,
@@ -230,8 +275,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           PillButton(
                             key: const ValueKey<String>('discover-save'),
                             label: _saving
-                                ? 'Speichert …'
-                                : 'Als Wiedergabeliste speichern',
+                                ? tr('Saving…', 'Speichert …')
+                                : tr(
+                                    'Save as playlist',
+                                    'Als Wiedergabeliste speichern',
+                                  ),
                             icon: Icons.playlist_add_rounded,
                             dense: true,
                             primary: false,
@@ -248,7 +296,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       SectionHeader(
                         title: viewTitle,
                         subtitle:
-                            '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(totalDuration)}',
+                            tr(
+                              '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · $durationText',
+                              '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · $durationText',
+                            ),
                       ),
                     ],
                     const SizedBox(height: 12),

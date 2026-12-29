@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n.dart';
 import '../models/spotify.dart';
 import '../services/app_storage.dart';
 import '../services/spotify_service.dart';
@@ -151,12 +152,20 @@ class SpotifyController extends ChangeNotifier {
     }
   }
 
-  /// Validates and saves the Client ID. Returns a German problem text or null.
+  /// Validates and saves the Client ID. Returns a problem text or null.
   Future<String?> saveClientId(String raw) async {
     final value = raw.trim();
-    if (value.isEmpty) return 'Bitte gib deine Spotify-Client-ID ein.';
+    if (value.isEmpty) {
+      return tr(
+        'Enter your Spotify Client ID.',
+        'Bitte gib deine Spotify-Client-ID ein.',
+      );
+    }
     if (!_clientIdPattern.hasMatch(value)) {
-      return 'Die Client-ID muss aus 32 Hex-Zeichen bestehen. Du findest sie in deinem Spotify-Entwickler-Dashboard.';
+      return tr(
+        'The Client ID must have 32 hex characters. You can find it in your Spotify developer dashboard.',
+        'Die Client-ID muss aus 32 Hex-Zeichen bestehen. Du findest sie in deinem Spotify-Entwickler-Dashboard.',
+      );
     }
     _clientId = value;
     try {
@@ -176,7 +185,7 @@ class SpotifyController extends ChangeNotifier {
     final provider = this.provider;
     final authenticator = this.authenticator;
     if (provider == null || authenticator == null) {
-      _setError('Spotify ist nicht eingerichtet.');
+      _setError(tr('Spotify is not set up.', 'Spotify ist nicht eingerichtet.'));
       return;
     }
     if (clientId != null) {
@@ -187,7 +196,12 @@ class SpotifyController extends ChangeNotifier {
       }
     }
     if (_clientId.isEmpty) {
-      _setError('Bitte gib zuerst deine Spotify-Client-ID ein.');
+      _setError(
+        tr(
+          'Enter your Spotify Client ID first.',
+          'Bitte gib zuerst deine Spotify-Client-ID ein.',
+        ),
+      );
       return;
     }
     _authorizing = true;
@@ -226,7 +240,10 @@ class SpotifyController extends ChangeNotifier {
       _notify();
     } catch (_) {
       _authorizing = false;
-      _error = 'Die Spotify-Anmeldung ist gescheitert. Prüfe deine Internetverbindung.';
+      _error = tr(
+        'Spotify sign-in failed. Check your internet connection.',
+        'Die Spotify-Anmeldung ist gescheitert. Prüfe deine Internetverbindung.',
+      );
       _notify();
     }
   }
@@ -323,7 +340,10 @@ class SpotifyController extends ChangeNotifier {
       _likedHasMore = liked.hasNext;
       _likedNextOffset = liked.nextOffset ?? liked.items.length;
       _loading = false;
-      _notice ??= 'Mit Spotify verbunden als ${profile.displayName}.';
+      _notice ??= tr(
+        'Connected to Spotify as ${profile.displayName}.',
+        'Mit Spotify verbunden als ${profile.displayName}.',
+      );
       _noticeIsError = false;
       _notify();
       unawaited(refreshPlayback(silent: true));
@@ -343,7 +363,10 @@ class SpotifyController extends ChangeNotifier {
       if (_stale(generation)) return;
       _loading = false;
       _premiumRequired = premiumRequiredBefore;
-      _error = 'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.';
+      _error = tr(
+        'Spotify cannot be reached right now. Check your internet connection.',
+        'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.',
+      );
       _notify();
     }
   }
@@ -462,8 +485,11 @@ class SpotifyController extends ChangeNotifier {
     final provider = this.provider;
     final refresh = _refreshToken;
     if (provider == null || refresh == null) {
-      throw const SpotifyException(
-        'Deine Spotify-Anmeldung ist abgelaufen. Bitte verbinde dich neu.',
+      throw SpotifyException(
+        tr(
+          'Your Spotify sign-in has expired. Connect again.',
+          'Deine Spotify-Anmeldung ist abgelaufen. Bitte verbinde dich neu.',
+        ),
         isUnauthorized: true,
       );
     }
@@ -475,7 +501,12 @@ class SpotifyController extends ChangeNotifier {
     if (_stale(generation)) {
       // The user signed out while the refresh was running. Never write these
       // tokens back.
-      throw const SpotifyException('Die Spotify-Anmeldung wurde abgebrochen.');
+      throw SpotifyException(
+        tr(
+          'Spotify sign-in was cancelled.',
+          'Die Spotify-Anmeldung wurde abgebrochen.',
+        ),
+      );
     }
     _accessToken = tokens.accessToken;
     _expiresAt = tokens.expiresAt;
@@ -521,7 +552,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _playbackBusy = false;
       if (!silent && !_stale(generation)) {
-        _notice = 'Spotify ist gerade nicht erreichbar.';
+        _notice = tr(
+          'Spotify cannot be reached right now.',
+          'Spotify ist gerade nicht erreichbar.',
+        );
         _noticeIsError = true;
         _notify();
       }
@@ -572,7 +606,10 @@ class SpotifyController extends ChangeNotifier {
 
   String? _premiumProblem() {
     if (freePlan) {
-      return 'Wiedergabe über Spotify braucht Spotify Premium. Du kannst Playlists ansehen und Titel in Rille suchen.';
+      return tr(
+        'Playback through Spotify requires Spotify Premium. You can still view playlists and search for tracks in Rille.',
+        'Wiedergabe über Spotify braucht Spotify Premium. Du kannst Playlists ansehen und Titel in Rille suchen.',
+      );
     }
     return null;
   }
@@ -625,7 +662,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _commandBusy = false;
       if (_stale(generation)) return;
-      _notice = 'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.';
+      _notice = tr(
+        'Spotify cannot be reached right now. Check your internet connection.',
+        'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.',
+      );
       _noticeIsError = true;
       _notify();
     }
@@ -644,12 +684,12 @@ class SpotifyController extends ChangeNotifier {
   }
 
   Future<void> pausePlayback() => _runCommand(
-    'Wiedergabe pausiert.',
+    tr('Playback paused.', 'Wiedergabe pausiert.'),
     (api) => _withToken((token) => api.pause(token)),
   );
 
   Future<void> resumePlayback() => _runCommand(
-    'Wiedergabe läuft auf Spotify.',
+    tr('Playback is running on Spotify.', 'Wiedergabe läuft auf Spotify.'),
     (api) => _withToken((token) => api.play(token)),
   );
 
@@ -659,12 +699,12 @@ class SpotifyController extends ChangeNotifier {
   }
 
   Future<void> skipNext() => _runCommand(
-    'Nächster Titel.',
+    tr('Next track.', 'Nächster Titel.'),
     (api) => _withToken((token) => api.skipNext(token)),
   );
 
   Future<void> skipPrevious() => _runCommand(
-    'Vorheriger Titel.',
+    tr('Previous track.', 'Vorheriger Titel.'),
     (api) => _withToken((token) => api.skipPrevious(token)),
   );
 
@@ -683,8 +723,14 @@ class SpotifyController extends ChangeNotifier {
         ),
       );
       return track == null
-          ? '„${playlist.name}“ läuft auf Spotify.'
-          : '„${track.title}“ läuft auf Spotify.';
+          ? tr(
+              '“${playlist.name}” is playing on Spotify.',
+              '„${playlist.name}“ läuft auf Spotify.',
+            )
+          : tr(
+              '“${track.title}” is playing on Spotify.',
+              '„${track.title}“ läuft auf Spotify.',
+            );
     });
   }
 
@@ -707,8 +753,14 @@ class SpotifyController extends ChangeNotifier {
         (token) => provider.play(token, uris: uris, deviceId: deviceId),
       );
       return uris.length > 1
-          ? '„${track.title}“ und die folgenden Titel laufen auf Spotify.'
-          : '„${track.title}“ läuft auf Spotify.';
+          ? tr(
+              '“${track.title}” and the following tracks are playing on Spotify.',
+              '„${track.title}“ und die folgenden Titel laufen auf Spotify.',
+            )
+          : tr(
+              '“${track.title}” is playing on Spotify.',
+              '„${track.title}“ läuft auf Spotify.',
+            );
     });
   }
 
@@ -718,7 +770,10 @@ class SpotifyController extends ChangeNotifier {
     if (provider == null) return Future<void>.value();
     return _runPlay(() async {
       await _withToken((token) => provider.transfer(token, device.id));
-      return 'Wiedergabe läuft jetzt auf „${device.name}“.';
+      return tr(
+        'Playback is now running on “${device.name}”.',
+        'Wiedergabe läuft jetzt auf „${device.name}“.',
+      );
     });
   }
 
@@ -760,7 +815,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _loadingMorePlaylists = false;
       if (_stale(generation)) return;
-      _notice = 'Weitere Playlists konnten nicht geladen werden.';
+      _notice = tr(
+        'More playlists could not be loaded.',
+        'Weitere Playlists konnten nicht geladen werden.',
+      );
       _noticeIsError = true;
       _notify();
     }
@@ -806,7 +864,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _loadingMoreLiked = false;
       if (_stale(generation)) return;
-      _notice = 'Weitere Favoriten konnten nicht geladen werden.';
+      _notice = tr(
+        'More favorites could not be loaded.',
+        'Weitere Favoriten konnten nicht geladen werden.',
+      );
       _noticeIsError = true;
       _notify();
     }
@@ -845,13 +906,19 @@ class SpotifyController extends ChangeNotifier {
       }
       _playlistLoading = false;
       _playlistError = error.statusCode == 403
-          ? 'Spotify gibt diese Wiedergabeliste nicht zum Lesen frei. Das klappt nur bei eigenen oder geteilten Listen.'
+          ? tr(
+              'Spotify does not allow reading this playlist. This only works for your own or shared playlists.',
+              'Spotify gibt diese Wiedergabeliste nicht zum Lesen frei. Das klappt nur bei eigenen oder geteilten Listen.',
+            )
           : error.message;
       _notify();
     } catch (_) {
       if (_stale(generation) || id != _playlistRequest) return;
       _playlistLoading = false;
-      _playlistError = 'Die Wiedergabeliste konnte nicht geladen werden.';
+      _playlistError = tr(
+        'The playlist could not be loaded.',
+        'Die Wiedergabeliste konnte nicht geladen werden.',
+      );
       _notify();
     }
   }
@@ -903,7 +970,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _loadingMorePlaylist = false;
       if (_stale(generation) || id != _playlistRequest) return;
-      _notice = 'Weitere Titel konnten nicht geladen werden.';
+      _notice = tr(
+        'More tracks could not be loaded.',
+        'Weitere Titel konnten nicht geladen werden.',
+      );
       _noticeIsError = true;
       _notify();
     }
@@ -959,7 +1029,10 @@ class SpotifyController extends ChangeNotifier {
     _notify();
     if (provider == null || !isConnected) {
       _searching = false;
-      _searchError = 'Spotify ist nicht verbunden.';
+      _searchError = tr(
+        'Spotify is not connected.',
+        'Spotify ist nicht verbunden.',
+      );
       _notify();
       return;
     }
@@ -985,7 +1058,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       if (_stale(generation) || id != _searchRequest) return;
       _searching = false;
-      _searchError = 'Die Spotify-Suche ist gerade nicht möglich. Prüfe deine Internetverbindung.';
+      _searchError = tr(
+        'Spotify search is not possible right now. Check your internet connection.',
+        'Die Spotify-Suche ist gerade nicht möglich. Prüfe deine Internetverbindung.',
+      );
       _notify();
     }
   }
@@ -1031,7 +1107,10 @@ class SpotifyController extends ChangeNotifier {
     } catch (_) {
       _loadingMoreSearch = false;
       if (_stale(generation) || id != _searchRequest) return;
-      _searchError = 'Weitere Treffer konnten nicht geladen werden.';
+      _searchError = tr(
+        'More results could not be loaded.',
+        'Weitere Treffer konnten nicht geladen werden.',
+      );
       _notify();
     }
   }

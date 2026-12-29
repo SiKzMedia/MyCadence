@@ -339,9 +339,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Klang'), findsOneWidget);
+      expect(find.text('Sound'), findsOneWidget);
       expect(find.byType(Slider), findsNWidgets(kEqualizerBandCount));
-      expect(find.text('Klangbild'), findsOneWidget);
+      expect(find.text('Sound profile'), findsOneWidget);
 
       // Turning the equalizer on and choosing a profile.
       await tester.ensureVisible(find.text('Bass'));
@@ -361,12 +361,12 @@ void main() {
       expect(settings.equalizerEnabled, isTrue);
       expect(settings.equalizerPreset, EqualizerPreset.custom);
       expect(settings.equalizerBands.first, greaterThan(5));
-      expect(find.text('Eigene Einstellung'), findsOneWidget);
+      expect(find.text('Custom'), findsOneWidget);
 
       // The section link flattens the bands again.
-      await tester.ensureVisible(find.text('Equalizer zurücksetzen'));
+      await tester.ensureVisible(find.text('Reset equalizer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Equalizer zurücksetzen'));
+      await tester.tap(find.text('Reset equalizer'));
       await tester.pumpAndSettle();
       expect(settings.equalizerPreset, EqualizerPreset.neutral);
       expect(settings.equalizerBands, kFlatEqualizerBands);
@@ -378,9 +378,9 @@ void main() {
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(settings.equalizerEnabled, isFalse);
-      await tester.ensureVisible(find.text('Höhen'));
+      await tester.ensureVisible(find.text('Treble'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Höhen'));
+      await tester.tap(find.text('Treble'));
       await tester.pumpAndSettle();
       expect(settings.equalizerEnabled, isTrue);
       expect(settings.equalizerPreset, EqualizerPreset.treble);

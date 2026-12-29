@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/l10n.dart';
 import '../models/spotify.dart';
 
 /// User-facing error from the Spotify login or Web API.
@@ -192,8 +193,11 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       try {
         server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       } catch (_) {
-        throw const SpotifyException(
-          'Rille konnte keinen lokalen Anmelde-Port öffnen. Prüfe deine Firewall und versuche es erneut.',
+        throw SpotifyException(
+          tr(
+            'Rille could not open a local sign-in port. Check your firewall and try again.',
+            'Rille konnte keinen lokalen Anmelde-Port öffnen. Prüfe deine Firewall und versuche es erneut.',
+          ),
         );
       }
     }
@@ -219,8 +223,11 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
         await _respond(
           request,
           status: HttpStatus.badRequest,
-          title: 'Anmeldung nicht erkannt',
-          message: 'Diese Antwort gehört nicht zu deinem Anmeldeversuch. Bitte starte die Anmeldung in Rille erneut.',
+          title: tr('Sign-in not recognized', 'Anmeldung nicht erkannt'),
+          message: tr(
+            'This response does not belong to your sign-in attempt. Start the sign-in in Rille again.',
+            'Diese Antwort gehört nicht zu deinem Anmeldeversuch. Bitte starte die Anmeldung in Rille erneut.',
+          ),
         );
         return;
       }
@@ -231,15 +238,31 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
         await _respond(
           request,
           status: HttpStatus.ok,
-          title: cancelled ? 'Anmeldung abgebrochen' : 'Anmeldung gescheitert',
+          title: cancelled
+              ? tr('Sign-in cancelled', 'Anmeldung abgebrochen')
+              : tr('Sign-in failed', 'Anmeldung gescheitert'),
           message: cancelled
-              ? 'Du hast die Spotify-Anmeldung abgebrochen. Du kannst dieses Fenster schließen.'
-              : 'Spotify hat keine Anmeldung geliefert. Du kannst dieses Fenster schließen und es in Rille erneut versuchen.',
+              ? tr(
+                  'You cancelled the Spotify sign-in. You can close this window.',
+                  'Du hast die Spotify-Anmeldung abgebrochen. Du kannst dieses Fenster schließen.',
+                )
+              : tr(
+                  'Spotify did not deliver a sign-in. You can close this window and try again in Rille.',
+                  'Spotify hat keine Anmeldung geliefert. Du kannst dieses Fenster schließen und es in Rille erneut versuchen.',
+                ),
         );
         if (!completer.isCompleted) {
           completer.completeError(
             SpotifyException(
-              cancelled ? 'Die Spotify-Anmeldung wurde abgebrochen.' : 'Spotify hat keine Anmeldung geliefert. Versuche es erneut.',
+              cancelled
+                  ? tr(
+                      'Spotify sign-in was cancelled.',
+                      'Die Spotify-Anmeldung wurde abgebrochen.',
+                    )
+                  : tr(
+                      'Spotify did not deliver a sign-in. Try again.',
+                      'Spotify hat keine Anmeldung geliefert. Versuche es erneut.',
+                    ),
             ),
           );
         }
@@ -248,8 +271,11 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       await _respond(
         request,
         status: HttpStatus.ok,
-        title: 'Mit Spotify verbunden',
-        message: 'Rille meldet dich jetzt an. Du kannst dieses Browser-Fenster schließen.',
+        title: tr('Connected to Spotify', 'Mit Spotify verbunden'),
+        message: tr(
+          'Rille signs you in now. You can close this browser window.',
+          'Rille meldet dich jetzt an. Du kannst dieses Browser-Fenster schließen.',
+        ),
       );
       if (!completer.isCompleted) completer.complete(code);
     }, onError: (_) {});
@@ -262,16 +288,22 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
     if (!opened) {
       await _closeServer();
       _cancelPending();
-      throw const SpotifyException(
-        'Rille konnte den Browser nicht öffnen. Versuche es erneut.',
+      throw SpotifyException(
+        tr(
+          'Rille could not open the browser. Try again.',
+          'Rille konnte den Browser nicht öffnen. Versuche es erneut.',
+        ),
       );
     }
     try {
       final code = await resultFuture;
       return SpotifyAuthResult(code: code, redirectUri: redirectUri);
     } on TimeoutException {
-      throw const SpotifyException(
-        'Die Spotify-Anmeldung hat zu lange gedauert. Versuche es erneut.',
+      throw SpotifyException(
+        tr(
+          'Spotify sign-in took too long. Try again.',
+          'Die Spotify-Anmeldung hat zu lange gedauert. Versuche es erneut.',
+        ),
       );
     } finally {
       _pending = null;
@@ -290,7 +322,12 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
     _pending = null;
     if (pending != null && !pending.isCompleted) {
       pending.completeError(
-        const SpotifyException('Die Spotify-Anmeldung wurde abgebrochen.'),
+        SpotifyException(
+          tr(
+            'Spotify sign-in was cancelled.',
+            'Die Spotify-Anmeldung wurde abgebrochen.',
+          ),
+        ),
       );
     }
   }
@@ -320,7 +357,7 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       charset: 'utf-8',
     );
     response.write(
-      '<!doctype html><html lang="de"><head><meta charset="utf-8">'
+      '<!doctype html><html lang="${tr('en', 'de')}"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width, initial-scale=1">'
       '<title>$title · Rille</title><style>'
       'body{margin:0;min-height:100vh;display:flex;align-items:center;'
@@ -375,20 +412,32 @@ Future<SpotifyHttpResponse> defaultSpotifyTransport(
         .timeout(const Duration(seconds: 20));
     return SpotifyHttpResponse(statusCode: response.statusCode, body: text);
   } on TimeoutException {
-    throw const SpotifyException(
-      'Spotify antwortet gerade nicht. Prüfe deine Internetverbindung.',
+    throw SpotifyException(
+      tr(
+        'Spotify is not responding right now. Check your internet connection.',
+        'Spotify antwortet gerade nicht. Prüfe deine Internetverbindung.',
+      ),
     );
   } on SocketException {
-    throw const SpotifyException(
-      'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.',
+    throw SpotifyException(
+      tr(
+        'Spotify cannot be reached right now. Check your internet connection.',
+        'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.',
+      ),
     );
   } on HandshakeException {
-    throw const SpotifyException(
-      'Die sichere Verbindung zu Spotify ist gescheitert.',
+    throw SpotifyException(
+      tr(
+        'The secure connection to Spotify failed.',
+        'Die sichere Verbindung zu Spotify ist gescheitert.',
+      ),
     );
   } on HttpException {
-    throw const SpotifyException(
-      'Die Verbindung zu Spotify wurde unterbrochen.',
+    throw SpotifyException(
+      tr(
+        'The connection to Spotify was interrupted.',
+        'Die Verbindung zu Spotify wurde unterbrochen.',
+      ),
     );
   } finally {
     client.close(force: true);
@@ -538,8 +587,11 @@ class SpotifyService implements SpotifyApi {
     final status = response.statusCode;
     if (status >= 200 && status < 300) return;
     if (status == 401) {
-      throw const SpotifyException(
-        'Deine Spotify-Sitzung ist abgelaufen. Bitte verbinde dich neu.',
+      throw SpotifyException(
+        tr(
+          'Your Spotify session has expired. Connect again.',
+          'Deine Spotify-Sitzung ist abgelaufen. Bitte verbinde dich neu.',
+        ),
         statusCode: 401,
         isUnauthorized: true,
       );
@@ -552,43 +604,64 @@ class SpotifyService implements SpotifyApi {
         // Free accounts, RESTRICTION_VIOLATED when the device is offline or
         // does not accept the command.
         if (error.reason == 'PREMIUM_REQUIRED' || detail.contains('premium')) {
-          throw const SpotifyException(
-            'Für die Wiedergabe-Steuerung braucht dein Spotify-Konto Spotify Premium. Playlists, Favoriten und Suche funktionieren auch ohne.',
+          throw SpotifyException(
+            tr(
+              'Playback control requires Spotify Premium on your Spotify account. Playlists, favorites and search also work without it.',
+              'Für die Wiedergabe-Steuerung braucht dein Spotify-Konto Spotify Premium. Playlists, Favoriten und Suche funktionieren auch ohne.',
+            ),
             statusCode: 403,
             premiumRequired: true,
           );
         }
         if (error.reason == 'RESTRICTION_VIOLATED' ||
             detail.contains('restriction')) {
-          throw const SpotifyException(
-            'Spotify erlaubt diesen Befehl gerade nicht. Öffne die Spotify-App auf dem Gerät, spiele dort kurz einen Titel und prüfe, ob das Gerät online ist.',
+          throw SpotifyException(
+            tr(
+              'Spotify does not allow this command right now. Open the Spotify app on the device, play a track for a moment and check that the device is online.',
+              'Spotify erlaubt diesen Befehl gerade nicht. Öffne die Spotify-App auf dem Gerät, spiele dort kurz einen Titel und prüfe, ob das Gerät online ist.',
+            ),
             statusCode: 403,
           );
         }
-        throw const SpotifyException(
-          'Spotify hat die Wiedergabe abgelehnt. Prüfe, ob dein Spotify-Gerät online ist und dein Konto die Wiedergabe steuern darf.',
+        throw SpotifyException(
+          tr(
+            'Spotify rejected playback. Check that your Spotify device is online and that your account is allowed to control playback.',
+            'Spotify hat die Wiedergabe abgelehnt. Prüfe, ob dein Spotify-Gerät online ist und dein Konto die Wiedergabe steuern darf.',
+          ),
           statusCode: 403,
         );
       }
-      throw const SpotifyException(
-        'Spotify hat den Zugriff abgelehnt. Prüfe, ob dein Konto in der App unter „User Management“ freigegeben ist und ob der App-Inhaber Spotify Premium hat.',
+      throw SpotifyException(
+        tr(
+          'Spotify denied access. Check that your account is allowed under “User Management” in the app and that the app owner has Spotify Premium.',
+          'Spotify hat den Zugriff abgelehnt. Prüfe, ob dein Konto in der App unter „User Management“ freigegeben ist und ob der App-Inhaber Spotify Premium hat.',
+        ),
         statusCode: 403,
       );
     }
     if (status == 404 && playerCommand) {
-      throw const SpotifyException(
-        'Kein aktives Spotify-Gerät gefunden. Öffne Spotify auf einem Gerät und starte dort kurz einen Titel.',
+      throw SpotifyException(
+        tr(
+          'No active Spotify device found. Open Spotify on a device and play a track for a moment.',
+          'Kein aktives Spotify-Gerät gefunden. Öffne Spotify auf einem Gerät und starte dort kurz einen Titel.',
+        ),
         statusCode: 404,
       );
     }
     if (status == 429) {
-      throw const SpotifyException(
-        'Spotify bremst gerade. Warte einen Moment und versuche es erneut.',
+      throw SpotifyException(
+        tr(
+          'Spotify is rate-limiting requests. Wait a moment and try again.',
+          'Spotify bremst gerade. Warte einen Moment und versuche es erneut.',
+        ),
         statusCode: 429,
       );
     }
     throw SpotifyException(
-      'Spotify ist gerade nicht erreichbar (Fehler $status).',
+      tr(
+        'Spotify cannot be reached right now (error $status).',
+        'Spotify ist gerade nicht erreichbar (Fehler $status).',
+      ),
       statusCode: status,
     );
   }
@@ -607,22 +680,34 @@ class SpotifyService implements SpotifyApi {
         // The body is not JSON; use the general message below.
       }
       if (error == 'invalid_grant' && refresh) {
-        throw const SpotifyException(
-          'Deine Spotify-Anmeldung ist abgelaufen. Bitte verbinde dich neu.',
+        throw SpotifyException(
+          tr(
+            'Your Spotify sign-in has expired. Connect again.',
+            'Deine Spotify-Anmeldung ist abgelaufen. Bitte verbinde dich neu.',
+          ),
           statusCode: 401,
           isUnauthorized: true,
         );
       }
       if (error == 'invalid_client') {
         throw SpotifyException(
-          'Spotify kennt diese Client-ID nicht. Prüfe die Client-ID in deinem Entwickler-Dashboard.',
+          tr(
+            'Spotify does not know this Client ID. Check the Client ID in your developer dashboard.',
+            'Spotify kennt diese Client-ID nicht. Prüfe die Client-ID in deinem Entwickler-Dashboard.',
+          ),
           statusCode: status,
         );
       }
       throw SpotifyException(
         refresh
-            ? 'Die Spotify-Anmeldung konnte nicht erneuert werden. Verbinde dich bitte neu.'
-            : 'Die Spotify-Anmeldung ist gescheitert. Prüfe Client-ID und Redirect-URI.',
+            ? tr(
+                'The Spotify sign-in could not be renewed. Connect again.',
+                'Die Spotify-Anmeldung konnte nicht erneuert werden. Verbinde dich bitte neu.',
+              )
+            : tr(
+                'Spotify sign-in failed. Check the Client ID and redirect URI.',
+                'Die Spotify-Anmeldung ist gescheitert. Prüfe Client-ID und Redirect-URI.',
+              ),
         statusCode: status,
       );
     }
@@ -630,18 +715,29 @@ class SpotifyService implements SpotifyApi {
     try {
       decoded = jsonDecode(response.body);
     } catch (_) {
-      throw const SpotifyException(
-        'Spotify hat eine unlesbare Antwort geliefert.',
+      throw SpotifyException(
+        tr(
+          'Spotify returned an unreadable response.',
+          'Spotify hat eine unlesbare Antwort geliefert.',
+        ),
       );
     }
     if (decoded is! Map) {
-      throw const SpotifyException(
-        'Spotify hat eine unerwartete Antwort geliefert.',
+      throw SpotifyException(
+        tr(
+          'Spotify returned an unexpected response.',
+          'Spotify hat eine unerwartete Antwort geliefert.',
+        ),
       );
     }
     final access = decoded['access_token']?.toString() ?? '';
     if (access.isEmpty) {
-      throw const SpotifyException('Spotify hat kein Zugangs-Token geliefert.');
+      throw SpotifyException(
+        tr(
+          'Spotify did not return an access token.',
+          'Spotify hat kein Zugangs-Token geliefert.',
+        ),
+      );
     }
     final expiresIn = decoded['expires_in'];
     final seconds = expiresIn is num ? expiresIn.toInt() : 3600;
@@ -658,8 +754,11 @@ class SpotifyService implements SpotifyApi {
     } on SpotifyException {
       rethrow;
     } on FormatException {
-      throw const SpotifyException(
-        'Spotify hat eine unerwartete Antwort geliefert.',
+      throw SpotifyException(
+        tr(
+          'Spotify returned an unexpected response.',
+          'Spotify hat eine unerwartete Antwort geliefert.',
+        ),
       );
     }
   }
@@ -883,14 +982,20 @@ class SpotifyService implements SpotifyApi {
 
 Map<String, dynamic> _decodeMap(String body) {
   final trimmed = body.trim();
-  if (trimmed.isEmpty) throw const FormatException('Leere Spotify-Antwort.');
+  if (trimmed.isEmpty) {
+    throw FormatException(tr('Empty Spotify response.', 'Leere Spotify-Antwort.'));
+  }
   final Object? decoded;
   try {
     decoded = jsonDecode(trimmed);
   } catch (_) {
-    throw const FormatException('Ungültige Spotify-Antwort.');
+    throw FormatException(
+      tr('Invalid Spotify response.', 'Ungültige Spotify-Antwort.'),
+    );
   }
-  if (decoded is! Map) throw const FormatException('Unerwartete Antwort.');
+  if (decoded is! Map) {
+    throw FormatException(tr('Unexpected response.', 'Unerwartete Antwort.'));
+  }
   return Map<String, dynamic>.from(decoded);
 }
 
@@ -927,12 +1032,16 @@ String? _firstImageUrl(Object? rawImages, {int preferredWidth = 300}) {
 SpotifyProfile parseSpotifyProfile(String body) {
   final map = _decodeMap(body);
   final id = map['id']?.toString().trim() ?? '';
-  if (id.isEmpty) throw const FormatException('Profil ohne ID.');
+  if (id.isEmpty) {
+    throw FormatException(tr('Profile without ID.', 'Profil ohne ID.'));
+  }
   final name = (map['display_name']?.toString() ?? '').trim();
   final product = (map['product']?.toString() ?? '').trim().toLowerCase();
   return SpotifyProfile(
     id: id,
-    displayName: name.isEmpty ? 'Spotify-Nutzer' : name,
+    displayName: name.isEmpty
+        ? tr('Spotify user', 'Spotify-Nutzer')
+        : name,
     // Development Mode apps get no `product` since February 2026: keep the
     // plan unknown instead of assuming Spotify Free.
     product: product.isEmpty ? null : product,
@@ -949,7 +1058,7 @@ SpotifyDevice? parseSpotifyDevice(Object? raw) {
   final volume = map['volume_percent'];
   return SpotifyDevice(
     id: id,
-    name: name.isEmpty ? 'Spotify-Gerät' : name,
+    name: name.isEmpty ? tr('Spotify device', 'Spotify-Gerät') : name,
     type: map['type']?.toString() ?? '',
     isActive: map['is_active'] == true,
     volumePercent: volume is num ? volume.round().clamp(0, 100) : null,
@@ -1007,7 +1116,7 @@ SpotifyPlaylist? parseSpotifyPlaylist(Object? raw, {String? currentUserId}) {
   return SpotifyPlaylist(
     id: id,
     name: (map['name']?.toString() ?? '').trim().isEmpty
-        ? 'Unbenannte Playlist'
+        ? tr('Untitled playlist', 'Unbenannte Playlist')
         : map['name'].toString().trim(),
     uri: uri,
     description: (map['description']?.toString() ?? '').trim(),
@@ -1029,7 +1138,9 @@ SpotifyPage<SpotifyPlaylist> parseSpotifyPlaylists(
 }) {
   final map = _decodeMap(body);
   final rawItems = map['items'];
-  if (rawItems is! List) throw const FormatException('Playlists fehlen.');
+  if (rawItems is! List) {
+    throw FormatException(tr('Playlists missing.', 'Playlists fehlen.'));
+  }
   final playlists = <SpotifyPlaylist>[];
   for (final entry in rawItems) {
     final playlist = parseSpotifyPlaylist(entry, currentUserId: currentUserId);
@@ -1047,7 +1158,9 @@ SpotifyPage<SpotifyTrack> _trackPage({
   required SpotifyTrack? Function(Object? entry) pick,
   Object? rawOffset,
 }) {
-  if (rawItems is! List) throw const FormatException('Titel fehlen.');
+  if (rawItems is! List) {
+    throw FormatException(tr('Tracks missing.', 'Titel fehlen.'));
+  }
   final tracks = <SpotifyTrack>[];
   for (final entry in rawItems) {
     final track = pick(entry);
@@ -1097,7 +1210,11 @@ SpotifyPage<SpotifyTrack> parseSpotifySavedTracks(String body) {
 SpotifyPage<SpotifyTrack> parseSpotifySearchTracks(String body) {
   final map = _decodeMap(body);
   final tracks = _mapField(map['tracks']);
-  if (tracks == null) throw const FormatException('Suchergebnis fehlt.');
+  if (tracks == null) {
+    throw FormatException(
+      tr('Search result missing.', 'Suchergebnis fehlt.'),
+    );
+  }
   return _trackPage(
     rawItems: tracks['items'],
     rawOffset: tracks['offset'],

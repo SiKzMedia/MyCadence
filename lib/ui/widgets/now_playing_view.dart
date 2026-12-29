@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
 import '../../state/player_controller.dart';
@@ -23,7 +24,7 @@ Future<void> showNowPlaying(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Jetzt läuft schließen',
+    barrierLabel: tr('Close now playing', 'Jetzt läuft schließen'),
     barrierColor: AppColors.canvas,
     transitionDuration: AppMotion.dialog,
     pageBuilder: (_, _, _) => const NowPlayingView(),
@@ -343,16 +344,18 @@ class _TopRow extends StatelessWidget {
             const SizedBox(width: 14),
             Container(width: 1, height: 16, color: AppColors.line),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Jetzt läuft',
+                tr('Now playing', 'Jetzt läuft'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.smallStrong,
               ),
             ),
             Tooltip(
-              message: compact ? 'Jetzt läuft schließen' : 'Schließen (Esc)',
+              message: compact
+                  ? tr('Close now playing', 'Jetzt läuft schließen')
+                  : tr('Close (Esc)', 'Schließen (Esc)'),
               child: Material(
                 color: AppColors.surface.withValues(alpha: 0.78),
                 shape: StadiumBorder(side: BorderSide(color: AppColors.line)),
@@ -374,9 +377,9 @@ class _TopRow extends StatelessWidget {
                         ),
                         if (!compact) ...<Widget>[
                           const SizedBox(width: 5),
-                          const Text(
-                            'Schließen',
-                            style: TextStyle(
+                          Text(
+                            tr('Close', 'Schließen'),
+                            style: const TextStyle(
                               fontFamily: AppText.family,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -486,7 +489,7 @@ class _Details extends StatelessWidget {
               label: track.isYouTube
                   ? 'YouTube'
                   : track.albumTag == null
-                  ? 'Einzeltitel'
+                  ? tr('Single track', 'Einzeltitel')
                   : 'Album',
               icon: track.isYouTube
                   ? Icons.ondemand_video_rounded
@@ -541,8 +544,8 @@ class _Details extends StatelessWidget {
             AppIconButton(
               icon: Icons.shuffle_rounded,
               tooltip: player.shuffle
-                  ? 'Zufallswiedergabe ausschalten'
-                  : 'Zufallswiedergabe einschalten',
+                  ? tr('Turn shuffle off', 'Zufallswiedergabe ausschalten')
+                  : tr('Turn shuffle on', 'Zufallswiedergabe einschalten'),
               active: player.shuffle,
               size: 46,
               iconSize: 22,
@@ -554,7 +557,7 @@ class _Details extends StatelessWidget {
             const SizedBox(width: 10),
             AppIconButton(
               icon: Icons.skip_previous_rounded,
-              tooltip: 'Vorheriger Titel',
+              tooltip: tr('Previous track', 'Vorheriger Titel'),
               size: 54,
               iconSize: 31,
               color: AppColors.text,
@@ -564,14 +567,16 @@ class _Details extends StatelessWidget {
             PlayCircleButton(
               playing: player.playing,
               busy: player.preparing,
-              tooltip: player.hasResumePosition ? 'Weiterhören' : null,
+              tooltip: player.hasResumePosition
+                  ? tr('Resume', 'Weiterhören')
+                  : null,
               size: 74,
               onPressed: () => unawaited(player.togglePlay()),
             ),
             const SizedBox(width: 8),
             AppIconButton(
               icon: Icons.skip_next_rounded,
-              tooltip: 'Nächster Titel',
+              tooltip: tr('Next track', 'Nächster Titel'),
               size: 54,
               iconSize: 31,
               color: AppColors.text,
@@ -583,9 +588,18 @@ class _Details extends StatelessWidget {
                   ? Icons.repeat_one_rounded
                   : Icons.repeat_rounded,
               tooltip: switch (player.repeatMode) {
-                RepeatSetting.off => 'Wiederholen einschalten',
-                RepeatSetting.all => 'Nur einen Titel wiederholen',
-                RepeatSetting.one => 'Wiederholen ausschalten',
+                RepeatSetting.off => tr(
+                  'Turn repeat on',
+                  'Wiederholen einschalten',
+                ),
+                RepeatSetting.all => tr(
+                  'Repeat one track',
+                  'Nur einen Titel wiederholen',
+                ),
+                RepeatSetting.one => tr(
+                  'Turn repeat off',
+                  'Wiederholen ausschalten',
+                ),
               },
               active: player.repeatMode != RepeatSetting.off,
               size: 46,
@@ -607,7 +621,9 @@ class _Details extends StatelessWidget {
               icon: isFavorite
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              label: isFavorite ? 'In Favoriten' : 'Zu Favoriten',
+              label: isFavorite
+                  ? tr('In favorites', 'In Favoriten')
+                  : tr('Add to favorites', 'Zu Favoriten'),
               active: isFavorite,
               activeColor: AppColors.rose,
               onTap: () =>
@@ -615,19 +631,21 @@ class _Details extends StatelessWidget {
             ),
             _SoftAction(
               icon: Icons.queue_music_rounded,
-              label: 'Warteschlange',
+              label: tr('Queue', 'Warteschlange'),
               onTap: () => unawaited(showQueuePanel(context)),
             ),
             _SoftAction(
               icon: Icons.lyrics_rounded,
-              label: 'Liedtext',
+              label: tr('Lyrics', 'Liedtext'),
               onTap: () => unawaited(showLyricsPanel(context)),
             ),
             _SoftAction(
               icon: sleepActive
                   ? Icons.bedtime_rounded
                   : Icons.bedtime_outlined,
-              label: sleepAtTrackEnd ? 'Stopp nach Titel' : 'Sleep-Timer',
+              label: sleepAtTrackEnd
+                  ? tr('Stop after track', 'Stopp nach Titel')
+                  : tr('Sleep timer', 'Sleep-Timer'),
               active: sleepActive,
               onTap: () => unawaited(showSleepTimerDialog(context)),
             ),
@@ -645,7 +663,9 @@ class _Details extends StatelessWidget {
                       : player.volume < 0.45
                       ? Icons.volume_down_rounded
                       : Icons.volume_up_rounded,
-                  tooltip: player.muted ? 'Ton einschalten' : 'Stummschalten',
+                  tooltip: player.muted
+                      ? tr('Unmute', 'Ton einschalten')
+                      : tr('Mute', 'Stummschalten'),
                   size: 34,
                   iconSize: 19,
                   onPressed: player.toggleMute,
@@ -761,15 +781,21 @@ class _NoTrackView extends StatelessWidget {
             color: AppColors.faint,
           ),
           const SizedBox(height: 16),
-          const Text('Nichts spielt', style: AppText.title),
+          Text(
+            tr('Nothing playing', 'Nichts spielt'),
+            style: AppText.title,
+          ),
           const SizedBox(height: 8),
-          const Text(
-            'Wähle einen Titel aus deiner Bibliothek.',
+          Text(
+            tr(
+              'Choose a track from your library.',
+              'Wähle einen Titel aus deiner Bibliothek.',
+            ),
             style: AppText.small,
           ),
           const SizedBox(height: 22),
           PillButton(
-            label: 'Schließen',
+            label: tr('Close', 'Schließen'),
             icon: Icons.keyboard_arrow_down_rounded,
             primary: false,
             dense: true,

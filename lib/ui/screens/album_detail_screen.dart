@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/album.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
@@ -26,9 +27,12 @@ class AlbumDetailScreen extends StatelessWidget {
     final library = context.watch<LibraryController>();
     final album = library.albumById(albumId);
     if (album == null) {
-      return const MissingItemView(
-        title: 'Album nicht gefunden',
-        message: 'Dieses Album ist nicht mehr in deiner Bibliothek.',
+      return MissingItemView(
+        title: tr('Album not found', 'Album nicht gefunden'),
+        message: tr(
+          'This album is no longer in your library.',
+          'Dieses Album ist nicht mehr in deiner Bibliothek.',
+        ),
       );
     }
 
@@ -66,14 +70,17 @@ class AlbumDetailScreen extends StatelessWidget {
                               width: 36,
                               child: Text('#', style: AppText.label),
                             ),
-                            const Expanded(
-                              child: Text('Titel', style: AppText.label),
+                            Expanded(
+                              child: Text(
+                                tr('Title', 'Titel'),
+                                style: AppText.label,
+                              ),
                             ),
                             const SizedBox(width: 106),
                             SizedBox(
                               width: 48,
                               child: Text(
-                                'Dauer',
+                                tr('Duration', 'Dauer'),
                                 textAlign: TextAlign.right,
                                 style: AppText.label,
                               ),
@@ -233,7 +240,10 @@ class _AlbumHeader extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '${album.tracks.length} Titel · ${album.tracks.length == 1 ? formatDuration(album.duration) : formatTotalDuration(album.duration)}',
+          tr(
+            '${album.tracks.length} ${album.tracks.length == 1 ? 'track' : 'tracks'} · ${album.tracks.length == 1 ? formatDuration(album.duration) : formatTotalDuration(album.duration)}',
+            '${album.tracks.length} Titel · ${album.tracks.length == 1 ? formatDuration(album.duration) : formatTotalDuration(album.duration)}',
+          ),
           style: AppText.small.copyWith(fontSize: 13),
         ),
         const SizedBox(height: 20),
@@ -243,7 +253,7 @@ class _AlbumHeader extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             PillButton(
-              label: 'Abspielen',
+              label: tr('Play', 'Abspielen'),
               icon: Icons.play_arrow_rounded,
               onPressed: () => unawaited(
                 context.read<PlayerController>().playTracks(album.tracks),
@@ -251,7 +261,7 @@ class _AlbumHeader extends StatelessWidget {
             ),
             AppIconButton(
               icon: Icons.shuffle_rounded,
-              tooltip: 'Zufällig abspielen',
+              tooltip: tr('Shuffle play', 'Zufällig abspielen'),
               size: 46,
               iconSize: 22,
               color: AppColors.text,

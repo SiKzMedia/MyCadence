@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/album.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
@@ -53,12 +54,17 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${formatCount(library.tracks.length)} Titel · ${formatTotalDuration(library.totalDuration)} · ${formatBytes(library.totalSizeBytes)}',
+                      tr(
+                        '${formatCount(library.tracks.length)} tracks · ${formatTotalDuration(library.totalDuration)} · ${formatBytes(library.totalSizeBytes)}',
+                        '${formatCount(library.tracks.length)} Titel · ${formatTotalDuration(library.totalDuration)} · ${formatBytes(library.totalSizeBytes)}',
+                      ),
                       style: AppText.body.copyWith(color: AppColors.muted),
                     ),
                     if (quickPicks.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 28),
-                      const SectionHeader(title: 'Schnellzugriff'),
+                      SectionHeader(
+                        title: tr('Quick access', 'Schnellzugriff'),
+                      ),
                       const SizedBox(height: 12),
                       _QuickPickGrid(
                         picks: quickPicks,
@@ -71,8 +77,8 @@ class HomeScreen extends StatelessWidget {
                     if (albums.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 28),
                       SectionHeader(
-                        title: 'Alben',
-                        actionLabel: 'Alle anzeigen',
+                        title: tr('Albums', 'Alben'),
+                        actionLabel: tr('Show all', 'Alle anzeigen'),
                         onAction: () =>
                             navigation.openSection(AppSection.albums),
                       ),
@@ -105,8 +111,8 @@ class HomeScreen extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(horizontal, 28, horizontal, 0),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  title: 'Zuletzt hinzugefügt',
-                  actionLabel: 'Alle Titel',
+                  title: tr('Recently added', 'Zuletzt hinzugefügt'),
+                  actionLabel: tr('All tracks', 'Alle Titel'),
                   onAction: () => navigation.openSection(AppSection.songs),
                 ),
               ),
@@ -279,7 +285,10 @@ class _QuickPickTile extends StatelessWidget {
                           child: PlayCircleButton(
                             playing: false,
                             size: 38,
-                            tooltip: '${album.title} abspielen',
+                            tooltip: tr(
+                              'Play ${album.title}',
+                              '${album.title} abspielen',
+                            ),
                             onPressed: onPlay,
                           ),
                         ),

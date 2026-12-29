@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../services/android_media.dart';
 import '../../services/android_media_notification.dart';
@@ -199,7 +200,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       return;
     }
-    final album = track.isYouTube ? 'YouTube' : track.albumTag ?? 'Einzeltitel';
+    final album = track.isYouTube
+        ? 'YouTube'
+        : track.albumTag ?? tr('Single track', 'Einzeltitel');
     final positionBucket = _player.position.inMilliseconds ~/ 4000;
     final signature = <Object?>[
       track.path,
@@ -320,7 +323,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final result = await library.addFolder(path);
         if (result == AddFolderResult.added) {
           messages.add(
-            'Ordner „${library.folderDisplayName(path)}“ eingebunden.',
+            tr(
+              'Folder “${library.folderDisplayName(path)}” added.',
+              'Ordner „${library.folderDisplayName(path)}“ eingebunden.',
+            ),
           );
         } else if (result.message != null) {
           errors.add(result.message!);
@@ -328,13 +334,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         continue;
       }
       if (type != FileSystemEntityType.file) {
-        errors.add('„$raw“ wurde nicht gefunden.');
+        errors.add(tr('“$raw” was not found.', '„$raw“ wurde nicht gefunden.'));
         continue;
       }
       final lower = path.toLowerCase();
       if (lower.endsWith('.m3u') || lower.endsWith('.m3u8')) {
         if (playlists == null) {
-          errors.add('Wiedergabelisten sind nicht verfügbar.');
+          errors.add(
+            tr(
+              'Playlists are not available.',
+              'Wiedergabelisten sind nicht verfügbar.',
+            ),
+          );
           continue;
         }
         final result = await playlists.importM3uFile(
@@ -344,18 +355,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final imported = result.playlist;
         if (imported == null) {
           errors.add(
-            result.error ?? 'Die M3U-Datei konnte nicht importiert werden.',
+            result.error ??
+                tr(
+                  'The M3U file could not be imported.',
+                  'Die M3U-Datei konnte nicht importiert werden.',
+                ),
           );
         } else {
           messages.add(
-            '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.',
+            tr(
+              '“${imported.name}” imported with ${result.imported} ${result.imported == 1 ? 'track' : 'tracks'}.',
+              '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.',
+            ),
           );
         }
         continue;
       }
       if (!kAudioExtensions.contains(p.extension(path).toLowerCase())) {
         errors.add(
-          '„${p.basename(path)}“ ist keine Audiodatei oder M3U-Liste.',
+          tr(
+            '“${p.basename(path)}” is not an audio file or M3U playlist.',
+            '„${p.basename(path)}“ ist keine Audiodatei oder M3U-Liste.',
+          ),
         );
         continue;
       }
@@ -371,7 +392,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         if (track == null) {
           errors.add(
             result.message ??
-                '„${p.basename(path)}“ konnte nicht eingelesen werden.',
+                tr(
+                  '“${p.basename(path)}” could not be read.',
+                  '„${p.basename(path)}“ konnte nicht eingelesen werden.',
+                ),
           );
           continue;
         }
@@ -382,8 +406,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (queued.isNotEmpty) {
       messages.add(
         queued.length == 1
-            ? '„${queued.first}“ steht jetzt oben in der Warteschlange.'
-            : '${queued.length} Titel stehen jetzt oben in der Warteschlange.',
+            ? tr(
+                '“${queued.first}” is now at the top of the queue.',
+                '„${queued.first}“ steht jetzt oben in der Warteschlange.',
+              )
+            : tr(
+                '${queued.length} tracks are now at the top of the queue.',
+                '${queued.length} Titel stehen jetzt oben in der Warteschlange.',
+              ),
       );
     }
     if (!mounted) return;

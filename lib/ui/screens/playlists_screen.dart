@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/playlist.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
@@ -37,7 +38,7 @@ class PlaylistsScreen extends StatelessWidget {
     final navigation = context.read<NavigationController>();
     try {
       final file = await FilePicker.pickFile(
-        dialogTitle: 'M3U-Datei importieren',
+        dialogTitle: tr('Import M3U file', 'M3U-Datei importieren'),
         type: FileType.custom,
         allowedExtensions: <String>['m3u', 'm3u8'],
       );
@@ -49,7 +50,10 @@ class PlaylistsScreen extends StatelessWidget {
         if (context.mounted) {
           showAppSnack(
             context,
-            'Die M3U-Datei konnte nicht geöffnet werden.',
+            tr(
+              'The M3U file could not be opened.',
+              'Die M3U-Datei konnte nicht geöffnet werden.',
+            ),
             error: true,
           );
         }
@@ -64,24 +68,34 @@ class PlaylistsScreen extends StatelessWidget {
       if (imported == null) {
         showAppSnack(
           context,
-          result.error ?? 'Die M3U-Datei konnte nicht importiert werden.',
+          result.error ??
+              tr(
+                'The M3U file could not be imported.',
+                'Die M3U-Datei konnte nicht importiert werden.',
+              ),
           error: true,
         );
         return;
       }
       final skippedNote = result.skipped > 0
-          ? ' ${result.skipped} ${result.skipped == 1 ? 'Eintrag war' : 'Einträge waren'} nicht in deiner Bibliothek.'
+          ? ' ${tr('${result.skipped} ${result.skipped == 1 ? 'entry was' : 'entries were'} not in your library.', '${result.skipped} ${result.skipped == 1 ? 'Eintrag war' : 'Einträge waren'} nicht in deiner Bibliothek.')}'
           : '';
       showAppSnack(
         context,
-        '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.$skippedNote',
+        tr(
+          'Imported “${imported.name}” with ${result.imported} ${result.imported == 1 ? 'track' : 'tracks'}.$skippedNote',
+          '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.$skippedNote',
+        ),
       );
       navigation.openPlaylist(imported.id);
     } catch (_) {
       if (context.mounted) {
         showAppSnack(
           context,
-          'Die M3U-Datei konnte nicht geöffnet werden.',
+          tr(
+            'The M3U file could not be opened.',
+            'Die M3U-Datei konnte nicht geöffnet werden.',
+          ),
           error: true,
         );
       }
@@ -95,7 +109,10 @@ class PlaylistsScreen extends StatelessWidget {
     if (tracks.isEmpty) {
       showAppSnack(
         context,
-        'In dieser Wiedergabeliste gibt es keine spielbaren Titel.',
+        tr(
+          'This playlist has no playable tracks.',
+          'In dieser Wiedergabeliste gibt es keine spielbaren Titel.',
+        ),
       );
       return;
     }
@@ -114,8 +131,11 @@ class PlaylistsScreen extends StatelessWidget {
       (sum, playlist) => sum + playlist.tracks.length,
     );
     final subtitle = playlists.isEmpty
-        ? 'Noch keine Wiedergabelisten'
-        : '${playlists.length} ${playlists.length == 1 ? 'Wiedergabeliste' : 'Wiedergabelisten'} · $totalTracks ${totalTracks == 1 ? 'Titel' : 'Titel'}';
+        ? tr('No playlists yet', 'Noch keine Wiedergabelisten')
+        : tr(
+            '${playlists.length} ${playlists.length == 1 ? 'playlist' : 'playlists'} · $totalTracks ${totalTracks == 1 ? 'track' : 'tracks'}',
+            '${playlists.length} ${playlists.length == 1 ? 'Wiedergabeliste' : 'Wiedergabelisten'} · $totalTracks ${totalTracks == 1 ? 'Titel' : 'Titel'}',
+          );
 
     final actions = Wrap(
       spacing: 10,
@@ -123,13 +143,13 @@ class PlaylistsScreen extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
         PillButton(
-          label: 'Neue Wiedergabeliste',
+          label: tr('New playlist', 'Neue Wiedergabeliste'),
           icon: Icons.add_rounded,
           dense: true,
           onPressed: () => unawaited(_createPlaylist(context)),
         ),
         PillButton(
-          label: 'M3U importieren',
+          label: tr('Import M3U', 'M3U importieren'),
           icon: Icons.file_open_rounded,
           dense: true,
           primary: false,
@@ -157,14 +177,14 @@ class PlaylistsScreen extends StatelessWidget {
                   children: <Widget>[
                     if (narrow) ...<Widget>[
                       PageHeading(
-                        title: 'Wiedergabelisten',
+                        title: tr('Playlists', 'Wiedergabelisten'),
                         subtitle: subtitle,
                       ),
                       const SizedBox(height: 16),
                       actions,
                     ] else
                       PageHeading(
-                        title: 'Wiedergabelisten',
+                        title: tr('Playlists', 'Wiedergabelisten'),
                         subtitle: subtitle,
                         trailing: actions,
                       ),
@@ -198,20 +218,26 @@ class PlaylistsScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 18),
-                          const Text(
-                            'Noch keine Wiedergabelisten',
+                          Text(
+                            tr('No playlists yet', 'Noch keine Wiedergabelisten'),
                             style: AppText.title,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Lege eine neue Liste an oder importiere eine M3U-Datei. Titel kommen über das Symbol „Zu Wiedergabeliste hinzufügen“ in deine Listen.',
+                          Text(
+                            tr(
+                              'Create a new playlist or import an M3U file. Tracks get into your playlists through the “Add to playlist” icon.',
+                              'Lege eine neue Liste an oder importiere eine M3U-Datei. Titel kommen über das Symbol „Zu Wiedergabeliste hinzufügen“ in deine Listen.',
+                            ),
                             textAlign: TextAlign.center,
                             style: AppText.small,
                           ),
                           const SizedBox(height: 20),
                           PillButton(
-                            label: 'Erste Wiedergabeliste anlegen',
+                            label: tr(
+                              'Create your first playlist',
+                              'Erste Wiedergabeliste anlegen',
+                            ),
                             icon: Icons.add_rounded,
                             dense: true,
                             onPressed: () =>
@@ -277,12 +303,21 @@ class _PlaylistCard extends StatelessWidget {
     );
     final count = playlist.tracks.length;
     final meta = duration > Duration.zero
-        ? '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}'
-        : '$count ${count == 1 ? 'Titel' : 'Titel'}';
+        ? tr(
+            '$count ${count == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(duration)}',
+            '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}',
+          )
+        : tr(
+            '$count ${count == 1 ? 'track' : 'tracks'}',
+            '$count ${count == 1 ? 'Titel' : 'Titel'}',
+          );
 
     return Semantics(
       button: true,
-      label: 'Wiedergabeliste ${playlist.name} öffnen',
+      label: tr(
+        'Open playlist ${playlist.name}',
+        'Wiedergabeliste ${playlist.name} öffnen',
+      ),
       child: HoverBuilder(
         builder: (context, hovered) {
           return Material(
@@ -344,7 +379,10 @@ class _PlaylistCard extends StatelessWidget {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip: '${playlist.name} abspielen',
+                                  tooltip: tr(
+                                    'Play ${playlist.name}',
+                                    '${playlist.name} abspielen',
+                                  ),
                                   onPressed: playable.isEmpty ? null : onPlay,
                                 ),
                               ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/player_controller.dart';
@@ -40,11 +41,18 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     };
 
     final subtitle = switch (_filter) {
-      _AlbumFilter.all =>
+      _AlbumFilter.all => tr(
+        '${albumsOnly.length} albums and ${singlesOnly.length} single tracks',
         '${albumsOnly.length} Alben und ${singlesOnly.length} Einzeltitel',
-      _AlbumFilter.albums => '${albumsOnly.length} Alben in deiner Bibliothek',
-      _AlbumFilter.singles =>
+      ),
+      _AlbumFilter.albums => tr(
+        '${albumsOnly.length} albums in your library',
+        '${albumsOnly.length} Alben in deiner Bibliothek',
+      ),
+      _AlbumFilter.singles => tr(
+        '${singlesOnly.length} single tracks in your library',
         '${singlesOnly.length} Einzeltitel in deiner Bibliothek',
+      ),
     };
 
     return LayoutBuilder(
@@ -59,12 +67,12 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
           runSpacing: 8,
           children: <Widget>[
             FilterPill(
-              label: 'Alle',
+              label: tr('All', 'Alle'),
               selected: _filter == _AlbumFilter.all,
               onTap: () => setState(() => _filter = _AlbumFilter.all),
             ),
             FilterPill(
-              label: 'Alben',
+              label: tr('Albums', 'Alben'),
               selected: _filter == _AlbumFilter.albums,
               onTap: () => setState(() => _filter = _AlbumFilter.albums),
             ),
@@ -86,12 +94,15 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     if (narrow) ...<Widget>[
-                      PageHeading(title: 'Alben', subtitle: subtitle),
+                      PageHeading(
+                        title: tr('Albums', 'Alben'),
+                        subtitle: subtitle,
+                      ),
                       const SizedBox(height: 16),
                       filters,
                     ] else
                       PageHeading(
-                        title: 'Alben',
+                        title: tr('Albums', 'Alben'),
                         subtitle: subtitle,
                         trailing: filters,
                       ),
@@ -108,8 +119,14 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Text(
                       _filter == _AlbumFilter.singles
-                          ? 'Alle Titel haben ein Album-Tag. Einzeltitel erscheinen hier, sobald ein Album fehlt.'
-                          : 'Keine Einträge in dieser Ansicht.',
+                          ? tr(
+                              'All tracks have an album tag. Single tracks appear here when an album is missing.',
+                              'Alle Titel haben ein Album-Tag. Einzeltitel erscheinen hier, sobald ein Album fehlt.',
+                            )
+                          : tr(
+                              'No entries in this view.',
+                              'Keine Einträge in dieser Ansicht.',
+                            ),
                       style: AppText.small,
                     ),
                   ),

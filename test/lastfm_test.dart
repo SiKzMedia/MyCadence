@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rille/core/l10n.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/services/app_storage.dart';
 import 'package:rille/services/lastfm_service.dart';
@@ -231,31 +232,58 @@ void main() {
       _expectValidSignature(scrobble);
     });
 
-    test('maps API errors to German messages', () async {
+    test('maps API errors to localized messages', () async {
       final http = _FakeHttp();
       final service = LastfmService(http: http.call);
-      http.respond = (form) => <String, dynamic>{
+      Object sessionError(Map<String, String> form) => <String, dynamic>{
         'error': 9,
         'message': 'Invalid session key - Please re-authenticate',
       };
+      Object authError(Map<String, String> form) => <String, dynamic>{
+        'error': 4,
+        'message': 'Invalid authentication',
+      };
+
+      // English is the default language.
+      http.respond = sessionError;
       try {
         await service.getToken(apiKey: 'key', apiSecret: 'secret');
         fail('expected LastfmException');
       } on LastfmException catch (error) {
         expect(error.code, 9);
         expect(error.isSessionInvalid, isTrue);
-        expect(error.message, contains('abgelaufen'));
+        expect(
+          error.message,
+          'The Last.fm session has expired. Connect Rille again.',
+        );
       }
 
-      http.respond = (form) => <String, dynamic>{
-        'error': 4,
-        'message': 'Invalid authentication',
-      };
+      http.respond = authError;
       try {
         await service.getToken(apiKey: 'key', apiSecret: 'secret');
         fail('expected LastfmException');
       } on LastfmException catch (error) {
         expect(error.isSessionInvalid, isFalse);
+        expect(error.message, 'The API key or the secret is wrong.');
+      }
+
+      // The same errors come back in German after switching the language.
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+
+      http.respond = sessionError;
+      try {
+        await service.getToken(apiKey: 'key', apiSecret: 'secret');
+        fail('expected LastfmException');
+      } on LastfmException catch (error) {
+        expect(error.message, contains('abgelaufen'));
+      }
+
+      http.respond = authError;
+      try {
+        await service.getToken(apiKey: 'key', apiSecret: 'secret');
+        fail('expected LastfmException');
+      } on LastfmException catch (error) {
         expect(error.message, contains('API-Schlüssel'));
       }
     });
@@ -338,7 +366,8 @@ void main() {
       expect(opened, hasLength(1));
       expect(opened.single.queryParameters['token'], 'tok1');
       expect(opened.single.queryParameters['api_key'], 'key');
-      expect(controller.notice, contains('Bestätige Rille im Browser'));
+      expect(controller.notice, contains('Approve Rille in the browser'));
+      expect(controller.notice, contains('Finish connection'));
       final stored = await storage.loadLastfmCredentials();
       expect(stored?.apiKey, 'key');
       expect(stored?.apiSecret, 'secret');
@@ -383,14 +412,14 @@ void main() {
       addTearDown(controller.dispose);
       await controller.initialize();
       await controller.connect('  ', '');
-      expect(controller.error, contains('API-Schlüssel'));
+      expect(controller.error, 'Enter the API key and secret.');
       expect(opened, isEmpty);
       expect(controller.awaitingConfirm, isFalse);
 
       openSucceeds = false;
       await controller.connect('key', 'secret');
       expect(controller.awaitingConfirm, isFalse);
-      expect(controller.error, contains('Browser'));
+      expect(controller.error, contains('could not open the browser'));
     });
 
     test('sends now playing and scrobbles after the threshold', () async {
@@ -546,7 +575,7 @@ void main() {
       engine.emitPosition(const Duration(seconds: 300));
       await pumpEventQueue(times: 40);
       expect(controller.connected, isFalse);
-      expect(controller.error, contains('abgelaufen'));
+      expect(controller.error, contains('session has expired'));
       expect(controller.pendingCount, 1);
       expect(await storage.loadLastfmSession(), isNull);
     });

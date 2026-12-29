@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/formatters.dart';
+import '../../core/l10n.dart';
 import '../../models/playlist.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
@@ -30,8 +31,8 @@ class PlaylistDetailScreen extends StatelessWidget {
     final controller = context.read<PlaylistController>();
     final name = await showPlaylistNameDialog(
       context,
-      title: 'Wiedergabeliste umbenennen',
-      confirmLabel: 'Speichern',
+      title: tr('Rename playlist', 'Wiedergabeliste umbenennen'),
+      confirmLabel: tr('Save', 'Speichern'),
       initial: playlist.name,
     );
     if (name == null || !context.mounted) return;
@@ -44,7 +45,10 @@ class PlaylistDetailScreen extends StatelessWidget {
     if (content == null) {
       showAppSnack(
         context,
-        'Die Liste enthält keine lokalen Titel.',
+        tr(
+          'This playlist has no local tracks.',
+          'Die Liste enthält keine lokalen Titel.',
+        ),
         error: true,
       );
       return;
@@ -54,15 +58,18 @@ class PlaylistDetailScreen extends StatelessWidget {
         fileName: '${_safeFileName(playlist.name)}.m3u',
         bytes: utf8.encoder.convert(content),
         mimeType: 'audio/x-mpegurl',
-        dialogTitle: 'M3U-Datei speichern',
+        dialogTitle: tr('Save M3U file', 'M3U-Datei speichern'),
       );
       if (uri == null || !context.mounted) return;
-      showAppSnack(context, 'M3U-Datei gespeichert.');
+      showAppSnack(context, tr('M3U file saved.', 'M3U-Datei gespeichert.'));
     } catch (_) {
       if (context.mounted) {
         showAppSnack(
           context,
-          'Die M3U-Datei konnte nicht gespeichert werden.',
+          tr(
+            'The M3U file could not be saved.',
+            'Die M3U-Datei konnte nicht gespeichert werden.',
+          ),
           error: true,
         );
       }
@@ -74,7 +81,7 @@ class PlaylistDetailScreen extends StatelessWidget {
     final navigation = context.read<NavigationController>();
     final confirmed = await showMotionDialog<bool>(
       context,
-      barrierLabel: 'Dialog schließen',
+      barrierLabel: tr('Close dialog', 'Dialog schließen'),
       builder: (_) => _DeletePlaylistDialog(name: playlist.name),
     );
     if (confirmed != true || !context.mounted) return;
@@ -85,12 +92,15 @@ class PlaylistDetailScreen extends StatelessWidget {
     } else {
       navigation.openSection(AppSection.playlists);
     }
-    showAppSnack(context, '„${playlist.name}“ wurde gelöscht.');
+    showAppSnack(
+      context,
+      tr('“${playlist.name}” was deleted.', '„${playlist.name}“ wurde gelöscht.'),
+    );
   }
 
   String _safeFileName(String name) {
     final cleaned = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    return cleaned.isEmpty ? 'Wiedergabeliste' : cleaned;
+    return cleaned.isEmpty ? tr('Playlist', 'Wiedergabeliste') : cleaned;
   }
 
   @override
@@ -99,9 +109,15 @@ class PlaylistDetailScreen extends StatelessWidget {
     final library = context.watch<LibraryController>();
     final playlist = controller.playlistById(playlistId);
     if (playlist == null) {
-      return const MissingItemView(
-        title: 'Wiedergabeliste nicht gefunden',
-        message: 'Diese Wiedergabeliste gibt es nicht mehr.',
+      return MissingItemView(
+        title: tr(
+          'Playlist not found',
+          'Wiedergabeliste nicht gefunden',
+        ),
+        message: tr(
+          'This playlist no longer exists.',
+          'Diese Wiedergabeliste gibt es nicht mehr.',
+        ),
       );
     }
     final player = context.read<PlayerController>();
@@ -153,9 +169,12 @@ class PlaylistDetailScreen extends StatelessWidget {
                           color: AppColors.accent,
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Diese Wiedergabeliste ist noch leer. Füge Titel über „Zu Wiedergabeliste hinzufügen“ in den Listen hinzu.',
+                            tr(
+                              'This playlist is still empty. Add tracks through “Add to playlist” in the lists.',
+                              'Diese Wiedergabeliste ist noch leer. Füge Titel über „Zu Wiedergabeliste hinzufügen“ in den Listen hinzu.',
+                            ),
                             style: AppText.small,
                           ),
                         ),
@@ -178,13 +197,16 @@ class PlaylistDetailScreen extends StatelessWidget {
                               width: 126,
                               child: Text('#', style: AppText.label),
                             ),
-                            const Expanded(
-                              child: Text('Titel', style: AppText.label),
+                            Expanded(
+                              child: Text(
+                                tr('Title', 'Titel'),
+                                style: AppText.label,
+                              ),
                             ),
                             SizedBox(
                               width: 48,
                               child: Text(
-                                'Dauer',
+                                tr('Duration', 'Dauer'),
                                 textAlign: TextAlign.right,
                                 style: AppText.label,
                               ),
@@ -282,8 +304,14 @@ class _PlaylistHeader extends StatelessWidget {
       (sum, track) => sum + track.duration,
     );
     final meta = duration > Duration.zero
-        ? '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}'
-        : '$count ${count == 1 ? 'Titel' : 'Titel'}';
+        ? tr(
+            '$count ${count == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(duration)}',
+            '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}',
+          )
+        : tr(
+            '$count ${count == 1 ? 'track' : 'tracks'}',
+            '$count ${count == 1 ? 'Titel' : 'Titel'}',
+          );
     final canPlay = playable.isNotEmpty;
 
     final cover = Container(
@@ -308,7 +336,7 @@ class _PlaylistHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         MetaBadge(
-          label: 'Wiedergabeliste',
+          label: tr('Playlist', 'Wiedergabeliste'),
           icon: Icons.queue_music_rounded,
           foreground: AppColors.accent,
           background: AppColors.accent.withValues(alpha: 0.1),
@@ -333,13 +361,13 @@ class _PlaylistHeader extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             PillButton(
-              label: 'Abspielen',
+              label: tr('Play', 'Abspielen'),
               icon: Icons.play_arrow_rounded,
               onPressed: canPlay ? onPlay : null,
             ),
             AppIconButton(
               icon: Icons.shuffle_rounded,
-              tooltip: 'Zufällig abspielen',
+              tooltip: tr('Shuffle play', 'Zufällig abspielen'),
               size: 46,
               iconSize: 22,
               color: AppColors.text,
@@ -349,7 +377,7 @@ class _PlaylistHeader extends StatelessWidget {
             const SizedBox(width: 2),
             AppIconButton(
               icon: Icons.drive_file_rename_outline_rounded,
-              tooltip: 'Umbenennen',
+              tooltip: tr('Rename', 'Umbenennen'),
               size: 46,
               iconSize: 21,
               color: AppColors.text,
@@ -358,7 +386,7 @@ class _PlaylistHeader extends StatelessWidget {
             ),
             AppIconButton(
               icon: Icons.download_rounded,
-              tooltip: 'Als M3U exportieren',
+              tooltip: tr('Export as M3U', 'Als M3U exportieren'),
               size: 46,
               iconSize: 21,
               color: AppColors.text,
@@ -367,7 +395,7 @@ class _PlaylistHeader extends StatelessWidget {
             ),
             AppIconButton(
               icon: Icons.delete_outline_rounded,
-              tooltip: 'Wiedergabeliste löschen',
+              tooltip: tr('Delete playlist', 'Wiedergabeliste löschen'),
               size: 46,
               iconSize: 21,
               color: AppColors.danger,
@@ -456,7 +484,10 @@ class _PlaylistTrackRow extends StatelessWidget {
                       ReorderableDragStartListener(
                         index: index,
                         child: Tooltip(
-                          message: 'Zum Umsortieren ziehen',
+                          message: tr(
+                            'Drag to reorder',
+                            'Zum Umsortieren ziehen',
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Icon(
@@ -515,7 +546,10 @@ class _PlaylistTrackRow extends StatelessWidget {
                             Text(
                               available
                                   ? entry.artist
-                                  : 'Nicht mehr in deiner Bibliothek',
+                                  : tr(
+                                      'No longer in your library',
+                                      'Nicht mehr in deiner Bibliothek',
+                                    ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.small,
@@ -543,7 +577,10 @@ class _PlaylistTrackRow extends StatelessWidget {
                         const SizedBox(width: 34),
                       AppIconButton(
                         icon: Icons.close_rounded,
-                        tooltip: 'Aus Wiedergabeliste entfernen',
+                        tooltip: tr(
+                          'Remove from playlist',
+                          'Aus Wiedergabeliste entfernen',
+                        ),
                         size: 34,
                         iconSize: 17,
                         color: hovered ? AppColors.textDim : AppColors.faint,
@@ -592,24 +629,30 @@ class _DeletePlaylistDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const Text('Wiedergabeliste löschen?', style: AppText.title),
+              Text(
+                tr('Delete playlist?', 'Wiedergabeliste löschen?'),
+                style: AppText.title,
+              ),
               const SizedBox(height: 10),
               Text(
-                '„$name“ wird dauerhaft gelöscht. Die Musikdateien bleiben auf deinem Gerät.',
+                tr(
+                  '“$name” will be deleted permanently. The music files stay on your device.',
+                  '„$name“ wird dauerhaft gelöscht. Die Musikdateien bleiben auf deinem Gerät.',
+                ),
                 style: AppText.small.copyWith(fontSize: 13),
               ),
               const SizedBox(height: 18),
               Row(
                 children: <Widget>[
                   TextLink(
-                    label: 'Abbrechen',
+                    label: tr('Cancel', 'Abbrechen'),
                     onTap: () => Navigator.of(context).pop(false),
                   ),
                   const Spacer(),
                   OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).pop(true),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text('Löschen'),
+                    label: Text(tr('Delete', 'Löschen')),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 16),

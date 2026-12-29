@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/search_controller.dart';
@@ -74,7 +75,7 @@ class TopBar extends StatelessWidget {
                 if (onOpenMenu != null) ...<Widget>[
                   AppIconButton(
                     icon: Icons.menu_rounded,
-                    tooltip: 'Menü öffnen',
+                    tooltip: tr('Open menu', 'Menü öffnen'),
                     size: 36,
                     iconSize: 20,
                     background: AppColors.surface,
@@ -84,7 +85,7 @@ class TopBar extends StatelessWidget {
                 ],
                 AppIconButton(
                   icon: Icons.arrow_back_rounded,
-                  tooltip: 'Zurück',
+                  tooltip: tr('Back', 'Zurück'),
                   size: 36,
                   iconSize: 19,
                   background: AppColors.surface,
@@ -100,7 +101,7 @@ class TopBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   AppIconButton(
                     icon: Icons.arrow_forward_rounded,
-                    tooltip: 'Vorwärts',
+                    tooltip: tr('Forward', 'Vorwärts'),
                     size: 36,
                     iconSize: 19,
                     background: AppColors.surface,
@@ -122,7 +123,7 @@ class TopBar extends StatelessWidget {
                 if (onToggleMini != null) ...<Widget>[
                   AppIconButton(
                     icon: Icons.picture_in_picture_alt_rounded,
-                    tooltip: 'Mini-Player öffnen',
+                    tooltip: tr('Open mini player', 'Mini-Player öffnen'),
                     size: iconSize,
                     iconSize: iconGlyph,
                     background: AppColors.surface,
@@ -132,7 +133,7 @@ class TopBar extends StatelessWidget {
                 ],
                 AppIconButton(
                   icon: Icons.tune_rounded,
-                  tooltip: 'Einstellungen',
+                  tooltip: tr('Settings', 'Einstellungen'),
                   size: iconSize,
                   iconSize: iconGlyph,
                   background: AppColors.surface,
@@ -154,7 +155,7 @@ class TopBar extends StatelessWidget {
                 else
                   AppIconButton(
                     icon: Icons.refresh_rounded,
-                    tooltip: 'Bibliothek neu einlesen',
+                    tooltip: tr('Rescan library', 'Bibliothek neu einlesen'),
                     size: iconSize,
                     iconSize: iconGlyph,
                     background: AppColors.surface,
@@ -169,7 +170,7 @@ class TopBar extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onAddFolder,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Ordner hinzufügen'),
+                    label: Text(tr('Add folder', 'Ordner hinzufügen')),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -278,7 +279,9 @@ class _SearchBoxState extends State<_SearchBox> {
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 11),
-          hintText: widget.dense ? 'Suchen' : 'Titel, Alben, Künstler suchen',
+          hintText: widget.dense
+              ? tr('Search', 'Suchen')
+              : tr('Search tracks, albums, artists', 'Titel, Alben, Künstler suchen'),
           hintStyle: AppText.small.copyWith(color: AppColors.faint),
           prefixIcon: const Icon(
             Icons.search_rounded,
@@ -294,7 +297,7 @@ class _SearchBoxState extends State<_SearchBox> {
                   padding: const EdgeInsets.only(right: 6),
                   child: AppIconButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'Suche leeren',
+                    tooltip: tr('Clear search', 'Suche leeren'),
                     size: 28,
                     iconSize: 15,
                     onPressed: widget.onClear,
@@ -343,7 +346,7 @@ class _AccentAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Ordner hinzufügen',
+      message: tr('Add folder', 'Ordner hinzufügen'),
       child: Material(
         color: AppColors.accent,
         shape: const CircleBorder(),

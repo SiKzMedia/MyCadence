@@ -1,57 +1,71 @@
+import '../core/l10n.dart';
 import 'equalizer.dart';
 
 /// Accent colours offered in the appearance settings.
 enum AccentPreset {
-  lime('Limette'),
-  mint('Minze'),
-  sky('Himmelblau'),
-  amber('Amber'),
-  coral('Koralle'),
-  lilac('Flieder');
+  lime('Lime', 'Limette'),
+  mint('Mint', 'Minze'),
+  sky('Sky blue', 'Himmelblau'),
+  amber('Amber', 'Amber'),
+  coral('Coral', 'Koralle'),
+  lilac('Lilac', 'Flieder');
 
-  const AccentPreset(this.label);
+  const AccentPreset(this.en, this.de);
 
-  final String label;
+  final String en;
+  final String de;
+
+  String get label => tr(en, de);
 }
 
 /// Dark background tones offered in the appearance settings.
 enum BackdropPreset {
-  forest('Wald'),
-  midnight('Mitternacht'),
-  graphite('Graphit'),
-  sand('Sand');
+  forest('Forest', 'Wald'),
+  midnight('Midnight', 'Mitternacht'),
+  graphite('Graphite', 'Graphit'),
+  sand('Sand', 'Sand');
 
-  const BackdropPreset(this.label);
+  const BackdropPreset(this.en, this.de);
 
-  final String label;
+  final String en;
+  final String de;
+
+  String get label => tr(en, de);
 }
 
 /// Shape used for album, track and queue artwork.
 enum CoverShape {
-  rounded('Abgerundet'),
-  square('Eckig'),
-  circle('Rund');
+  rounded('Rounded', 'Abgerundet'),
+  square('Square', 'Eckig'),
+  circle('Round', 'Rund');
 
-  const CoverShape(this.label);
+  const CoverShape(this.en, this.de);
 
-  final String label;
+  final String en;
+  final String de;
+
+  String get label => tr(en, de);
 }
 
 /// Speed of the interface animations.
 enum MotionPace {
-  calm('Ruhig', 1.35),
-  normal('Normal', 1.0),
-  fast('Schnell', 0.65);
+  calm('Calm', 'Ruhig', 1.35),
+  normal('Normal', 'Normal', 1.0),
+  fast('Fast', 'Schnell', 0.65);
 
-  const MotionPace(this.label, this.factor);
+  const MotionPace(this.en, this.de, this.factor);
 
-  final String label;
+  final String en;
+  final String de;
   final double factor;
+
+  String get label => tr(en, de);
 }
 
 /// User-adjustable interface, motion and online settings.
 class AppSettings {
   const AppSettings({
+    this.language = AppLanguage.en,
     this.accent = AccentPreset.lime,
     this.backdrop = BackdropPreset.forest,
     this.coverShape = CoverShape.rounded,
@@ -66,6 +80,8 @@ class AppSettings {
     this.normalizeVolume = false,
   });
 
+  /// Interface language. English is the main language.
+  final AppLanguage language;
   final AccentPreset accent;
   final BackdropPreset backdrop;
   final CoverShape coverShape;
@@ -82,6 +98,7 @@ class AppSettings {
   final bool normalizeVolume;
 
   AppSettings copyWith({
+    AppLanguage? language,
     AccentPreset? accent,
     BackdropPreset? backdrop,
     CoverShape? coverShape,
@@ -96,6 +113,7 @@ class AppSettings {
     bool? normalizeVolume,
   }) {
     return AppSettings(
+      language: language ?? this.language,
       accent: accent ?? this.accent,
       backdrop: backdrop ?? this.backdrop,
       coverShape: coverShape ?? this.coverShape,
@@ -113,6 +131,7 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'version': 1,
+    'language': language.name,
     'accent': accent.name,
     'backdrop': backdrop.name,
     'coverShape': coverShape.name,
@@ -138,6 +157,11 @@ class AppSettings {
     const defaults = AppSettings();
     final equalizerBands = normalizeEqualizerBands(json['equalizerBands']);
     return AppSettings(
+      language: pick(
+        AppLanguage.values,
+        json['language'] as String?,
+        defaults.language,
+      ),
       accent: pick(
         AccentPreset.values,
         json['accent'] as String?,

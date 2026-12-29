@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../services/lyrics_service.dart';
 import '../../state/player_controller.dart';
@@ -15,7 +16,7 @@ Future<void> showLyricsPanel(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Liedtext schließen',
+    barrierLabel: tr('Close lyrics', 'Liedtext schließen'),
     barrierColor: Colors.black.withValues(alpha: 0.62),
     transitionDuration: AppMotion.dialog,
     pageBuilder: (_, _, _) => const LyricsPanel(),
@@ -158,7 +159,7 @@ class _LyricsPanelState extends State<LyricsPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const Text('Liedtext', style: AppText.title),
+                          Text(tr('Lyrics', 'Liedtext'), style: AppText.title),
                           if (track != null) ...<Widget>[
                             const SizedBox(height: 3),
                             Text(
@@ -174,7 +175,7 @@ class _LyricsPanelState extends State<LyricsPanel> {
                     const SizedBox(width: 8),
                     AppIconButton(
                       icon: Icons.close_rounded,
-                      tooltip: 'Liedtext schließen',
+                      tooltip: tr('Close lyrics', 'Liedtext schließen'),
                       size: 34,
                       iconSize: 19,
                       background: AppColors.surface,
@@ -216,14 +217,17 @@ class _LyricsPanelState extends State<LyricsPanel> {
           children: <Widget>[
             Icon(Icons.lyrics_outlined, size: 36, color: AppColors.faint),
             const SizedBox(height: 14),
-            const Text(
-              'Kein Liedtext gefunden.',
+            Text(
+              tr('No lyrics found.', 'Kein Liedtext gefunden.'),
               style: AppText.bodyStrong,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'Lege eine .lrc-Datei mit demselben Namen neben die Audiodatei oder speichere den Text im Liedtext-Tag des Titels.',
+              tr(
+                'Place an .lrc file with the same name next to the audio file, or store the text in the lyrics tag of the track.',
+                'Lege eine .lrc-Datei mit demselben Namen neben die Audiodatei oder speichere den Text im Liedtext-Tag des Titels.',
+              ),
               textAlign: TextAlign.center,
               style: AppText.small.copyWith(height: 1.45),
             ),

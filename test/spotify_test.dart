@@ -8,11 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rille/core/app_theme.dart';
+import 'package:rille/core/l10n.dart';
 import 'package:rille/services/app_storage.dart';
 import 'package:rille/services/spotify_service.dart';
 import 'package:rille/state/search_controller.dart';
 import 'package:rille/state/spotify_controller.dart';
 import 'package:rille/ui/screens/spotify_screen.dart';
+import 'package:rille/ui/widgets/controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _validId = '0123456789abcdef0123456789abcdef';
@@ -606,7 +608,12 @@ class _FakeAuthenticator implements SpotifyAuthenticator {
     final current = pending;
     if (current != null && !current.isCompleted) {
       current.completeError(
-        const SpotifyException('Die Spotify-Anmeldung wurde abgebrochen.'),
+        SpotifyException(
+          tr(
+            'Spotify sign-in was cancelled.',
+            'Die Spotify-Anmeldung wurde abgebrochen.',
+          ),
+        ),
       );
     }
   }
@@ -782,7 +789,7 @@ void main() {
           'product': 'open',
         }),
       );
-      expect(open.displayName, 'Spotify-Nutzer');
+      expect(open.displayName, 'Spotify user');
       expect(open.planKnown, isTrue);
       expect(open.isPremium, isFalse);
       expect(open.product, 'open');
@@ -843,12 +850,12 @@ void main() {
       expect(own.isOwn, isTrue);
       expect(own.ownerName, 'Mara');
       expect(own.imageUrl, 'https://img.example/mid.jpg');
-      expect(own.subtitle, '12 Titel · Von dir');
+      expect(own.subtitle, '12 tracks · By you');
       final other = page.items[1];
       expect(other.trackCount, 4);
       expect(other.uri, 'spotify:playlist:pl-2');
       expect(other.isOwn, isFalse);
-      expect(other.subtitle, '4 Titel · Lena');
+      expect(other.subtitle, '4 tracks · Lena');
       expect(other.forUser('u2').isOwn, isTrue);
       expect(other.forUser('u1').isOwn, isFalse);
       expect(() => parseSpotifyPlaylists('{}'), throwsFormatException);
@@ -988,7 +995,7 @@ void main() {
       expect(devices.first.typeLabel, 'Smartphone');
       expect(devices.first.isActive, isTrue);
       expect(devices.first.volumePercent, 73);
-      expect(devices.last.typeLabel, 'Lautsprecher');
+      expect(devices.last.typeLabel, 'Speaker');
       expect(devices.last.isActive, isFalse);
       expect(devices.last.volumePercent, isNull);
     });
@@ -1093,62 +1100,94 @@ void main() {
       },
     );
 
-    test('maps token errors to German messages', () async {
-      await expectLater(
-        service.exchangeAuthorizationCode(
+    test('maps token errors to localized messages', () async {
+      Future<void> expectTokenErrors({
+        required String badClient,
+        required String badCode,
+        required String expired,
+      }) async {
+        await expectLater(
+          service.exchangeAuthorizationCode(
+            clientId: _validId,
+            code: 'bad-client',
+            codeVerifier: 'v',
+            redirectUri: kSpotifyRedirectUri,
+          ),
+          throwsA(
+            isA<SpotifyException>()
+                .having(
+                  (error) => error.message,
+                  'message',
+                  contains(badClient),
+                )
+                .having(
+                  (error) => error.isUnauthorized,
+                  'unauthorized',
+                  isFalse,
+                ),
+          ),
+        );
+        await expectLater(
+          service.exchangeAuthorizationCode(
+            clientId: _validId,
+            code: 'bad-code',
+            codeVerifier: 'v',
+            redirectUri: kSpotifyRedirectUri,
+          ),
+          throwsA(
+            isA<SpotifyException>()
+                .having(
+                  (error) => error.message,
+                  'message',
+                  contains(badCode),
+                )
+                .having(
+                  (error) => error.isUnauthorized,
+                  'unauthorized',
+                  isFalse,
+                ),
+          ),
+        );
+        await service.exchangeAuthorizationCode(
           clientId: _validId,
-          code: 'bad-client',
+          code: 'good-code',
           codeVerifier: 'v',
           redirectUri: kSpotifyRedirectUri,
-        ),
-        throwsA(
-          isA<SpotifyException>()
-              .having(
-                (error) => error.message,
-                'message',
-                contains('Client-ID'),
-              )
-              .having((error) => error.isUnauthorized, 'unauthorized', isFalse),
-        ),
+        );
+        backend.refreshInvalid = true;
+        await expectLater(
+          service.refreshAccessToken(
+            clientId: _validId,
+            refreshToken: 'refresh-1',
+          ),
+          throwsA(
+            isA<SpotifyException>()
+                .having(
+                  (error) => error.message,
+                  'message',
+                  contains(expired),
+                )
+                .having(
+                  (error) => error.isUnauthorized,
+                  'unauthorized',
+                  isTrue,
+                ),
+          ),
+        );
+      }
+
+      await expectTokenErrors(
+        badClient: 'does not know this Client ID',
+        badCode: 'sign-in failed',
+        expired: 'expired',
       );
-      await expectLater(
-        service.exchangeAuthorizationCode(
-          clientId: _validId,
-          code: 'bad-code',
-          codeVerifier: 'v',
-          redirectUri: kSpotifyRedirectUri,
-        ),
-        throwsA(
-          isA<SpotifyException>()
-              .having(
-                (error) => error.message,
-                'message',
-                contains('gescheitert'),
-              )
-              .having((error) => error.isUnauthorized, 'unauthorized', isFalse),
-        ),
-      );
-      await service.exchangeAuthorizationCode(
-        clientId: _validId,
-        code: 'good-code',
-        codeVerifier: 'v',
-        redirectUri: kSpotifyRedirectUri,
-      );
-      backend.refreshInvalid = true;
-      await expectLater(
-        service.refreshAccessToken(
-          clientId: _validId,
-          refreshToken: 'refresh-1',
-        ),
-        throwsA(
-          isA<SpotifyException>()
-              .having(
-                (error) => error.message,
-                'message',
-                contains('abgelaufen'),
-              )
-              .having((error) => error.isUnauthorized, 'unauthorized', isTrue),
-        ),
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      backend.refreshInvalid = false;
+      await expectTokenErrors(
+        badClient: 'kennt diese Client-ID nicht',
+        badCode: 'gescheitert',
+        expired: 'abgelaufen',
       );
     });
 
@@ -1304,7 +1343,7 @@ void main() {
             isA<SpotifyException>().having(
               (error) => error.message,
               'message',
-              contains('Kein aktives Spotify-Gerät'),
+              contains('No active Spotify device found'),
             ),
           ),
         );
@@ -1316,7 +1355,7 @@ void main() {
                 .having(
                   (error) => error.message,
                   'message',
-                  contains('abgelehnt'),
+                  contains('Spotify rejected playback'),
                 )
                 .having(
                   (error) => error.premiumRequired,
@@ -1355,7 +1394,7 @@ void main() {
                 .having(
                   (error) => error.message,
                   'message',
-                  contains('erlaubt diesen Befehl gerade nicht'),
+                  contains('does not allow this command right now'),
                 ),
           ),
         );
@@ -1368,7 +1407,7 @@ void main() {
             isA<SpotifyException>().having(
               (error) => error.message,
               'message',
-              contains('bremst'),
+              contains('rate-limiting'),
             ),
           ),
         );
@@ -1379,7 +1418,7 @@ void main() {
             isA<SpotifyException>().having(
               (error) => error.message,
               'message',
-              contains('Fehler 500'),
+              contains('(error 500)'),
             ),
           ),
         );
@@ -1392,7 +1431,7 @@ void main() {
                 .having(
                   (error) => error.message,
                   'message',
-                  contains('abgelaufen'),
+                  contains('expired'),
                 ),
           ),
         );
@@ -1415,7 +1454,7 @@ void main() {
             isA<SpotifyException>().having(
               (error) => error.message,
               'message',
-              contains('unerwartete Antwort'),
+              contains('unexpected response'),
             ),
           ),
         );
@@ -1473,7 +1512,7 @@ void main() {
               final response = await request.close();
               pageStatus = response.statusCode;
               final body = await response.transform(utf8.decoder).join();
-              expect(body, contains('Mit Spotify verbunden'));
+              expect(body, contains('Connected to Spotify'));
               pageTitle = response.statusCode == 200 ? 'ok' : 'bad';
             } finally {
               client.close(force: true);
@@ -1523,7 +1562,7 @@ void main() {
                 .transform(utf8.decoder)
                 .join();
             expect(wrongResponse.statusCode, 400);
-            expect(wrongBody, contains('nicht erkannt'));
+            expect(wrongBody, contains('not recognized'));
 
             // The real answer denies access.
             final denied = redirect.replace(
@@ -1538,7 +1577,7 @@ void main() {
                 .transform(utf8.decoder)
                 .join();
             expect(deniedResponse.statusCode, 200);
-            expect(deniedBody, contains('Anmeldung abgebrochen'));
+            expect(deniedBody, contains('Sign-in cancelled'));
           } finally {
             client.close(force: true);
           }
@@ -1555,7 +1594,7 @@ void main() {
           isA<SpotifyException>().having(
             (error) => error.message,
             'message',
-            contains('abgebrochen'),
+            contains('cancelled'),
           ),
         ),
       );
@@ -1580,7 +1619,7 @@ void main() {
           isA<SpotifyException>().having(
             (error) => error.message,
             'message',
-            contains('abgebrochen'),
+            contains('cancelled'),
           ),
         ),
       );
@@ -1620,25 +1659,32 @@ void main() {
       expect(redirectUsed!.host, '127.0.0.1');
     });
 
-    test('returns a German error when the browser cannot open', () async {
-      final authenticator = LoopbackSpotifyAuthenticator(
-        preferredPort: 0,
-        openUrl: (url) async => false,
-      );
-      await expectLater(
-        authenticator.authorize(
-          clientId: _validId,
-          codeChallenge: 'c',
-          state: 's',
-        ),
-        throwsA(
-          isA<SpotifyException>().having(
-            (error) => error.message,
-            'message',
-            contains('Browser nicht öffnen'),
+    test('returns localized errors when the browser cannot open', () async {
+      Future<void> expectOpenError(String message) async {
+        final authenticator = LoopbackSpotifyAuthenticator(
+          preferredPort: 0,
+          openUrl: (url) async => false,
+        );
+        await expectLater(
+          authenticator.authorize(
+            clientId: _validId,
+            codeChallenge: 'c',
+            state: 's',
           ),
-        ),
-      );
+          throwsA(
+            isA<SpotifyException>().having(
+              (error) => error.message,
+              'message',
+              contains(message),
+            ),
+          ),
+        );
+      }
+
+      await expectOpenError('could not open the browser');
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      await expectOpenError('Browser nicht öffnen');
     });
   });
 
@@ -1705,13 +1751,16 @@ void main() {
       () async {
         expect(controller.isConfigured, isFalse);
         expect(controller.isConnected, isFalse);
-        expect(await controller.saveClientId('   '), contains('Bitte gib'));
+        expect(
+          await controller.saveClientId('   '),
+          contains('Enter your Spotify Client ID.'),
+        );
         expect(
           await controller.saveClientId('xyz'),
-          contains('32 Hex-Zeichen'),
+          contains('32 hex characters'),
         );
         await controller.connect(clientId: 'xyz');
-        expect(controller.error, contains('32 Hex-Zeichen'));
+        expect(controller.error, contains('32 hex characters'));
         expect(auth.calls, 0);
 
         await controller.connect(clientId: '  $_validId  ');
@@ -1741,7 +1790,7 @@ void main() {
         expect(controller.playback!.track!.title, 'Song A');
         expect(controller.playback!.device!.name, 'Handy');
         expect(controller.devices, hasLength(2));
-        expect(controller.notice, 'Mit Spotify verbunden als Mara.');
+        expect(controller.notice, 'Connected to Spotify as Mara.');
         expect(controller.noticeIsError, isFalse);
 
         final storage = AppStorage();
@@ -1752,37 +1801,60 @@ void main() {
       },
     );
 
-    test('shows German errors for cancelled and rejected logins', () async {
-      auth.errorMessage = 'Die Spotify-Anmeldung wurde abgebrochen.';
-      await controller.connect(clientId: _validId);
-      expect(controller.error, contains('abgebrochen'));
-      expect(controller.authorizing, isFalse);
-      expect(controller.isConnected, isFalse);
+    test('shows localized errors for cancelled and rejected logins', () async {
+      Future<void> expectLoginErrors({
+        required String cancelledText,
+        required String cancelledError,
+        required String clientId,
+        required String failed,
+      }) async {
+        auth.errorMessage = cancelledError;
+        await controller.connect(clientId: _validId);
+        expect(controller.error, contains(cancelledText));
+        expect(controller.authorizing, isFalse);
+        expect(controller.isConnected, isFalse);
 
-      auth.errorMessage = null;
-      auth.code = 'bad-client';
-      await controller.connect(clientId: _validId);
-      expect(controller.error, contains('Client-ID'));
-      expect(controller.isConnected, isFalse);
+        auth.errorMessage = null;
+        auth.code = 'bad-client';
+        await controller.connect(clientId: _validId);
+        expect(controller.error, contains(clientId));
+        expect(controller.isConnected, isFalse);
 
-      auth.code = 'bad-code';
-      await controller.connect(clientId: _validId);
-      expect(controller.error, contains('gescheitert'));
-      expect(controller.isConnected, isFalse);
-      expect(await AppStorage().loadSpotifyRefreshToken(), isNull);
+        auth.code = 'bad-code';
+        await controller.connect(clientId: _validId);
+        expect(controller.error, contains(failed));
+        expect(controller.isConnected, isFalse);
+        expect(await AppStorage().loadSpotifyRefreshToken(), isNull);
 
-      auth.code = 'good-code';
-      auth.pending = Completer<SpotifyAuthResult>();
-      final pending = controller.connect(clientId: _validId);
-      await _settle();
-      expect(controller.authorizing, isTrue);
-      controller.cancelAuthorization();
-      await pending;
-      await _settle();
-      expect(auth.cancelled, isTrue);
-      expect(controller.authorizing, isFalse);
-      expect(controller.error, contains('abgebrochen'));
-      expect(controller.isConnected, isFalse);
+        auth.code = 'good-code';
+        auth.pending = Completer<SpotifyAuthResult>();
+        final pending = controller.connect(clientId: _validId);
+        await _settle();
+        expect(controller.authorizing, isTrue);
+        controller.cancelAuthorization();
+        await pending;
+        await _settle();
+        expect(auth.cancelled, isTrue);
+        expect(controller.authorizing, isFalse);
+        expect(controller.error, contains(cancelledText));
+        expect(controller.isConnected, isFalse);
+        auth.pending = null;
+      }
+
+      await expectLoginErrors(
+        cancelledText: 'cancelled',
+        cancelledError: 'Spotify sign-in was cancelled.',
+        clientId: 'does not know this Client ID',
+        failed: 'sign-in failed',
+      );
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      await expectLoginErrors(
+        cancelledText: 'abgebrochen',
+        cancelledError: 'Die Spotify-Anmeldung wurde abgebrochen.',
+        clientId: 'kennt diese Client-ID nicht',
+        failed: 'gescheitert',
+      );
     });
 
     test(
@@ -1873,7 +1945,7 @@ void main() {
         expect(controller.isConnected, isFalse);
         expect(controller.isConfigured, isTrue);
         expect(controller.hasStoredSession, isFalse);
-        expect(controller.error, contains('abgelaufen'));
+        expect(controller.error, contains('expired'));
         final storage = AppStorage();
         expect(await storage.loadSpotifyRefreshToken(), isNull);
         expect(await storage.loadSpotifyAccessToken(), isNull);
@@ -1998,7 +2070,7 @@ void main() {
         await _settle();
         expect(backend.callsTo('/v1/me/player/play'), hasLength(1));
         expect(controller.noticeIsError, isFalse);
-        expect(controller.notice, '„Song A“ läuft auf Spotify.');
+        expect(controller.notice, '“Song A” is playing on Spotify.');
         expect(controller.freePlan, isFalse);
       },
     );
@@ -2086,7 +2158,7 @@ void main() {
         });
         expect(
           controller.notice,
-          '„Song B“ und die folgenden Titel laufen auf Spotify.',
+          '“Song B” and the following tracks are playing on Spotify.',
         );
         expect(controller.noticeIsError, isFalse);
         expect(controller.playback!.track!.title, 'Song B');
@@ -2102,7 +2174,7 @@ void main() {
           'context_uri': 'spotify:playlist:pl-own',
           'offset': <String, String>{'uri': 'spotify:track:track-3'},
         });
-        expect(controller.notice, '„Song C“ läuft auf Spotify.');
+        expect(controller.notice, '“Song C” is playing on Spotify.');
         expect(controller.playback!.track!.title, 'Song C');
 
         await controller.togglePlayback();
@@ -2111,7 +2183,7 @@ void main() {
           backend.callsTo('/v1/me/player/pause', method: 'PUT'),
           hasLength(1),
         );
-        expect(controller.notice, 'Wiedergabe pausiert.');
+        expect(controller.notice, 'Playback paused.');
         expect(controller.playback!.isPlaying, isFalse);
 
         await controller.togglePlayback();
@@ -2119,7 +2191,7 @@ void main() {
         play = backend.callsTo('/v1/me/player/play').last;
         expect(play.url.queryParameters.containsKey('device_id'), isFalse);
         expect(play.body, isNull);
-        expect(controller.notice, 'Wiedergabe läuft auf Spotify.');
+        expect(controller.notice, 'Playback is running on Spotify.');
         expect(controller.playback!.isPlaying, isTrue);
 
         await controller.skipNext();
@@ -2128,14 +2200,14 @@ void main() {
           backend.callsTo('/v1/me/player/next', method: 'POST'),
           hasLength(1),
         );
-        expect(controller.notice, 'Nächster Titel.');
+        expect(controller.notice, 'Next track.');
         await controller.skipPrevious();
         await _settle();
         expect(
           backend.callsTo('/v1/me/player/previous', method: 'POST'),
           hasLength(1),
         );
-        expect(controller.notice, 'Vorheriger Titel.');
+        expect(controller.notice, 'Previous track.');
 
         await controller.transferTo(controller.devices[1]);
         await _settle();
@@ -2143,26 +2215,26 @@ void main() {
         expect(transfer.json, <String, dynamic>{
           'device_ids': <String>['pc-1'],
         });
-        expect(controller.notice, 'Wiedergabe läuft jetzt auf „Büro-PC“.');
+        expect(controller.notice, 'Playback is now running on “Büro-PC”.');
         expect(controller.playback!.device!.name, 'Büro-PC');
 
         backend.playStatus = 404;
         await controller.pausePlayback();
         await _settle();
         expect(controller.noticeIsError, isTrue);
-        expect(controller.notice, contains('Kein aktives Spotify-Gerät'));
+        expect(controller.notice, contains('No active Spotify device found'));
         expect(controller.commandBusy, isFalse);
 
         backend.playStatus = 403;
         await controller.skipNext();
         await _settle();
-        expect(controller.notice, contains('abgelehnt'));
+        expect(controller.notice, contains('Spotify rejected playback'));
 
         backend.playStatus = 204;
         await controller.refreshPlayback();
         await _settle();
         expect(controller.playback, isNotNull);
-        expect(controller.notice, contains('abgelehnt'));
+        expect(controller.notice, contains('Spotify rejected playback'));
       },
     );
 
@@ -2232,11 +2304,17 @@ void main() {
         await _settle();
         expect(controller.selectedPlaylist!.name, 'Gesperrt');
         expect(controller.playlistTracks, isEmpty);
-        expect(controller.playlistError, contains('nicht zum Lesen frei'));
+        expect(
+          controller.playlistError,
+          contains('does not allow reading this playlist'),
+        );
         expect(controller.playlistLoading, isFalse);
         await controller.retryPlaylist();
         await _settle();
-        expect(controller.playlistError, contains('nicht zum Lesen frei'));
+        expect(
+          controller.playlistError,
+          contains('does not allow reading this playlist'),
+        );
 
         controller.closePlaylist();
         expect(controller.selectedPlaylist, isNull);
@@ -2291,7 +2369,7 @@ void main() {
       backend.searchStatus = 500;
       await controller.search('adele');
       await _settle();
-      expect(controller.searchError, contains('Fehler 500'));
+      expect(controller.searchError, contains('(error 500)'));
       expect(controller.searchResults, isEmpty);
       expect(controller.searching, isFalse);
 
@@ -2329,7 +2407,7 @@ void main() {
         await controller.initialize();
         await _pump(tester, controller);
 
-        expect(find.text('Spotify verbinden'), findsOneWidget);
+        expect(find.text('Connect Spotify'), findsOneWidget);
         expect(
           find.textContaining('developer.spotify.com/dashboard'),
           findsOneWidget,
@@ -2348,7 +2426,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(copiedText, kSpotifyRedirectUri);
-        expect(find.text('Redirect-URI kopiert.'), findsOneWidget);
+        expect(find.text('Redirect URI copied.'), findsOneWidget);
 
         await _reveal(tester, find.byKey(const Key('spotify-connect-button')));
         await tester.enterText(
@@ -2357,9 +2435,9 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('spotify-connect-button')));
         await _settleUi(tester);
-        expect(find.textContaining('32 Hex-Zeichen'), findsWidgets);
+        expect(find.textContaining('32 hex characters'), findsWidgets);
         expect(auth.calls, 0);
-        expect(controller.error, contains('32 Hex-Zeichen'));
+        expect(controller.error, contains('32 hex characters'));
 
         await _unmount(tester, controller);
       },
@@ -2383,18 +2461,18 @@ void main() {
         await _settleUi(tester);
 
         expect(auth.calls, 1);
-        expect(find.text('Verbunden als Mara'), findsOneWidget);
+        expect(find.text('Connected as Mara'), findsOneWidget);
         expect(find.text('Spotify Premium'), findsOneWidget);
-        expect(find.text('LÄUFT AUF SPOTIFY'), findsOneWidget);
+        expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
         expect(find.text('Song A'), findsOneWidget);
-        expect(find.text('Handy · aktiv'), findsOneWidget);
+        expect(find.text('Handy · active'), findsOneWidget);
         expect(find.byKey(const Key('spotify-tab-playlists')), findsOneWidget);
 
         await _scrollToTop(tester);
         await tester.tap(find.byKey(const Key('spotify-disconnect-button')));
         await _settleUi(tester);
         expect(controller.isConnected, isFalse);
-        expect(find.text('Mit Spotify verbinden'), findsWidgets);
+        expect(find.text('Connect with Spotify'), findsWidgets);
         expect(find.byKey(const Key('spotify-forget-button')), findsOneWidget);
         expect(find.textContaining('127.0.0.1:43827/callback'), findsNothing);
 
@@ -2413,7 +2491,7 @@ void main() {
         await tester.tap(find.byKey(const Key('spotify-forget-button')));
         await _settleUi(tester);
         expect(controller.isConfigured, isFalse);
-        expect(find.text('Spotify verbinden'), findsOneWidget);
+        expect(find.text('Connect Spotify'), findsOneWidget);
         expect(
           tester
               .widget<TextField>(
@@ -2439,26 +2517,29 @@ void main() {
       const tileA = Key('spotify-track-spotify:track:track-1');
       const tileB = Key('spotify-track-spotify:track:track-2');
       final search = await _pump(tester, controller);
-      expect(find.text('Verbunden als Mara'), findsOneWidget);
+      expect(find.text('Connected as Mara'), findsOneWidget);
 
       await _reveal(tester, find.text('Meine Liste'));
       await tester.tap(find.text('Meine Liste'));
       await _settleUi(tester);
       expect(find.byKey(const Key('spotify-back-button')), findsOneWidget);
-      expect(find.text('Auf Spotify abspielen'), findsOneWidget);
+      expect(find.text('Play on Spotify'), findsOneWidget);
       expect(controller.selectedPlaylist!.name, 'Meine Liste');
 
       await _reveal(tester, find.byKey(tileA));
       await tester.tap(
         find.descendant(
           of: find.byKey(tileA),
-          matching: find.byTooltip('In Rille suchen'),
+          matching: find.byTooltip('Search in Rille'),
         ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(search.query, 'Song A Artist A');
-      expect(find.text('Rille sucht nach „Song A Artist A“.'), findsOneWidget);
+      expect(
+        find.text('Rille searches for “Song A Artist A”.'),
+        findsOneWidget,
+      );
 
       await _reveal(tester, find.byKey(tileB));
       await tester.tap(
@@ -2474,11 +2555,11 @@ void main() {
       expect(controller.noticeIsError, isFalse);
       expect(
         controller.notice,
-        '„Song B“ und die folgenden Titel laufen auf Spotify.',
+        '“Song B” and the following tracks are playing on Spotify.',
       );
 
       await _scrollToTop(tester);
-      expect(find.text('LÄUFT AUF SPOTIFY'), findsOneWidget);
+      expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
       expect(find.text('Song B'), findsOneWidget);
       await tester.tap(find.byKey(const Key('spotify-next-button')));
       await _settleUi(tester);
@@ -2486,7 +2567,7 @@ void main() {
         backend.callsTo('/v1/me/player/next', method: 'POST'),
         hasLength(1),
       );
-      expect(find.text('Nächster Titel.'), findsOneWidget);
+      expect(find.text('Next track.'), findsOneWidget);
 
       await _reveal(tester, find.byKey(const Key('spotify-back-button')));
       await tester.tap(find.byKey(const Key('spotify-back-button')));
@@ -2509,14 +2590,14 @@ void main() {
       await tester.tap(find.byKey(const Key('spotify-tab-liked')));
       await _settleUi(tester);
       await _reveal(tester, find.text('Herzlied'));
-      expect(find.text('Deine Favoriten'), findsOneWidget);
+      expect(find.text('Your favorites'), findsOneWidget);
       expect(find.text('Herzlied'), findsOneWidget);
 
       await _scrollToTop(tester);
       await _reveal(tester, find.byKey(const Key('spotify-tab-search')));
       await tester.tap(find.byKey(const Key('spotify-tab-search')));
       await _settleUi(tester);
-      expect(find.text('Titel auf Spotify suchen'), findsOneWidget);
+      expect(find.text('Search Spotify for tracks'), findsOneWidget);
 
       await _reveal(tester, find.byKey(const Key('spotify-search-field')));
       await tester.enterText(
@@ -2524,7 +2605,7 @@ void main() {
         'adele',
       );
       await tester.pump();
-      await tester.tap(find.text('Suchen'));
+      await tester.tap(find.widgetWithText(PillButton, 'Search'));
       await _settleUi(tester);
       expect(backend.callsTo('/v1/search'), hasLength(1));
       expect(
@@ -2534,17 +2615,17 @@ void main() {
       await _reveal(tester, find.text('Suchergebnis'));
       expect(find.text('Suchergebnis'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('In Rille suchen').first);
+      await tester.tap(find.byTooltip('Search in Rille').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(search.query, 'Suchergebnis Suchkünstler');
 
-      await _reveal(tester, find.byTooltip('Suche leeren'));
-      await tester.tap(find.byTooltip('Suche leeren'));
+      await _reveal(tester, find.byTooltip('Clear search'));
+      await tester.tap(find.byTooltip('Clear search'));
       await _settleUi(tester);
       expect(controller.searchQuery, isEmpty);
       expect(controller.hasSearched, isFalse);
-      expect(find.text('Titel auf Spotify suchen'), findsOneWidget);
+      expect(find.text('Search Spotify for tracks'), findsOneWidget);
 
       await _unmount(tester, controller);
     });
@@ -2561,7 +2642,7 @@ void main() {
 
       expect(find.textContaining('Spotify Free'), findsWidgets);
       expect(find.text('Spotify Free'), findsOneWidget);
-      expect(find.text('LÄUFT AUF SPOTIFY'), findsOneWidget);
+      expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
 
       await _reveal(tester, find.text('Meine Liste'));
       await tester.tap(find.text('Meine Liste'));
@@ -2577,7 +2658,7 @@ void main() {
       expect(controller.noticeIsError, isTrue);
       expect(controller.notice, contains('Spotify Premium'));
       await _scrollToTop(tester);
-      expect(find.textContaining('braucht Spotify Premium'), findsWidgets);
+      expect(find.textContaining('requires Spotify Premium'), findsWidgets);
 
       await _unmount(tester, controller);
     });
@@ -2594,12 +2675,12 @@ void main() {
 
         expect(find.text('Spotify Free'), findsNothing);
         expect(find.text('Spotify Premium'), findsNothing);
-        expect(find.textContaining('braucht Spotify Premium'), findsNothing);
+        expect(find.textContaining('requires Spotify Premium'), findsNothing);
         expect(
-          find.text('Wiedergabe auf deinen Geräten steuerbar'),
+          find.text('Playback controllable on your devices'),
           findsOneWidget,
         );
-        expect(find.text('LÄUFT AUF SPOTIFY'), findsOneWidget);
+        expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
 
         await _reveal(tester, find.text('Meine Liste'));
         await tester.tap(find.text('Meine Liste'));
@@ -2615,7 +2696,7 @@ void main() {
         expect(controller.noticeIsError, isFalse);
         expect(
           controller.notice,
-          '„Song A“ und die folgenden Titel laufen auf Spotify.',
+          '“Song A” and the following tracks are playing on Spotify.',
         );
         await _scrollToTop(tester);
         expect(find.textContaining('Spotify Premium'), findsNothing);
@@ -2634,11 +2715,13 @@ void main() {
         expect(controller.freePlan, isTrue);
         await _scrollToTop(tester);
         expect(
-          find.textContaining('Spotify Free: Du kannst Playlists ansehen'),
+          find.textContaining('Spotify Free: you can view playlists'),
           findsNothing,
         );
         expect(
-          find.textContaining('braucht dein Spotify-Konto Spotify Premium'),
+          find.textContaining(
+            'requires Spotify Premium on your Spotify account',
+          ),
           findsOneWidget,
         );
         expect(find.text('Spotify Free'), findsOneWidget);
@@ -2662,17 +2745,20 @@ void main() {
       await tester.tap(find.byKey(const Key('spotify-connect-button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Warte auf die Anmeldung im Browser …'), findsOneWidget);
-      expect(find.text('Abbrechen'), findsOneWidget);
+      expect(
+        find.text('Waiting for sign-in in the browser…'),
+        findsOneWidget,
+      );
+      expect(find.text('Cancel'), findsOneWidget);
       expect(controller.authorizing, isTrue);
 
-      await tester.tap(find.text('Abbrechen'));
+      await tester.tap(find.text('Cancel'));
       await _settleUi(tester);
       expect(auth.cancelled, isTrue);
       expect(controller.authorizing, isFalse);
       expect(controller.isConnected, isFalse);
-      expect(find.textContaining('abgebrochen'), findsOneWidget);
-      expect(find.text('Mit Spotify verbinden'), findsWidgets);
+      expect(find.textContaining('cancelled'), findsOneWidget);
+      expect(find.text('Connect with Spotify'), findsWidgets);
 
       await _unmount(tester, controller);
     });

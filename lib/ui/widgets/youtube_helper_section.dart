@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../services/youtube_service.dart';
 import '../../state/youtube_controller.dart';
 import 'controls.dart';
@@ -72,9 +73,12 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
     try {
       result = await provider.updateHelper();
     } catch (_) {
-      result = const YoutubeHelperUpdate(
+      result = YoutubeHelperUpdate(
         ok: false,
-        message: 'Der YouTube-Helfer konnte nicht aktualisiert werden.',
+        message: tr(
+          'The YouTube helper could not be updated.',
+          'Der YouTube-Helfer konnte nicht aktualisiert werden.',
+        ),
       );
     }
     if (!mounted) return;
@@ -87,27 +91,41 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
   }
 
   String _statusText() {
-    if (_updating) return 'Helfer wird aktualisiert …';
+    if (_updating) return tr('Updating helper…', 'Helfer wird aktualisiert …');
     final info = _info;
     if (info == null) {
       return _loading
-          ? 'Helfer-Status wird gelesen …'
-          : 'Helfer-Status ist gerade nicht verfügbar.';
+          ? tr('Reading helper status…', 'Helfer-Status wird gelesen …')
+          : tr(
+              'Helper status is not available right now.',
+              'Helfer-Status ist gerade nicht verfügbar.',
+            );
     }
-    if (!info.ready) return 'Helfer wird beim ersten Abspielen geladen.';
+    if (!info.ready) {
+      return tr(
+        'The helper is loaded on the first play.',
+        'Helfer wird beim ersten Abspielen geladen.',
+      );
+    }
     final version = info.version;
     final checked = info.lastChecked;
     final base = version == null
-        ? 'Helfer bereit.'
-        : 'Helfer bereit · Version $version';
+        ? tr('Helper ready.', 'Helfer bereit.')
+        : tr('Helper ready · version $version', 'Helfer bereit · Version $version');
     if (checked == null) return base;
-    return '$base · zuletzt geprüft am ${_formatDate(checked)}';
+    return tr(
+      '$base · last checked on ${_formatDate(checked)}',
+      '$base · zuletzt geprüft am ${_formatDate(checked)}',
+    );
   }
 
   String _formatDate(DateTime value) {
     final day = value.day.toString().padLeft(2, '0');
     final month = value.month.toString().padLeft(2, '0');
-    return '$day.$month.${value.year}';
+    return tr(
+      '${value.month}/${value.day}/${value.year}',
+      '$day.$month.${value.year}',
+    );
   }
 
   @override
@@ -137,9 +155,12 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
             ),
           ),
           const SizedBox(height: 3),
-          const Text(
-            'In YouTube suchen, Links einfügen und direkt in Rille abspielen.',
-            style: TextStyle(
+          Text(
+            tr(
+              'Search YouTube, paste links and play them right in Rille.',
+              'In YouTube suchen, Links einfügen und direkt in Rille abspielen.',
+            ),
+            style: const TextStyle(
               fontFamily: AppText.family,
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
@@ -167,8 +188,14 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
               Expanded(
                 child: Text(
                   android
-                      ? 'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Rille spielt Videos im eingebetteten YouTube-Player ab; er braucht die Netzwerkverbindung und braucht keinen Helfer. Equalizer und lückenlose Wiedergabe gelten nur für lokale Titel.'
-                      : 'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Für die Audiospur lädt Rille einmalig den Helfer yt-dlp herunter und hält ihn selbst aktuell. Titel, die du dort startest, erscheinen auch unter „Zuletzt gespielt“.',
+                      ? tr(
+                          'The YouTube page uses the public YouTube page and needs internet, but no account. Rille plays videos in the embedded YouTube player; it needs the network connection and no helper. Equalizer and gapless playback apply to local tracks only.',
+                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Rille spielt Videos im eingebetteten YouTube-Player ab; er braucht die Netzwerkverbindung und braucht keinen Helfer. Equalizer und lückenlose Wiedergabe gelten nur für lokale Titel.',
+                        )
+                      : tr(
+                          'The YouTube page uses the public YouTube page and needs internet, but no account. For the audio track, Rille downloads the yt-dlp helper once and keeps it up to date. Tracks you start there also appear under “Recently played”.',
+                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Für die Audiospur lädt Rille einmalig den Helfer yt-dlp herunter und hält ihn selbst aktuell. Titel, die du dort startest, erscheinen auch unter „Zuletzt gespielt“.',
+                        ),
                   style: AppText.small.copyWith(height: 1.45),
                 ),
               ),
@@ -213,7 +240,9 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
                   ),
                   const SizedBox(width: 8),
                   PillButton(
-                    label: _updating ? 'Läuft …' : 'Jetzt aktualisieren',
+                    label: _updating
+                        ? tr('Working…', 'Läuft …')
+                        : tr('Update now', 'Jetzt aktualisieren'),
                     icon: Icons.refresh_rounded,
                     dense: true,
                     primary: false,

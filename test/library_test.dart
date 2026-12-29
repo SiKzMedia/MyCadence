@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rille/core/formatters.dart';
+import 'package:rille/core/l10n.dart';
 import 'package:rille/models/library_index.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/services/library_scanner.dart';
@@ -88,8 +89,15 @@ void main() {
 
       final singleAlbum = index.albumByTrackPath[single.path]!;
       expect(singleAlbum.isSingle, isTrue);
-      expect(singleAlbum.kindLabel, 'Einzeltitel');
+      expect(singleAlbum.kindLabel, 'Single track');
       expect(singleAlbum.title, 'Locker');
+      // The German label stays available when German is selected.
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      expect(singleAlbum.kindLabel, 'Einzeltitel');
+      expect(album.kindLabel, 'Album');
+      expect(otherAlbum.kindLabel, 'Single');
+      L10n.language = AppLanguage.en;
       expect(singleAlbum.artist, 'Solo');
       expect(singleAlbum.tracks, <Track>[single]);
 
@@ -203,14 +211,33 @@ void main() {
       expect(formatClock(const Duration(seconds: -3)), '0:00');
       expect(formatDuration(Duration.zero), '–:––');
       expect(formatDuration(const Duration(seconds: 125)), '2:05');
+      // English is the default language.
+      expect(formatTotalDuration(const Duration(seconds: 30)), 'under 1 min');
+      expect(formatTotalDuration(const Duration(minutes: 5)), '5 min');
+      expect(
+        formatTotalDuration(const Duration(hours: 2, minutes: 5)),
+        '2 hr 5 min',
+      );
+      expect(formatTotalDuration(const Duration(hours: 3)), '3 hr');
+      expect(formatBytes(3221225472), '3.0 GB');
+      expect(formatBytes(0), '0 MB');
+      expect(formatCount(1234567), '1,234,567');
+      expect(greetingForHour(10), 'Good morning');
+      expect(greetingForHour(11), 'Good afternoon');
+      expect(greetingForHour(17), 'Good afternoon');
+      expect(greetingForHour(18), 'Good evening');
+
+      // German keeps its units, separators and greetings.
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
       expect(formatTotalDuration(const Duration(seconds: 30)), 'unter 1 Min.');
+      expect(formatTotalDuration(const Duration(minutes: 5)), '5 Min.');
       expect(
         formatTotalDuration(const Duration(hours: 2, minutes: 5)),
         '2 Std. 5 Min.',
       );
       expect(formatTotalDuration(const Duration(hours: 3)), '3 Std.');
       expect(formatBytes(3221225472), '3,0 GB');
-      expect(formatBytes(0), '0 MB');
       expect(formatCount(1234567), '1.234.567');
       expect(greetingForHour(10), 'Guten Morgen');
       expect(greetingForHour(11), 'Guten Tag');

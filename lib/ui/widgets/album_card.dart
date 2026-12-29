@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../models/album.dart';
 import 'controls.dart';
 import 'cover_art.dart';
@@ -45,7 +46,7 @@ class _AlbumCardState extends State<AlbumCard> {
     final album = widget.album;
     final radius = AppLook.circular(16);
     final label = widget.showArtist
-        ? '${album.title} von ${album.artist}'
+        ? tr('${album.title} by ${album.artist}', '${album.title} von ${album.artist}')
         : album.title;
     return FocusableActionDetector(
       focusNode: _focusNode,
@@ -123,7 +124,10 @@ class _AlbumCardState extends State<AlbumCard> {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip: '${album.title} abspielen',
+                                  tooltip: tr(
+                                    'Play ${album.title}',
+                                    '${album.title} abspielen',
+                                  ),
                                   onPressed: widget.onPlay,
                                 ),
                               ),

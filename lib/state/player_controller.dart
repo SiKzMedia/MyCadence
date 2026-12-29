@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n.dart';
 import '../models/equalizer.dart';
 import '../models/playback_session.dart';
 import '../models/track.dart';
@@ -456,13 +457,24 @@ class PlayerController extends ChangeNotifier {
     void opened() => onTrackStarted?.call(track);
 
     var failedMessage = track.isYouTube
-        ? 'Dieses YouTube-Video konnte nicht abgespielt werden.'
-        : 'Dieser Titel konnte nicht geöffnet werden.';
+        ? tr(
+            'This YouTube video could not be played.',
+            'Dieses YouTube-Video konnte nicht abgespielt werden.',
+          )
+        : tr(
+            'This track could not be opened.',
+            'Dieser Titel konnte nicht geöffnet werden.',
+          );
     try {
       if (track.isYouTube) {
         final resolver = youtubeResolver;
         if (resolver == null) {
-          _failOpen('YouTube-Wiedergabe ist nicht eingerichtet.');
+          _failOpen(
+            tr(
+              'YouTube playback is not set up.',
+              'YouTube-Wiedergabe ist nicht eingerichtet.',
+            ),
+          );
           return;
         }
         _preparing = true;
@@ -476,8 +488,12 @@ class PlayerController extends ChangeNotifier {
           _handleFailure(
             error is YoutubeException
                 ? error.message
-                : 'Dieses YouTube-Video konnte nicht geladen werden. '
-                      'Prüfe deine Internetverbindung.',
+                : tr(
+                    'This YouTube video could not be loaded. '
+                        'Check your internet connection.',
+                    'Dieses YouTube-Video konnte nicht geladen werden. '
+                        'Prüfe deine Internetverbindung.',
+                  ),
           );
           return;
         }
@@ -633,7 +649,10 @@ class PlayerController extends ChangeNotifier {
       _resumePending = false;
       _playing = false;
       _position = _duration;
-      _lastNotice = 'Sleep-Timer: Wiedergabe nach diesem Titel gestoppt.';
+      _lastNotice = tr(
+        'Sleep timer: playback stopped after this track.',
+        'Sleep-Timer: Wiedergabe nach diesem Titel gestoppt.',
+      );
       notifyListeners();
       unawaited(_saveSessionNow());
       return;
@@ -709,7 +728,10 @@ class PlayerController extends ChangeNotifier {
     } catch (_) {
       _playing = false;
       _needsReload = true;
-      _lastError = 'Die Wiedergabe konnte nicht fortgesetzt werden.';
+      _lastError = tr(
+        'Playback could not be resumed.',
+        'Die Wiedergabe konnte nicht fortgesetzt werden.',
+      );
       notifyListeners();
     }
   }
@@ -798,7 +820,10 @@ class PlayerController extends ChangeNotifier {
     _cancelAutoSkip();
     final wasPlaying = _playing;
     _playing = false;
-    _lastNotice = 'Sleep-Timer: Wiedergabe gestoppt.';
+    _lastNotice = tr(
+      'Sleep timer: playback stopped.',
+      'Sleep-Timer: Wiedergabe gestoppt.',
+    );
     notifyListeners();
     unawaited(_saveSessionNow());
     if (wasPlaying) unawaited(_pauseEngineQuietly());
@@ -1232,8 +1257,14 @@ class PlayerController extends ChangeNotifier {
     _signalStarted();
     _handleFailure(
       (currentTrack?.isYouTube ?? false)
-          ? 'Dieses YouTube-Video konnte nicht abgespielt werden.'
-          : 'Dieser Titel konnte nicht abgespielt werden.',
+          ? tr(
+              'This YouTube video could not be played.',
+              'Dieses YouTube-Video konnte nicht abgespielt werden.',
+            )
+          : tr(
+              'This track could not be played.',
+              'Dieser Titel konnte nicht abgespielt werden.',
+            ),
       canRefreshYoutube: true,
     );
   }

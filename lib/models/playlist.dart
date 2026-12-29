@@ -1,3 +1,4 @@
+import '../core/l10n.dart';
 import 'track.dart';
 
 /// A named list of songs that the user put together.
@@ -40,7 +41,8 @@ class Playlist {
     final rawTracks = json['tracks'];
     return Playlist(
       id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? 'Wiedergabeliste',
+      name:
+          json['name'] as String? ?? tr('Playlist', 'Wiedergabeliste'),
       tracks: rawTracks is List
           ? List<Track>.unmodifiable(
               rawTracks.whereType<Map<String, dynamic>>().map(Track.fromJson),

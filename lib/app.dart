@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
+import 'core/l10n.dart';
 import 'state/lastfm_controller.dart';
 import 'state/library_controller.dart';
 import 'state/navigation_controller.dart';
@@ -91,7 +92,8 @@ class RilleApp extends StatelessWidget {
                 child: child ?? const SizedBox.shrink(),
               );
             },
-            home: const AppShell(),
+            // A new language rebuilds the whole shell at once.
+            home: AppShell(key: ValueKey<AppLanguage>(settings.language)),
           );
         },
       ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
 import 'cover_art.dart';
@@ -59,7 +60,7 @@ class MiniPlayer extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        track?.title ?? 'Nichts spielt',
+                        track?.title ?? tr('Nothing playing', 'Nichts spielt'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.bodyStrong.copyWith(
@@ -86,7 +87,7 @@ class MiniPlayer extends StatelessWidget {
                 const SizedBox(width: 6),
                 AppIconButton(
                   icon: Icons.skip_previous_rounded,
-                  tooltip: 'Vorheriger Titel',
+                  tooltip: tr('Previous track', 'Vorheriger Titel'),
                   size: 38,
                   iconSize: 24,
                   color: AppColors.textDim,
@@ -106,7 +107,7 @@ class MiniPlayer extends StatelessWidget {
                 const SizedBox(width: 2),
                 AppIconButton(
                   icon: Icons.skip_next_rounded,
-                  tooltip: 'Nächster Titel',
+                  tooltip: tr('Next track', 'Nächster Titel'),
                   size: 38,
                   iconSize: 24,
                   color: AppColors.textDim,
@@ -117,7 +118,7 @@ class MiniPlayer extends StatelessWidget {
                 const SizedBox(width: 4),
                 AppIconButton(
                   icon: Icons.open_in_full_rounded,
-                  tooltip: 'Volles Fenster',
+                  tooltip: tr('Full window', 'Volles Fenster'),
                   size: 34,
                   iconSize: 17,
                   color: AppColors.muted,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/l10n.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../folder_dialog.dart';
@@ -35,14 +36,17 @@ class LibraryLoadingView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
-              'Deine Musik wird gelesen …',
+            Text(
+              tr('Reading your music…', 'Deine Musik wird gelesen …'),
               textAlign: TextAlign.center,
               style: AppText.title,
             ),
             const SizedBox(height: 8),
             Text(
-              'Rille durchsucht deine Ordner nach Titeln, Alben und Covern.',
+              tr(
+                'Rille scans your folders for tracks, albums and covers.',
+                'Rille durchsucht deine Ordner nach Titeln, Alben und Covern.',
+              ),
               textAlign: TextAlign.center,
               style: AppText.small.copyWith(fontSize: 13.5),
             ),
@@ -118,11 +122,17 @@ class _EmptyCopy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = hasFolders
-        ? 'Hier ist noch nichts zu hören.'
-        : 'Deine Musik gehört dir.';
+        ? tr('Nothing to hear here yet.', 'Hier ist noch nichts zu hören.')
+        : tr('Your music belongs to you.', 'Deine Musik gehört dir.');
     final body = hasFolders
-        ? 'In deinen Ordnern liegen keine Audiodateien, die Rille abspielen kann. Wähle einen anderen Ordner oder füge deine Musik hinzu.'
-        : 'Wähle einen Ordner mit deinen Songs. Rille liest Titel, Alben und Cover direkt von deinem Gerät – ohne Konto und ohne Internet.';
+        ? tr(
+            'Your folders contain no audio files that Rille can play. Choose another folder or add your music.',
+            'In deinen Ordnern liegen keine Audiodateien, die Rille abspielen kann. Wähle einen anderen Ordner oder füge deine Musik hinzu.',
+          )
+        : tr(
+            'Choose a folder with your songs. Rille reads tracks, albums and covers directly from your device – no account and no internet.',
+            'Wähle einen Ordner mit deinen Songs. Rille liest Titel, Alben und Cover direkt von deinem Gerät – ohne Konto und ohne Internet.',
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +154,7 @@ class _EmptyCopy extends StatelessWidget {
               ),
               const SizedBox(width: 7),
               Text(
-                'Offline-Musikplayer',
+                tr('Offline music player', 'Offline-Musikplayer'),
                 style: TextStyle(
                   fontFamily: AppText.family,
                   fontSize: 12,
@@ -197,13 +207,15 @@ class _EmptyCopy extends StatelessWidget {
           runSpacing: 10,
           children: <Widget>[
             PillButton(
-              label: hasFolders ? 'Ordner hinzufügen' : 'Musikordner wählen',
+              label: hasFolders
+                  ? tr('Add folder', 'Ordner hinzufügen')
+                  : tr('Choose music folder', 'Musikordner wählen'),
               icon: Icons.folder_open_rounded,
               onPressed: onAddFolder,
             ),
             if (hasFolders)
               PillButton(
-                label: 'Ordner verwalten',
+                label: tr('Manage folders', 'Ordner verwalten'),
                 icon: Icons.tune_rounded,
                 primary: false,
                 onPressed: () => showFolderDialog(context),
@@ -211,21 +223,21 @@ class _EmptyCopy extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 30),
-        const Wrap(
+        Wrap(
           spacing: 20,
           runSpacing: 12,
           children: <Widget>[
             _Feature(
               icon: Icons.library_music_rounded,
-              label: 'MP3, FLAC, WAV & mehr',
+              label: tr('MP3, FLAC, WAV & more', 'MP3, FLAC, WAV & mehr'),
             ),
             _Feature(
               icon: Icons.image_outlined,
-              label: 'Cover aus deinen Dateien',
+              label: tr('Covers from your files', 'Cover aus deinen Dateien'),
             ),
             _Feature(
               icon: Icons.wifi_off_rounded,
-              label: 'Läuft komplett offline',
+              label: tr('Works fully offline', 'Läuft komplett offline'),
             ),
           ],
         ),
@@ -383,7 +395,7 @@ class _VinylIllustration extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Bereit für offline',
+                    tr('Ready for offline', 'Bereit für offline'),
                     style: TextStyle(
                       fontFamily: AppText.family,
                       fontSize: 11.5,
@@ -491,7 +503,7 @@ class MissingItemView extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             PillButton(
-              label: 'Zurück',
+              label: tr('Back', 'Zurück'),
               icon: Icons.arrow_back_rounded,
               dense: true,
               primary: false,

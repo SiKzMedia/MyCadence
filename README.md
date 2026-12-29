@@ -1,6 +1,7 @@
 # Rille – Music player for Windows and Android
 
-Rille is a quiet music player for local audio files on Windows and Android. The interface leans on Spotify but is deliberately more minimal: dark surfaces, a lime accent color, clear lists, and no distractions. The interface is in English by default; German is available in Settings → Language. No account is needed, there is no telemetry, and your files stay unchanged on the device. Online features are optional: online covers can be turned off in the settings, YouTube is used only when you open the YouTube page and start a track there or paste a link, and Spotify only when you connect your own account on the Spotify page.
+Rille is a Offline Musicplayer for Windows and Android with Focus on Customization and Native Youtube Music & Spotify Support
+
 
 ## Screenshots
 

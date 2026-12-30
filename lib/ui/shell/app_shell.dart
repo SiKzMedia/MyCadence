@@ -17,10 +17,12 @@ import '../../state/android_youtube_engine.dart';
 import '../../state/lastfm_controller.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
+import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
 import '../../state/playlist_controller.dart';
 import '../../state/search_controller.dart';
 import '../../state/settings_controller.dart';
+import '../../state/spotify_controller.dart';
 import '../../state/sync_controller.dart';
 import '../folder_actions.dart';
 import '../folder_dialog.dart';
@@ -59,11 +61,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final PlayerController _player;
   late LibraryController _library;
   LastfmController? _lastfm;
+  SpotifyController? _spotify;
+  PlaybackSourceController? _source;
   bool _bound = false;
   final WindowsIntegration _windows = WindowsIntegration();
   final AndroidMediaNotification _androidMedia = AndroidMediaNotification();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Timer? _mediaTimer;
+  Timer? _spotifyTimer;
   String _mediaSignature = '';
   String _androidMediaSignature = '';
   bool _miniMode = false;
@@ -93,6 +98,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _mediaTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (_bound) _syncMediaControls();
     });
+    // Polls Spotify playback for the player bar and the Spotify page, also
+    // while neither is open on screen.
+    _spotifyTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final spotify = _spotify;
+      if (spotify != null && spotify.isConnected && !spotify.authorizing) {
+        unawaited(spotify.refreshPlayback(silent: true));
+      }
+    });
   }
 
   @override
@@ -103,9 +116,38 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _player = context.read<PlayerController>();
     _library = context.read<LibraryController>();
     _lastfm = Provider.of<LastfmController?>(context, listen: false);
+    _spotify = Provider.of<SpotifyController?>(context, listen: false);
+    _source = Provider.of<PlaybackSourceController?>(context, listen: false);
     _searchState.addListener(_syncSearchText);
     _player.addListener(_onPlayerChanged);
+    _spotify?.addListener(_onSpotifyChanged);
+    _updatePlaybackSource();
     _bound = true;
+  }
+
+  /// Lets the player bar follow Spotify playback changes.
+  void _onSpotifyChanged() {
+    _updatePlaybackSource();
+  }
+
+  /// Tells the player bar which playback is active: Rille's own player or
+  /// Spotify on a connected device.
+  void _updatePlaybackSource() {
+    final source = _source;
+    if (source == null) return;
+    final spotify = _spotify;
+    final playback = spotify?.playback;
+    source.update(
+      spotifyConnected: spotify?.isConnected ?? false,
+      spotifyPlaying:
+          spotify != null &&
+          spotify.isConnected &&
+          (playback?.isPlaying ?? false) &&
+          playback?.track != null,
+      spotifyHasTrack: playback?.track != null,
+      localPlaying: _player.playing || _player.preparing,
+      localHasTrack: _player.currentTrack != null,
+    );
   }
 
   /// Last.fm "now playing" only goes out while Rille shows the track (or on
@@ -182,6 +224,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         if (mounted) showAppSnack(context, notice);
       });
     }
+    _updatePlaybackSource();
     _syncMediaControls();
   }
 
@@ -485,20 +528,36 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
     }
 
+    // While the player bar shows Spotify, the playback keys control Spotify.
+    final spotify = _spotify;
+    final spotifyShown = (_source?.showsSpotify ?? false) && spotify != null;
+    final spotifyTrack = spotifyShown ? spotify.playback?.track : null;
     if (key == LogicalKeyboardKey.space ||
         key == LogicalKeyboardKey.mediaPlayPause) {
+      if (spotifyTrack != null) {
+        unawaited(spotify!.togglePlayback());
+        return true;
+      }
       if (_player.currentTrack == null) return false;
       unawaited(_player.togglePlay());
       return true;
     }
     if (key == LogicalKeyboardKey.mediaTrackNext ||
         (control && key == LogicalKeyboardKey.arrowRight)) {
+      if (spotifyTrack != null) {
+        unawaited(spotify!.skipNext());
+        return true;
+      }
       if (_player.queue.isEmpty) return false;
       unawaited(_player.next());
       return true;
     }
     if (key == LogicalKeyboardKey.mediaTrackPrevious ||
         (control && key == LogicalKeyboardKey.arrowLeft)) {
+      if (spotifyTrack != null) {
+        unawaited(spotify!.skipPrevious());
+        return true;
+      }
       if (_player.queue.isEmpty) return false;
       unawaited(_player.previous());
       return true;
@@ -568,11 +627,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     HardwareKeyboard.instance.removeHandler(_handleKey);
     _mediaTimer?.cancel();
     _mediaTimer = null;
+    _spotifyTimer?.cancel();
+    _spotifyTimer = null;
     _windows.dispose();
     _androidMedia.dispose();
     if (_bound) {
       _searchState.removeListener(_syncSearchText);
       _player.removeListener(_onPlayerChanged);
+      _spotify?.removeListener(_onSpotifyChanged);
     }
     _searchText.dispose();
     _searchFocus.dispose();

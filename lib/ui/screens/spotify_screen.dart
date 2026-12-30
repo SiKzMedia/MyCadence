@@ -34,23 +34,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _clientIdFocus = FocusNode(debugLabel: 'spotify-client-id');
   final FocusNode _searchFocus = FocusNode(debugLabel: 'spotify-search');
-  Timer? _pollTimer;
   SpotifyController? _spotify;
   bool _synced = false;
   bool _savingPlaylist = false;
   int _tab = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
-      final spotify = context.read<SpotifyController>();
-      if (spotify.isConnected && !spotify.authorizing) {
-        unawaited(spotify.refreshPlayback(silent: true));
-      }
-    });
-  }
 
   @override
   void didChangeDependencies() {
@@ -86,7 +73,6 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
   @override
   void dispose() {
     _spotify?.removeListener(_onSpotifyChanged);
-    _pollTimer?.cancel();
     _clientIdFocus.dispose();
     _searchFocus.dispose();
     _clientIdController.dispose();

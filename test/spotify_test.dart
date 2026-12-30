@@ -118,6 +118,9 @@ class _FakeBackend {
   String? lastRedirectUri;
   String? playingTrackId = 'track-1';
   bool isPlaying = true;
+  int progressMs = 42000;
+  bool shuffleState = false;
+  String repeatState = 'off';
   String? playbackDeviceId = 'phone-1';
   Completer<void>? refreshGate;
   Completer<void>? profileGate;
@@ -271,7 +274,7 @@ class _FakeBackend {
     );
     return _json(200, <String, dynamic>{
       'is_playing': isPlaying,
-      'progress_ms': 42000,
+      'progress_ms': progressMs,
       'currently_playing_type': 'track',
       'item': track,
       'device': device,
@@ -279,8 +282,8 @@ class _FakeBackend {
         'uri': 'spotify:playlist:pl-own',
         'type': 'playlist',
       },
-      'shuffle_state': false,
-      'repeat_state': 'off',
+      'shuffle_state': shuffleState,
+      'repeat_state': repeatState,
     });
   }
 
@@ -571,6 +574,29 @@ class _FakeBackend {
     if (method == 'POST' &&
         (path == '/v1/me/player/next' || path == '/v1/me/player/previous')) {
       if (playStatus >= 300) return _playerError();
+      return _noContent;
+    }
+    if (method == 'PUT' && path == '/v1/me/player/seek') {
+      if (playStatus >= 300) return _playerError();
+      final ms = int.tryParse(url.queryParameters['position_ms'] ?? '');
+      if (ms == null || ms < 0) return _error(400);
+      progressMs = ms;
+      return _noContent;
+    }
+    if (method == 'PUT' && path == '/v1/me/player/shuffle') {
+      if (playStatus >= 300) return _playerError();
+      final state = url.queryParameters['state'];
+      if (state != 'true' && state != 'false') return _error(400);
+      shuffleState = state == 'true';
+      return _noContent;
+    }
+    if (method == 'PUT' && path == '/v1/me/player/repeat') {
+      if (playStatus >= 300) return _playerError();
+      final state = url.queryParameters['state'];
+      if (state != 'off' && state != 'context' && state != 'track') {
+        return _error(400);
+      }
+      repeatState = state!;
       return _noContent;
     }
     return _error(404);
@@ -1136,11 +1162,7 @@ void main() {
           ),
           throwsA(
             isA<SpotifyException>()
-                .having(
-                  (error) => error.message,
-                  'message',
-                  contains(badCode),
-                )
+                .having((error) => error.message, 'message', contains(badCode))
                 .having(
                   (error) => error.isUnauthorized,
                   'unauthorized',
@@ -1162,11 +1184,7 @@ void main() {
           ),
           throwsA(
             isA<SpotifyException>()
-                .having(
-                  (error) => error.message,
-                  'message',
-                  contains(expired),
-                )
+                .having((error) => error.message, 'message', contains(expired))
                 .having(
                   (error) => error.isUnauthorized,
                   'unauthorized',
@@ -2239,6 +2257,106 @@ void main() {
     );
 
     test(
+      'seeks, changes shuffle and repeat and extrapolates the position',
+      () async {
+        await controller.connect(clientId: _validId);
+        await _settle();
+        expect(controller.playback!.progress, const Duration(seconds: 42));
+        expect(controller.playback!.shuffle, isFalse);
+        expect(controller.playback!.repeatMode, 'off');
+
+        // While Spotify plays, the position moves on between the polls.
+        final now = DateTime.now();
+        expect(
+          controller
+              .playbackPositionAt(now.add(const Duration(seconds: 10)))
+              .inMilliseconds,
+          inInclusiveRange(52000, 54500),
+        );
+        // It never runs past the end of the track.
+        expect(
+          controller.playbackPositionAt(now.add(const Duration(minutes: 9))),
+          const Duration(minutes: 3),
+        );
+
+        await controller.seekPlayback(const Duration(seconds: 75));
+        await _settle();
+        final seek = backend.callsTo('/v1/me/player/seek').single;
+        expect(seek.method, 'PUT');
+        expect(seek.url.queryParameters['position_ms'], '75000');
+        expect(controller.notice, 'Position changed.');
+        expect(controller.noticeIsError, isFalse);
+        expect(controller.playback!.progress, const Duration(seconds: 75));
+
+        await controller.toggleShuffle();
+        await _settle();
+        expect(
+          backend.callsTo('/v1/me/player/shuffle').single.url.queryParameters,
+          <String, String>{'state': 'true'},
+        );
+        expect(controller.notice, 'Shuffle on.');
+        expect(controller.playback!.shuffle, isTrue);
+        await controller.toggleShuffle();
+        await _settle();
+        expect(
+          backend.callsTo('/v1/me/player/shuffle').last.url.queryParameters,
+          <String, String>{'state': 'false'},
+        );
+        expect(controller.notice, 'Shuffle off.');
+        expect(controller.playback!.shuffle, isFalse);
+
+        await controller.cycleRepeat();
+        await _settle();
+        expect(
+          backend.callsTo('/v1/me/player/repeat').single.url.queryParameters,
+          <String, String>{'state': 'context'},
+        );
+        expect(controller.notice, 'Repeat all.');
+        expect(controller.playback!.repeatMode, 'context');
+        await controller.cycleRepeat();
+        await _settle();
+        expect(
+          backend.callsTo('/v1/me/player/repeat').last.url.queryParameters,
+          <String, String>{'state': 'track'},
+        );
+        expect(controller.notice, 'Repeat one track.');
+        expect(controller.playback!.repeatMode, 'track');
+        await controller.cycleRepeat();
+        await _settle();
+        expect(
+          backend.callsTo('/v1/me/player/repeat').last.url.queryParameters,
+          <String, String>{'state': 'off'},
+        );
+        expect(controller.notice, 'Repeat off.');
+        expect(controller.playback!.repeatMode, 'off');
+
+        // A paused track keeps the exact position.
+        backend.isPlaying = false;
+        await controller.refreshPlayback();
+        await _settle();
+        final pausedAt = DateTime.now();
+        expect(
+          controller.playbackPositionAt(
+            pausedAt.add(const Duration(seconds: 30)),
+          ),
+          const Duration(seconds: 75),
+        );
+        expect(
+          controller.playbackPositionAt(pausedAt),
+          const Duration(seconds: 75),
+        );
+
+        // Rejected commands are reported like the other player commands.
+        backend.playStatus = 404;
+        await controller.seekPlayback(const Duration(seconds: 10));
+        await _settle();
+        expect(controller.noticeIsError, isTrue);
+        expect(controller.notice, contains('No active Spotify device found'));
+        backend.playStatus = 204;
+      },
+    );
+
+    test(
       'playlist detail handles 403 and pagination; lists load more pages',
       () async {
         backend.playlistsNext = true;
@@ -2745,10 +2863,7 @@ void main() {
       await tester.tap(find.byKey(const Key('spotify-connect-button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        find.text('Waiting for sign-in in the browser…'),
-        findsOneWidget,
-      );
+      expect(find.text('Waiting for sign-in in the browser…'), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
       expect(controller.authorizing, isTrue);
 

@@ -49,6 +49,7 @@ class SpotifyController extends ChangeNotifier {
   bool _loadingMoreLiked = false;
   int? _likedNextOffset;
   SpotifyPlayback? _playback;
+  DateTime? _playbackSyncedAt;
   List<SpotifyDevice> _devices = const <SpotifyDevice>[];
 
   String _searchQuery = '';
@@ -109,6 +110,25 @@ class SpotifyController extends ChangeNotifier {
   bool get loadingMoreLiked => _loadingMoreLiked;
   SpotifyPlayback? get playback => _playback;
   List<SpotifyDevice> get devices => _devices;
+
+  /// Playback position at [now]. While Spotify is playing, the time since the
+  /// last answer from Spotify is added, so the progress in the player bar
+  /// moves between the five-second polls.
+  Duration playbackPositionAt(DateTime now) {
+    final playback = _playback;
+    if (playback == null) return Duration.zero;
+    final synced = _playbackSyncedAt;
+    if (!playback.isPlaying || synced == null) return playback.progress;
+    final elapsed = now.difference(synced);
+    if (elapsed <= Duration.zero) return playback.progress;
+    final position = playback.progress + elapsed;
+    final duration = playback.duration;
+    if (duration > Duration.zero && position > duration) return duration;
+    return position;
+  }
+
+  /// Playback position right now.
+  Duration get liveProgress => playbackPositionAt(DateTime.now());
 
   String get searchQuery => _searchQuery;
   List<SpotifyTrack> get searchResults => _searchResults;
@@ -185,7 +205,9 @@ class SpotifyController extends ChangeNotifier {
     final provider = this.provider;
     final authenticator = this.authenticator;
     if (provider == null || authenticator == null) {
-      _setError(tr('Spotify is not set up.', 'Spotify ist nicht eingerichtet.'));
+      _setError(
+        tr('Spotify is not set up.', 'Spotify ist nicht eingerichtet.'),
+      );
       return;
     }
     if (clientId != null) {
@@ -314,6 +336,7 @@ class SpotifyController extends ChangeNotifier {
       _likedHasMore = false;
       _likedNextOffset = null;
       _playback = null;
+      _playbackSyncedAt = null;
       _devices = const <SpotifyDevice>[];
       _resetInnerViews();
     }
@@ -402,6 +425,7 @@ class SpotifyController extends ChangeNotifier {
     _likedHasMore = false;
     _loadingMoreLiked = false;
     _playback = null;
+    _playbackSyncedAt = null;
     _devices = const <SpotifyDevice>[];
     _commandBusy = false;
     _playbackBusy = false;
@@ -535,6 +559,7 @@ class SpotifyController extends ChangeNotifier {
       final changed =
           _playbackSignature(playback) != _playbackSignature(_playback);
       _playback = playback;
+      _playbackSyncedAt = DateTime.now();
       if (changed || !silent) _notify();
       if (!silent) unawaited(_refreshDevices());
     } on SpotifyException catch (error) {
@@ -576,6 +601,10 @@ class SpotifyController extends ChangeNotifier {
       playback.duration.inMilliseconds,
     ].join('|');
   }
+
+  /// Reloads the Spotify Connect device list, for example before the device
+  /// menu in the player bar opens.
+  Future<void> refreshDevices() => _refreshDevices();
 
   Future<void> _refreshDevices() async {
     final provider = this.provider;
@@ -707,6 +736,40 @@ class SpotifyController extends ChangeNotifier {
     tr('Previous track.', 'Vorheriger Titel.'),
     (api) => _withToken((token) => api.skipPrevious(token)),
   );
+
+  /// Jumps to [position] in the current Spotify track.
+  Future<void> seekPlayback(Duration position) {
+    final target = position.isNegative ? Duration.zero : position;
+    return _runCommand(
+      tr('Position changed.', 'Position geändert.'),
+      (api) => _withToken((token) => api.seek(token, target)),
+    );
+  }
+
+  /// Turns shuffle on or off in the active Spotify device.
+  Future<void> toggleShuffle() {
+    final next = !(_playback?.shuffle ?? false);
+    return _runCommand(
+      next
+          ? tr('Shuffle on.', 'Zufallswiedergabe an.')
+          : tr('Shuffle off.', 'Zufallswiedergabe aus.'),
+      (api) => _withToken((token) => api.setShuffle(token, next)),
+    );
+  }
+
+  /// Cycles the repeat mode like Rille's own player: off, all, one.
+  Future<void> cycleRepeat() {
+    final next = switch (_playback?.repeatMode ?? 'off') {
+      'context' => 'track',
+      'track' => 'off',
+      _ => 'context',
+    };
+    return _runCommand(switch (next) {
+      'context' => tr('Repeat all.', 'Alle wiederholen.'),
+      'track' => tr('Repeat one track.', 'Einen Titel wiederholen.'),
+      _ => tr('Repeat off.', 'Wiederholen aus.'),
+    }, (api) => _withToken((token) => api.setRepeat(token, next)));
+  }
 
   /// Starts a playlist, or one of its tracks, on the active Spotify device.
   Future<void> playPlaylist(SpotifyPlaylist playlist, {SpotifyTrack? track}) {

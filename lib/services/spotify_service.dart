@@ -501,6 +501,15 @@ abstract class SpotifyApi {
 
   Future<void> skipPrevious(String accessToken);
 
+  /// Jumps to [position] in the current track.
+  Future<void> seek(String accessToken, Duration position);
+
+  /// Turns shuffle on or off.
+  Future<void> setShuffle(String accessToken, bool shuffle);
+
+  /// Sets the repeat mode: `off`, `context` (playlist or album) or `track`.
+  Future<void> setRepeat(String accessToken, String state);
+
   /// Moves the playback to [deviceId] and keeps its current state.
   Future<void> transfer(String accessToken, String deviceId);
 }
@@ -957,6 +966,40 @@ class SpotifyService implements SpotifyApi {
       'POST',
       '/me/player/previous',
       accessToken: accessToken,
+    );
+    _ensureOk(response, playerCommand: true);
+  }
+
+  @override
+  Future<void> seek(String accessToken, Duration position) async {
+    final ms = position.isNegative ? 0 : position.inMilliseconds;
+    final response = await _apiRequest(
+      'PUT',
+      '/me/player/seek',
+      accessToken: accessToken,
+      query: <String, String>{'position_ms': '$ms'},
+    );
+    _ensureOk(response, playerCommand: true);
+  }
+
+  @override
+  Future<void> setShuffle(String accessToken, bool shuffle) async {
+    final response = await _apiRequest(
+      'PUT',
+      '/me/player/shuffle',
+      accessToken: accessToken,
+      query: <String, String>{'state': shuffle ? 'true' : 'false'},
+    );
+    _ensureOk(response, playerCommand: true);
+  }
+
+  @override
+  Future<void> setRepeat(String accessToken, String state) async {
+    final response = await _apiRequest(
+      'PUT',
+      '/me/player/repeat',
+      accessToken: accessToken,
+      query: <String, String>{'state': state},
     );
     _ensureOk(response, playerCommand: true);
   }

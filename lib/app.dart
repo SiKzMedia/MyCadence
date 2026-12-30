@@ -6,6 +6,7 @@ import 'core/l10n.dart';
 import 'state/lastfm_controller.dart';
 import 'state/library_controller.dart';
 import 'state/navigation_controller.dart';
+import 'state/playback_source_controller.dart';
 import 'state/player_controller.dart';
 import 'state/playlist_controller.dart';
 import 'state/search_controller.dart';
@@ -62,6 +63,9 @@ class RilleApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<PlaylistController>(
           create: (_) => playlists ?? PlaylistController(),
+        ),
+        ChangeNotifierProvider<PlaybackSourceController>(
+          create: (_) => PlaybackSourceController(),
         ),
         ChangeNotifierProvider<SpotifyController>(
           create: (_) => spotify ?? SpotifyController(),

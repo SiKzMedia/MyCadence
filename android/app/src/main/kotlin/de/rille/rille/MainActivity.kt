@@ -8,11 +8,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.io.IOException
 
 class MainActivity : FlutterActivity() {
@@ -28,6 +31,9 @@ class MainActivity : FlutterActivity() {
 
     /** Answers `pickFolder` on the sync channel once the folder picker closes. */
     private var pendingSyncFolderResult: MethodChannel.Result? = null
+
+    /** Answers `pickFolder` for music folders once the folder picker closes. */
+    private var pendingMusicFolderResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -53,6 +59,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }.start()
                     }
+                    "pickFolder" -> pickMusicFolder(result)
                     else -> result.notImplemented()
                 }
             }
@@ -154,6 +161,15 @@ class MainActivity : FlutterActivity() {
         MediaNotificationBridge.channel = null
         MediaPlaybackService.stop(applicationContext)
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onDestroy() {
+        // A picker still open cannot answer the destroyed activity anymore.
+        pendingMusicFolderResult = null
+        pendingSyncFolderResult = null
+        pendingPermissionResult = null
+        pendingNotificationPermissionResult = null
+        super.onDestroy()
     }
 
     /** `READ_MEDIA_AUDIO` from Android 13, `READ_EXTERNAL_STORAGE` before. */
@@ -275,6 +291,95 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Opens Android's system folder picker so the user can choose a music
+     * folder in the internal storage or on an SD card. The picked folder is
+     * answered as a normal file path; cloud folders have no such path and
+     * answer with `unsupported_folder`.
+     */
+    private fun pickMusicFolder(result: MethodChannel.Result) {
+        if (pendingMusicFolderResult != null) {
+            result.error("picker_pending", "The folder picker is already open.", null)
+            return
+        }
+        pendingMusicFolderResult = result
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            startActivityForResult(intent, MUSIC_FOLDER_REQUEST)
+        } catch (error: Exception) {
+            pendingMusicFolderResult = null
+            result.error(
+                "picker_failed",
+                "The folder picker could not be opened.",
+                null
+            )
+        }
+    }
+
+    /**
+     * Answers the folder picked in the system picker with a readable folder
+     * path, or with an error for cloud folders and the top of a storage
+     * volume. The mapping itself lives in [FolderPickPaths].
+     */
+    private fun finishMusicFolderPick(resultCode: Int, uri: Uri?) {
+        val result = pendingMusicFolderResult ?: return
+        pendingMusicFolderResult = null
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        val external = Environment.getExternalStorageDirectory()
+        val picked = try {
+            FolderPickPaths.resolve(
+                authority = uri.authority,
+                docId = DocumentsContract.getTreeDocumentId(uri),
+                externalStorage = external.absolutePath,
+                downloads = File(external, Environment.DIRECTORY_DOWNLOADS).absolutePath,
+                volumeRoot = ::volumeRoot,
+                isDirectory = { File(it).isDirectory }
+            )
+        } catch (_: Exception) {
+            FolderPickPaths.Result.Unsupported
+        }
+        when (picked) {
+            is FolderPickPaths.Result.Folder -> result.success(picked.path)
+            is FolderPickPaths.Result.Root -> result.error(
+                "root_folder",
+                "Pick a folder inside the storage.",
+                null
+            )
+            FolderPickPaths.Result.Unsupported -> result.error(
+                "unsupported_folder",
+                "This folder is not on the device's storage.",
+                null
+            )
+        }
+    }
+
+    /** Mount point of a storage volume from the system folder picker. */
+    private fun volumeRoot(volume: String): String? {
+        if (volume.equals("primary", ignoreCase = true)) {
+            return Environment.getExternalStorageDirectory().absolutePath
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val directory = getSystemService(StorageManager::class.java)
+                    ?.storageVolumes
+                    ?.firstOrNull { it.uuid?.equals(volume, ignoreCase = true) == true }
+                    ?.directory
+                if (directory != null && directory.isDirectory) {
+                    return directory.absolutePath
+                }
+            } catch (_: Exception) {
+                // Falls back to the usual mount point below.
+            }
+        }
+        val fallback = File("/storage/$volume")
+        return if (fallback.isDirectory) fallback.absolutePath else null
+    }
+
     private fun pickSyncFolder(result: MethodChannel.Result) {
         if (pendingSyncFolderResult != null) {
             result.error("picker_pending", "The folder picker is already open.", null)
@@ -300,6 +405,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == MUSIC_FOLDER_REQUEST) {
+            finishMusicFolderPick(resultCode, data?.data)
+            return
+        }
         if (requestCode != SYNC_FOLDER_REQUEST) return
         val result = pendingSyncFolderResult ?: return
         pendingSyncFolderResult = null
@@ -407,6 +516,7 @@ class MainActivity : FlutterActivity() {
         private const val NOTIFICATION_PERMISSION_REQUEST = 43829
         private const val IMAGES_PERMISSION_REQUEST = 43830
         private const val SYNC_FOLDER_REQUEST = 43831
+        private const val MUSIC_FOLDER_REQUEST = 43832
         private const val SYNC_FILE_NAME = "rille-abgleich.json"
     }
 }

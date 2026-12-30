@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
 import '../../models/track.dart';
-import '../../services/android_media.dart';
 import '../../services/android_media_notification.dart';
 import '../../services/library_scanner.dart';
 import '../../services/windows_integration.dart';
@@ -192,7 +191,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Returning to the app: sync with the other device and, on Android, pick
-  /// up music that was added while Rille was in the background.
+  /// up music that was added to the library folders while Rille was in the
+  /// background. Folders the user removed stay removed.
   Future<void> _onAppResumed() async {
     if (!mounted) return;
     Provider.of<SyncController?>(context, listen: false)?.onResumed();
@@ -206,11 +206,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     _lastAndroidRefresh = now;
     try {
-      final folders = await AndroidMedia().musicFolders();
-      for (final folder in folders) {
-        await library.addFolder(folder);
-      }
-      if (!mounted) return;
       await library.refresh();
     } catch (_) {
       // The next return to the app tries again.

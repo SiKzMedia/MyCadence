@@ -44,6 +44,11 @@ kotlin {
     }
 }
 
+dependencies {
+    // JVM unit tests for the pure folder picker path mapping.
+    testImplementation("junit:junit:4.13.2")
+}
+
 flutter {
     source = "../.."
 }

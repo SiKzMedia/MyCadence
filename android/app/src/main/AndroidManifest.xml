@@ -16,10 +16,14 @@
     <!-- Notification controls in the status bar: Android 13 and newer. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- requestLegacyExternalStorage lets Rille read music by folder path on
+         Android 10. Android 11 and newer ignore it; there the audio permission
+         gives read access to media files. -->
     <application
         android:label="Rille"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -11,12 +11,12 @@ import '../state/library_controller.dart';
 /// Opens the native folder picker and adds the chosen folder to the library.
 /// Returns a message when the folder could not be added, otherwise `null`.
 ///
-/// On Android the system folder picker only hands out `content://` addresses
-/// that the scanner cannot read. There Rille asks for audio access and adds
-/// the music folders from Android's media database instead.
+/// On Android the system picker hands out `content://` addresses. Rille turns
+/// the picked folder into a normal path there and reads the music with the
+/// audio permission the user granted.
 Future<String?> pickFolderAndAdd(BuildContext context) async {
   final library = context.read<LibraryController>();
-  if (Platform.isAndroid) return _addAndroidFolders(library);
+  if (Platform.isAndroid) return addAndroidFolder(library);
   final initial = library.folders.isNotEmpty ? library.folders.first : null;
   try {
     final uri = await FilePicker.pickDirectory(
@@ -38,23 +38,53 @@ Future<String?> pickFolderAndAdd(BuildContext context) async {
   }
 }
 
-Future<String?> _addAndroidFolders(LibraryController library) async {
-  final media = AndroidMedia();
-  if (!await media.ensureAccess()) {
+/// Asks for audio access, lets the user pick a folder in Android's system
+/// folder picker and adds it to the library. Returns a message when the
+/// folder could not be added, otherwise `null`.
+Future<String?> addAndroidFolder(
+  LibraryController library, {
+  AndroidMedia? media,
+}) async {
+  final android = media ?? AndroidMedia();
+  if (!await android.ensureAccess()) {
     return tr(
       'Rille needs access to your audio files. Allow it in the Android settings.',
       'Rille braucht Zugriff auf deine Audiodateien. Erlaube ihn in den Android-Einstellungen.',
     );
   }
-  final folders = await media.musicFolders();
-  if (folders.isEmpty) {
-    return tr(
-      'No music found. Copy music to your device, for example into the Music folder.',
-      'Keine Musik gefunden. Kopiere Musik auf dein Gerät, zum Beispiel in den Ordner Music.',
-    );
+  final pick = await android.pickFolder();
+  switch (pick.status) {
+    case AndroidFolderPickStatus.cancelled:
+      return null;
+    case AndroidFolderPickStatus.unsupported:
+      return tr(
+        'Rille can only read folders in the internal storage or on the SD card. Pick a folder there.',
+        'Rille kann nur Ordner im internen Speicher oder auf der SD-Karte lesen. Wähle dort einen Ordner.',
+      );
+    case AndroidFolderPickStatus.root:
+      return tr(
+        'Pick a folder inside the storage, for example Music or Download.',
+        'Wähle einen Ordner im Speicher, zum Beispiel Music oder Download.',
+      );
+    case AndroidFolderPickStatus.failed:
+      return tr(
+        'The folder could not be opened.',
+        'Der Ordner konnte nicht geöffnet werden.',
+      );
+    case AndroidFolderPickStatus.picked:
+      final path = pick.path;
+      if (path == null || path.trim().isEmpty) return null;
+      final result = await library.addFolder(path);
+      if (result == AddFolderResult.added &&
+          library.folderTrackCount(path) == 0) {
+        // A folder without visible music is not kept, so the user can pick
+        // another folder without leftovers in the folder list.
+        await library.removeFolder(path);
+        return tr(
+          'No music files were found in this folder.',
+          'In diesem Ordner wurden keine Musikdateien gefunden.',
+        );
+      }
+      return result.message;
   }
-  for (final folder in folders) {
-    await library.addFolder(folder);
-  }
-  return null;
 }

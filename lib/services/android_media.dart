@@ -3,26 +3,66 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+/// What happened when the Android system folder picker closed.
+enum AndroidFolderPickStatus {
+  /// The user picked a folder; [AndroidFolderPick.path] holds its path.
+  picked,
+
+  /// The user closed the picker without picking a folder.
+  cancelled,
+
+  /// The picked folder has no readable path on the device, for example a
+  /// folder on a cloud drive.
+  unsupported,
+
+  /// The user picked the top of the internal storage or an SD card instead
+  /// of a folder inside.
+  root,
+
+  /// The folder picker could not be opened.
+  failed,
+}
+
+/// Outcome of the Android system folder picker.
+class AndroidFolderPick {
+  const AndroidFolderPick(this.status, {this.path});
+
+  final AndroidFolderPickStatus status;
+
+  /// Folder path; set when [status] is [AndroidFolderPickStatus.picked].
+  final String? path;
+}
+
 /// Access to local music on Android.
 ///
 /// Android does not let apps scan arbitrary folders without asking. This class
-/// asks for the audio permission and reads the music folder paths from
-/// Android's media database (MediaStore) through the app's native side
-/// (`rille/android` in `MainActivity.kt`).
+/// asks for the audio permission, opens Android's system folder picker, and
+/// reads the music folders from Android's media database (MediaStore) through
+/// the app's native side (`rille/android` in `MainActivity.kt`).
 class AndroidMedia {
-  AndroidMedia();
+  AndroidMedia({MethodChannel? channel, bool? android})
+    : _channel = channel ?? const MethodChannel('rille/android'),
+      _android = android ?? Platform.isAndroid;
 
-  static const MethodChannel _channel = MethodChannel('rille/android');
+  final MethodChannel _channel;
+  final bool _android;
 
   /// Folder names directly under shared storage that never hold user music
   /// that Rille may read.
   static const String _privateSegment = '/android/';
 
+  /// Top of the internal storage or an SD card, for example
+  /// `/storage/emulated/0` or `/storage/1A2B-3C4D`. Scanning a whole storage
+  /// volume is slow and unreliable, so it is never added as a folder.
+  static final RegExp _storageRoot = RegExp(
+    r'^/storage/(?:emulated/\d+|[^/]+)$',
+  );
+
   /// True when Rille may read audio files. Asks for the permission if needed:
   /// `READ_MEDIA_AUDIO` on Android 13 and newer, `READ_EXTERNAL_STORAGE`
   /// before that.
   Future<bool> ensureAccess() async {
-    if (!Platform.isAndroid) return true;
+    if (!_android) return true;
     try {
       final granted = await _channel.invokeMethod<bool>('ensureAudioAccess');
       return granted ?? false;
@@ -35,7 +75,7 @@ class AndroidMedia {
   /// An empty list means: no access or no music found. Use [ensureAccess] to
   /// tell the two apart.
   Future<List<String>> discoverFolders() async {
-    if (!Platform.isAndroid) return const <String>[];
+    if (!_android) return const <String>[];
     if (!await ensureAccess()) return const <String>[];
     return musicFolders();
   }
@@ -43,7 +83,7 @@ class AndroidMedia {
   /// Folder paths of the audio files in Android's media database, with nested
   /// folders collapsed to their topmost folder.
   Future<List<String>> musicFolders() async {
-    if (!Platform.isAndroid) return const <String>[];
+    if (!_android) return const <String>[];
     try {
       final result = await _channel.invokeMethod<List<Object?>>('audioFolders');
       if (result == null) return const <String>[];
@@ -53,8 +93,41 @@ class AndroidMedia {
     }
   }
 
+  /// Opens Android's system folder picker. The user can pick a folder in the
+  /// internal storage or on an SD card; the picker answers with the folder's
+  /// path. Cloud folders and the top of a storage volume are reported as
+  /// [AndroidFolderPickStatus.unsupported] and [AndroidFolderPickStatus.root]
+  /// because Rille cannot scan them as a folder.
+  Future<AndroidFolderPick> pickFolder() async {
+    if (!_android) {
+      return const AndroidFolderPick(AndroidFolderPickStatus.cancelled);
+    }
+    try {
+      final path = await _channel.invokeMethod<String>('pickFolder');
+      if (path == null || path.trim().isEmpty) {
+        return const AndroidFolderPick(AndroidFolderPickStatus.cancelled);
+      }
+      return AndroidFolderPick(AndroidFolderPickStatus.picked, path: path);
+    } on PlatformException catch (error) {
+      return switch (error.code) {
+        'unsupported_folder' => const AndroidFolderPick(
+          AndroidFolderPickStatus.unsupported,
+        ),
+        'root_folder' => const AndroidFolderPick(AndroidFolderPickStatus.root),
+        // The picker is already open (a second tap); nothing to add.
+        'picker_pending' => const AndroidFolderPick(
+          AndroidFolderPickStatus.cancelled,
+        ),
+        _ => const AndroidFolderPick(AndroidFolderPickStatus.failed),
+      };
+    } catch (_) {
+      return const AndroidFolderPick(AndroidFolderPickStatus.failed);
+    }
+  }
+
   /// Keeps only topmost folders: a folder inside another listed folder is
-  /// dropped, and app-private folders under Android/data are skipped.
+  /// dropped, storage roots and app-private folders under Android/data are
+  /// skipped.
   static List<String> collapseFolders(Iterable<String> folders) {
     final unique = <String>{
       for (final folder in folders)
@@ -64,6 +137,7 @@ class AndroidMedia {
     for (final folder in unique) {
       final key = '${folder.toLowerCase()}/';
       if (key.contains(_privateSegment)) continue;
+      if (_storageRoot.hasMatch(folder)) continue;
       if (kept.any((parent) => key.startsWith('${parent.toLowerCase()}/'))) {
         continue;
       }

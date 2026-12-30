@@ -10,6 +10,7 @@ import '../models/playback_effects.dart';
 import '../models/playback_session.dart';
 import '../models/track.dart';
 import '../services/app_storage.dart';
+import '../services/error_log.dart';
 import '../services/youtube_service.dart';
 import 'playback_engine.dart';
 
@@ -520,6 +521,7 @@ class PlayerController extends ChangeNotifier {
                     'Dieses YouTube-Video konnte nicht geladen werden. '
                         'Prüfe deine Internetverbindung.',
                   ),
+            error: error is YoutubeException ? (error.detail ?? error) : error,
           );
           return;
         }
@@ -555,29 +557,50 @@ class PlayerController extends ChangeNotifier {
       if (_disposed || token != _openToken) return;
       await _reassertEffects();
       _syncGaplessNext();
-    } catch (_) {
+    } catch (error) {
       if (_disposed || token != _openToken) return;
       _holdPausedSignal = false;
       _preparing = false;
-      _failOpen(failedMessage);
+      _failOpen(failedMessage, error: error);
     }
   }
 
-  void _failOpen(String message) {
+  void _failOpen(String message, {Object? error}) {
     _holdPausedSignal = false;
     _signalStarted();
-    _handleFailure(message);
+    _handleFailure(message, error: error);
+  }
+
+  /// Adds a problem with the current track to the local error log.
+  void _logProblem(ErrorLogCategory category, String message, {Object? error}) {
+    final track = currentTrack;
+    final parts = <String>[message];
+    final errorText = error?.toString().trim() ?? '';
+    if (errorText.isNotEmpty && errorText != message) parts.add(errorText);
+    if (track != null) parts.add('${track.title} (${track.path})');
+    ErrorLog.instance.add(category, parts.join(' — '));
   }
 
   /// Handles a failed open or playback error: reports it once, retries a
   /// YouTube stream once with a fresh URL and skips to the next track when
   /// the queue has one. Stops after every track failed once.
-  void _handleFailure(String message, {bool canRefreshYoutube = false}) {
+  void _handleFailure(
+    String message, {
+    bool canRefreshYoutube = false,
+    Object? error,
+  }) {
     _cancelAutoSkip();
     _preparing = false;
     _needsReload = true;
     _playing = false;
     _lastError = message;
+    _logProblem(
+      (currentTrack?.isYouTube ?? false)
+          ? ErrorLogCategory.youtube
+          : ErrorLogCategory.audio,
+      message,
+      error: error,
+    );
     _syncGaplessNext();
     notifyListeners();
     unawaited(_saveSessionNow());
@@ -752,12 +775,20 @@ class PlayerController extends ChangeNotifier {
     try {
       await _engine.seek(Duration.zero);
       await _engine.play();
-    } catch (_) {
+    } catch (error) {
       _playing = false;
       _needsReload = true;
-      _lastError = tr(
+      final message = tr(
         'Playback could not be resumed.',
         'Die Wiedergabe konnte nicht fortgesetzt werden.',
+      );
+      _lastError = message;
+      _logProblem(
+        (currentTrack?.isYouTube ?? false)
+            ? ErrorLogCategory.youtube
+            : ErrorLogCategory.audio,
+        message,
+        error: error,
       );
       notifyListeners();
     }
@@ -811,8 +842,16 @@ class PlayerController extends ChangeNotifier {
     _normalizeVolume = enabled;
     try {
       await _engine.setNormalizeVolume(enabled);
-    } catch (_) {
+    } catch (error) {
       // The engine keeps its previous loudness handling.
+      _logProblem(
+        ErrorLogCategory.audio,
+        tr(
+          'Loudness matching could not be changed.',
+          'Die Lautstärkeanpassung konnte nicht geändert werden.',
+        ),
+        error: error,
+      );
     }
   }
 
@@ -984,8 +1023,16 @@ class PlayerController extends ChangeNotifier {
     try {
       await _engine.setAudioFilter(filter);
       _audioFilter = filter;
-    } catch (_) {
+    } catch (error) {
       // Keep the previous filter so the next settings change retries.
+      _logProblem(
+        ErrorLogCategory.effects,
+        tr(
+          'The audio effect filter could not be applied.',
+          'Der Audio-Effektfilter konnte nicht angewendet werden.',
+        ),
+        error: error,
+      );
     }
   }
 
@@ -995,8 +1042,16 @@ class PlayerController extends ChangeNotifier {
     try {
       await _engine.setSpeed(speed);
       _engineSpeed = speed;
-    } catch (_) {
+    } catch (error) {
       // Keep the previous speed so the next change retries.
+      _logProblem(
+        ErrorLogCategory.effects,
+        tr(
+          'The playback speed could not be changed.',
+          'Die Wiedergabegeschwindigkeit konnte nicht geändert werden.',
+        ),
+        error: error,
+      );
     }
   }
 
@@ -1367,7 +1422,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void _onError(String message) {
-    if (_disposed || _preparing) return;
+    if (_disposed || _preparing || currentTrack == null) return;
     _signalStarted();
     _handleFailure(
       (currentTrack?.isYouTube ?? false)
@@ -1380,6 +1435,7 @@ class PlayerController extends ChangeNotifier {
               'Dieser Titel konnte nicht abgespielt werden.',
             ),
       canRefreshYoutube: true,
+      error: message,
     );
   }
 

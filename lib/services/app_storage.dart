@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n.dart';
 import '../models/app_settings.dart';
+import '../models/error_log_entry.dart';
 import '../models/play_stat.dart';
 import '../models/playback_session.dart';
 import '../models/playlist.dart';
@@ -65,6 +66,7 @@ class AppStorage {
   static const _kLastfmSessionKey = 'mycadence.lastfm.sessionKey.v1';
   static const _kLastfmUsername = 'mycadence.lastfm.username.v1';
   static const _kLastfmPending = 'mycadence.lastfm.pending.v1';
+  static const _kErrorLog = 'mycadence.errorLog.v1';
 
   /// Version of the JSON layout written by [exportUserBackup].
   static const int backupVersion = 1;
@@ -649,6 +651,36 @@ class AppStorage {
       );
     } catch (_) {
       // The queue stays in memory for this session.
+    }
+  }
+
+  /// Local problem log, oldest entry first.
+  Future<List<ErrorLogEntry>> loadErrorLog() async {
+    final raw = (await _prefs).getString(_kErrorLog);
+    if (raw == null || raw.isEmpty) return const <ErrorLogEntry>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <ErrorLogEntry>[];
+      return decoded
+          .map(ErrorLogEntry.tryFromJson)
+          .whereType<ErrorLogEntry>()
+          .toList(growable: false);
+    } catch (_) {
+      return const <ErrorLogEntry>[];
+    }
+  }
+
+  Future<void> saveErrorLog(Iterable<ErrorLogEntry> entries) async {
+    try {
+      final prefs = await _prefs;
+      await prefs.setString(
+        _kErrorLog,
+        jsonEncode(
+          entries.map((entry) => entry.toJson()).toList(growable: false),
+        ),
+      );
+    } catch (_) {
+      // The log stays in memory for this session when saving fails.
     }
   }
 

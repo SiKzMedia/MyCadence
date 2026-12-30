@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/l10n.dart';
 import '../models/track.dart';
+import '../services/error_log.dart';
 import '../services/youtube_service.dart';
 
 /// Search state for the YouTube page.
@@ -62,6 +63,14 @@ class YoutubeController extends ChangeNotifier {
             'MyCadence could not read this YouTube link.',
             'Diesen YouTube-Link konnte ich nicht lesen.',
           );
+          ErrorLog.instance.add(
+            ErrorLogCategory.youtube,
+            tr(
+              'YouTube link could not be read',
+              'YouTube-Link konnte nicht gelesen werden',
+            ),
+            error: query,
+          );
           _notify();
           return;
         }
@@ -80,14 +89,24 @@ class YoutubeController extends ChangeNotifier {
       _results = const <Track>[];
       _searching = false;
       _error = error.message;
+      ErrorLog.instance.add(
+        ErrorLogCategory.youtube,
+        tr('YouTube search failed', 'YouTube-Suche fehlgeschlagen'),
+        error: '${error.detail ?? error.message} — "$query"',
+      );
       _notify();
-    } catch (_) {
+    } catch (error) {
       if (_disposed || id != _requestId) return;
       _results = const <Track>[];
       _searching = false;
       _error = tr(
         'YouTube search is not possible right now. Check your internet connection.',
         'Die YouTube-Suche ist gerade nicht möglich. Prüfe deine Internetverbindung.',
+      );
+      ErrorLog.instance.add(
+        ErrorLogCategory.youtube,
+        tr('YouTube search failed', 'YouTube-Suche fehlgeschlagen'),
+        error: '$error — "$query"',
       );
       _notify();
     }

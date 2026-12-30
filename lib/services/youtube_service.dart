@@ -11,9 +11,13 @@ import 'library_scanner.dart';
 
 /// User-facing error from YouTube search or stream resolution.
 class YoutubeException implements Exception {
-  const YoutubeException(this.message);
+  const YoutubeException(this.message, {this.detail});
 
   final String message;
+
+  /// Technical detail for the local error log, for example the last lines
+  /// that yt-dlp printed. It is not shown to the user directly.
+  final String? detail;
 
   @override
   String toString() => message;
@@ -571,7 +575,10 @@ class YoutubeService implements YoutubeProvider {
     final output = await stdoutFuture;
     final errors = await stderrFuture;
     if (exitCode != 0) {
-      throw YoutubeException(_helperErrorMessage(errors));
+      throw YoutubeException(
+        _helperErrorMessage(errors),
+        detail: _helperErrorDetail(errors),
+      );
     }
     for (final rawLine in output.split(RegExp(r'\r?\n'))) {
       final line = rawLine.trim();
@@ -632,6 +639,20 @@ class YoutubeService implements YoutubeProvider {
       'YouTube could not deliver this video. Try again later.',
       'YouTube konnte dieses Video nicht liefern. Versuche es später erneut.',
     );
+  }
+
+  /// Compact excerpt of the helper output for the local error log, for
+  /// example the last lines yt-dlp printed. Null when there is no text.
+  String? _helperErrorDetail(String stderr) {
+    final lines = stderr
+        .split(RegExp(r'\r?\n'))
+        .map((line) => line.replaceAll(RegExp(r'\s+'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .toList(growable: false);
+    if (lines.isEmpty) return null;
+    final recent = lines.length <= 3 ? lines : lines.sublist(lines.length - 3);
+    final text = recent.join(' | ');
+    return text.length <= 240 ? text : '${text.substring(0, 239).trimRight()}…';
   }
 
   Future<String> _ensureHelper() async {

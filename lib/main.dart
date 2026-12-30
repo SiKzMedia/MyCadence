@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'services/android_media.dart';
 import 'services/app_storage.dart';
+import 'services/error_log.dart';
 import 'services/spotify_service.dart';
 import 'services/youtube_service.dart';
 import 'state/android_youtube_engine.dart';
@@ -29,6 +30,9 @@ Future<void> main() async {
   await AppStorage.migrateLegacyName();
 
   final storage = AppStorage();
+  final errorLog = ErrorLog(storage: storage);
+  ErrorLog.instance = errorLog;
+  await errorLog.initialize();
   final settings = SettingsController(storage: storage);
   await settings.initialize();
 

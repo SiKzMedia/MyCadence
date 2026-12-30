@@ -35,6 +35,8 @@ class FakePlaybackEngine implements PlaybackEngine {
   int clearNextCalls = 0;
   String? queuedNext;
   bool failAudioFilter = false;
+  bool failSpeed = false;
+  bool failNormalizeVolume = false;
   bool _playingState = false;
 
   /// Simulates engines that report 0:00 as soon as media is opened, before a
@@ -140,6 +142,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   @override
   Future<void> setSpeed(double speed) async {
     calls.add('speed');
+    if (failSpeed) throw StateError('speed rejected');
     speeds.add(speed);
   }
 
@@ -159,8 +162,9 @@ class FakePlaybackEngine implements PlaybackEngine {
 
   @override
   Future<void> setNormalizeVolume(bool enabled) async {
-    normalizeVolumeCalls.add(enabled);
     calls.add('normalize:$enabled');
+    if (failNormalizeVolume) throw StateError('normalize rejected');
+    normalizeVolumeCalls.add(enabled);
   }
 
   void emitPosition(Duration position) => _position.add(position);

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,7 @@ import '../core/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/equalizer.dart';
 import '../services/app_storage.dart';
+import '../services/error_log.dart';
 import '../state/library_controller.dart';
 import '../state/player_controller.dart';
 import '../state/playlist_controller.dart';
@@ -133,6 +135,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 const _SyncSection(),
                 const SizedBox(height: 12),
                 const _BackupSection(),
+                const SizedBox(height: 12),
+                const _ErrorLogSection(),
                 const SizedBox(height: 6),
               ],
             ),
@@ -217,8 +221,8 @@ class _Header extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       tr(
-                        'Language, colors, design, cover shape, animations, sound, online features, sync and backup.',
-                        'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
+                        'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.',
+                        'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich, Sicherung und Fehlerprotokoll.',
                       ),
                       style: AppText.small,
                     ),
@@ -1815,6 +1819,208 @@ class _BackupSectionState extends State<_BackupSection> {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows the local problem log and lets the user copy or clear it.
+class _ErrorLogSection extends StatefulWidget {
+  const _ErrorLogSection();
+
+  @override
+  State<_ErrorLogSection> createState() => _ErrorLogSectionState();
+}
+
+class _ErrorLogSectionState extends State<_ErrorLogSection> {
+  String? _status;
+  bool _statusIsError = false;
+
+  void _setStatus(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _status = message;
+      _statusIsError = error;
+    });
+  }
+
+  Future<void> _copy(ErrorLog log) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: log.exportText()));
+      _setStatus(
+        tr(
+          'Error log copied to the clipboard.',
+          'Fehlerprotokoll in die Zwischenablage kopiert.',
+        ),
+      );
+    } catch (_) {
+      _setStatus(
+        tr(
+          'The error log could not be copied.',
+          'Das Fehlerprotokoll konnte nicht kopiert werden.',
+        ),
+        error: true,
+      );
+    }
+  }
+
+  Future<void> _clear(ErrorLog log) async {
+    await log.clear();
+    _setStatus(tr('Error log cleared.', 'Fehlerprotokoll gelöscht.'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final log = ErrorLog.instance;
+    return ListenableBuilder(
+      listenable: log,
+      builder: (context, _) {
+        final entries = log.entries;
+        return _SectionCard(
+          title: tr('Error log', 'Fehlerprotokoll'),
+          subtitle: tr(
+            'Problems with audio, effects and YouTube, stored only on this device.',
+            'Probleme mit Audio, Effekten und YouTube, nur auf diesem Gerät gespeichert.',
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                tr(
+                  'MyCadence keeps the last ${ErrorLog.maxEntries} problems. Copy the list to send it with a problem report. The log is not part of a backup.',
+                  'MyCadence merkt sich die letzten ${ErrorLog.maxEntries} Probleme. Kopiere die Liste, um sie mit einer Fehlermeldung zu schicken. Das Protokoll ist nicht Teil einer Sicherung.',
+                ),
+                style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                key: const ValueKey<String>('error-log-panel'),
+                constraints: const BoxConstraints(maxHeight: 200),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.lineSoft),
+                ),
+                child: entries.isEmpty
+                    ? Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 17,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'No problems recorded.',
+                                'Keine Probleme aufgezeichnet.',
+                              ),
+                              key: const ValueKey<String>('error-log-empty'),
+                              style: AppText.small.copyWith(
+                                color: AppColors.textDim,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : SingleChildScrollView(
+                        primary: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            for (final entry in entries)
+                              _ErrorLogRow(entry: entry),
+                          ],
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: <Widget>[
+                  PillButton(
+                    key: const ValueKey<String>('error-log-copy'),
+                    label: tr('Copy log', 'Protokoll kopieren'),
+                    icon: Icons.copy_rounded,
+                    dense: true,
+                    onPressed: entries.isEmpty
+                        ? null
+                        : () => unawaited(_copy(log)),
+                  ),
+                  PillButton(
+                    key: const ValueKey<String>('error-log-clear'),
+                    label: tr('Clear', 'Leeren'),
+                    icon: Icons.delete_outline_rounded,
+                    dense: true,
+                    primary: false,
+                    onPressed: entries.isEmpty
+                        ? null
+                        : () => unawaited(_clear(log)),
+                  ),
+                ],
+              ),
+              if (_status != null)
+                _NoteRow(text: _status!, error: _statusIsError),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One entry of the error log: category and time above the message.
+class _ErrorLogRow extends StatelessWidget {
+  const _ErrorLogRow({required this.entry});
+
+  final ErrorLogEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                entry.category.label,
+                style: TextStyle(
+                  fontFamily: AppText.family,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  formatErrorLogTime(entry.time),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.small.copyWith(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            entry.message,
+            style: AppText.small.copyWith(
+              fontSize: 11.5,
+              height: 1.4,
+              color: AppColors.textDim,
+            ),
+          ),
         ],
       ),
     );

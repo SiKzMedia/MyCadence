@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/l10n.dart';
+import '../services/error_log.dart';
 import 'playback_engine.dart';
 
 /// Prefix of the pseudo URL that sends YouTube tracks to the embedded player.
@@ -263,6 +264,7 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
   final StreamController<void> _completed = StreamController<void>.broadcast();
   final StreamController<String> _error = StreamController<String>.broadcast();
   bool _isPlaying = false;
+  String? _currentVideoId;
   Duration _lastDuration = Duration.zero;
   int _volume = 100;
   bool _disposed = false;
@@ -358,6 +360,14 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
               'This YouTube video could not be played.',
               'Dieses YouTube-Video konnte nicht abgespielt werden.',
             );
+      // The hidden player reports a timeout at app start even when no video
+      // was requested; only log errors that belong to a video.
+      if (_currentVideoId != null) {
+        ErrorLog.instance.add(
+          ErrorLogCategory.youtube,
+          _youtubePlayerErrorText(code, _currentVideoId),
+        );
+      }
       if (!_error.isClosed) _error.add(text);
     }
   }
@@ -384,6 +394,7 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
       return;
     }
     _lastDuration = Duration.zero;
+    _currentVideoId = videoId;
     _setPlaying(false);
     if (!_position.isClosed) _position.add(Duration.zero);
     final safe = jsonEncode(videoId);
@@ -426,6 +437,51 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
     if (!_duration.isClosed) await _duration.close();
     if (!_completed.isClosed) await _completed.close();
     if (!_error.isClosed) await _error.close();
+  }
+}
+
+/// Plain description of an error code reported by the embedded YouTube
+/// player, for the local error log.
+String _youtubePlayerErrorText(Object? code, String? videoId) {
+  final video = videoId == null || videoId.isEmpty ? '' : ' (Video $videoId)';
+  switch (code) {
+    case 2:
+      return tr(
+            'The YouTube player rejected the video address',
+            'Der YouTube-Player hat die Video-Adresse abgelehnt',
+          ) +
+          video;
+    case 5:
+      return tr(
+            'The YouTube player could not play the video in this WebView',
+            'Der YouTube-Player konnte das Video in dieser WebView nicht abspielen',
+          ) +
+          video;
+    case 100:
+      return tr(
+            'The YouTube video was not found',
+            'Das YouTube-Video wurde nicht gefunden',
+          ) +
+          video;
+    case 101:
+    case 150:
+      return tr(
+            'The video owner does not allow playback outside YouTube',
+            'Der Eigentümer erlaubt die Wiedergabe nicht außerhalb von YouTube',
+          ) +
+          video;
+    case -2:
+      return tr(
+            'The YouTube player did not become ready in time',
+            'Der YouTube-Player war nicht rechtzeitig bereit',
+          ) +
+          video;
+    default:
+      return tr(
+            'The YouTube player reported error code $code',
+            'Der YouTube-Player meldete Fehlercode $code',
+          ) +
+          video;
   }
 }
 

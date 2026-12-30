@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:media_kit/media_kit.dart';
 
+import '../core/l10n.dart';
+import '../services/error_log.dart';
+
 /// Small audio engine boundary so playback logic can be tested without audio.
 abstract class PlaybackEngine {
   Stream<bool> get playingStream;
@@ -150,8 +153,16 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
       try {
         await platform.setProperty('audio-pitch-correction', 'yes');
         await platform.setProperty('speed', speed.toStringAsFixed(4));
-      } catch (_) {
+      } catch (error) {
         // Older libmpv builds without pitch correction keep the old speed.
+        ErrorLog.instance.add(
+          ErrorLogCategory.effects,
+          tr(
+            'Pitch correction or playback speed is not supported by the audio engine.',
+            'Tonhöhenkorrektur oder Wiedergabegeschwindigkeit wird von der Audio-Engine nicht unterstützt.',
+          ),
+          error: error,
+        );
       }
     }
   }
@@ -164,8 +175,16 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
     if (platform is NativePlayer) {
       try {
         await platform.setProperty('replaygain', enabled ? 'track' : 'no');
-      } catch (_) {
+      } catch (error) {
         // Older libmpv builds without ReplayGain simply keep the volume.
+        ErrorLog.instance.add(
+          ErrorLogCategory.audio,
+          tr(
+            'Loudness matching is not supported by the audio engine.',
+            'Die Lautstärkeanpassung wird von der Audio-Engine nicht unterstützt.',
+          ),
+          error: error,
+        );
       }
     }
   }

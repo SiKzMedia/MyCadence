@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
+import '../../services/error_log.dart';
 import '../../services/youtube_service.dart';
 import '../../state/youtube_controller.dart';
 import 'controls.dart';
@@ -52,8 +53,16 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
     YoutubeHelperInfo? info;
     try {
       info = await provider.helperInfo();
-    } catch (_) {
+    } catch (error) {
       info = null;
+      ErrorLog.instance.add(
+        ErrorLogCategory.youtube,
+        tr(
+          'The YouTube helper status could not be read',
+          'Der YouTube-Helfer-Status konnte nicht gelesen werden',
+        ),
+        error: error,
+      );
     }
     if (!mounted) return;
     setState(() {
@@ -70,15 +79,27 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
       _message = null;
     });
     YoutubeHelperUpdate result;
+    Object? failure;
     try {
       result = await provider.updateHelper();
-    } catch (_) {
+    } catch (error) {
+      failure = error;
       result = YoutubeHelperUpdate(
         ok: false,
         message: tr(
           'The YouTube helper could not be updated.',
           'Der YouTube-Helfer konnte nicht aktualisiert werden.',
         ),
+      );
+    }
+    if (!result.ok) {
+      ErrorLog.instance.add(
+        ErrorLogCategory.youtube,
+        tr(
+          'The YouTube helper could not be updated',
+          'Der YouTube-Helfer konnte nicht aktualisiert werden',
+        ),
+        error: failure ?? result.message,
       );
     }
     if (!mounted) return;

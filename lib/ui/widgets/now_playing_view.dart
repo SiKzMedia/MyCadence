@@ -8,9 +8,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
+import '../../models/spotify.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
+import '../../state/navigation_controller.dart';
+import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
+import '../../state/spotify_controller.dart';
 import 'brand_mark.dart';
 import 'controls.dart';
 import 'cover_art.dart';
@@ -18,16 +22,18 @@ import 'lyrics_panel.dart';
 import 'queue_panel.dart';
 import 'seek_row.dart';
 import 'sleep_timer_dialog.dart';
+import 'spotify_controls.dart';
 
-/// Opens the full-window "now playing" view.
-Future<void> showNowPlaying(BuildContext context) {
+/// Opens the full-window "now playing" view for [source], or for the source
+/// the player bar shows when [source] is null.
+Future<void> showNowPlaying(BuildContext context, {PlaybackSource? source}) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: tr('Close now playing', 'Jetzt läuft schließen'),
     barrierColor: AppColors.canvas,
     transitionDuration: AppMotion.dialog,
-    pageBuilder: (_, _, _) => const NowPlayingView(),
+    pageBuilder: (_, _, _) => NowPlayingView(source: source),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
@@ -39,8 +45,29 @@ Future<void> showNowPlaying(BuildContext context) {
   );
 }
 
+/// Full-window now playing view. Rille's own playback (local files and
+/// YouTube) and the Spotify playback share the same layout and shortcuts.
 class NowPlayingView extends StatelessWidget {
-  const NowPlayingView({super.key});
+  const NowPlayingView({super.key, this.source});
+
+  /// Source to show; null follows the source the player bar shows.
+  final PlaybackSource? source;
+
+  @override
+  Widget build(BuildContext context) {
+    final spotifyShown =
+        source == PlaybackSource.spotify ||
+        (source == null &&
+            context.select<PlaybackSourceController, bool>(
+              (controller) => controller.showsSpotify,
+            ));
+    return spotifyShown ? const _SpotifyNowPlaying() : const _LocalNowPlaying();
+  }
+}
+
+/// Rille's own playback: local files and YouTube tracks.
+class _LocalNowPlaying extends StatelessWidget {
+  const _LocalNowPlaying();
 
   @override
   Widget build(BuildContext context) {
@@ -80,17 +107,35 @@ class NowPlayingView extends StatelessWidget {
           backgroundColor: AppColors.canvas,
           body: track == null
               ? _NoTrackView(onClose: () => Navigator.of(context).maybePop())
-              : _NowPlayingBody(track: track),
+              : _NowPlayingLayout(
+                  seed: track.coverSeed,
+                  imagePath: track.coverPath,
+                  imageUrl: track.imageUrl,
+                  detailsBuilder: (large) =>
+                      _Details(track: track, large: large),
+                ),
         ),
       ),
     );
   }
 }
 
-class _NowPlayingBody extends StatelessWidget {
-  const _NowPlayingBody({required this.track});
+/// Artwork, ambient backdrop, top bar and the details column. Rille's own
+/// playback and Spotify bring their own details.
+class _NowPlayingLayout extends StatelessWidget {
+  const _NowPlayingLayout({
+    required this.seed,
+    this.imagePath,
+    this.imageUrl,
+    required this.detailsBuilder,
+  });
 
-  final Track track;
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
+
+  /// Builds the text and controls column; [large] is true in the wide layout.
+  final Widget Function(bool large) detailsBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +145,13 @@ class _NowPlayingBody extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            Positioned.fill(child: _AmbientBackdrop(track: track)),
+            Positioned.fill(
+              child: _AmbientBackdrop(
+                seed: seed,
+                imagePath: imagePath,
+                imageUrl: imageUrl,
+              ),
+            ),
             if (wide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(56, 24, 56, 28),
@@ -125,7 +176,12 @@ class _NowPlayingBody extends StatelessWidget {
                                   math.max(180.0, fitted - 28),
                                 );
                                 return Center(
-                                  child: _Artwork(track: track, size: size),
+                                  child: _Artwork(
+                                    seed: seed,
+                                    imagePath: imagePath,
+                                    imageUrl: imageUrl,
+                                    size: size,
+                                  ),
                                 );
                               },
                             ),
@@ -134,7 +190,7 @@ class _NowPlayingBody extends StatelessWidget {
                           Expanded(
                             flex: 5,
                             child: SingleChildScrollView(
-                              child: _Details(track: track, large: true),
+                              child: detailsBuilder(true),
                             ),
                           ),
                         ],
@@ -151,14 +207,16 @@ class _NowPlayingBody extends StatelessWidget {
                     _TopRow(onClose: () => Navigator.of(context).maybePop()),
                     const SizedBox(height: 18),
                     _Artwork(
-                      track: track,
+                      seed: seed,
+                      imagePath: imagePath,
+                      imageUrl: imageUrl,
                       size: math.max(
                         200,
                         math.min(constraints.maxWidth - 72, 380),
                       ),
                     ),
                     const SizedBox(height: 28),
-                    _Details(track: track, large: false),
+                    detailsBuilder(false),
                   ],
                 ),
               ),
@@ -170,9 +228,11 @@ class _NowPlayingBody extends StatelessWidget {
 }
 
 class _AmbientBackdrop extends StatefulWidget {
-  const _AmbientBackdrop({required this.track});
+  const _AmbientBackdrop({required this.seed, this.imagePath, this.imageUrl});
 
-  final Track track;
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
 
   @override
   State<_AmbientBackdrop> createState() => _AmbientBackdropState();
@@ -195,7 +255,7 @@ class _AmbientBackdropState extends State<_AmbientBackdrop>
   @override
   void didUpdateWidget(covariant _AmbientBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.track.coverSeed != widget.track.coverSeed) {
+    if (oldWidget.seed != widget.seed) {
       _sync();
     }
   }
@@ -226,8 +286,8 @@ class _AmbientBackdropState extends State<_AmbientBackdrop>
 
   @override
   Widget build(BuildContext context) {
-    final track = widget.track;
-    final theme = coverThemeFor(track.coverSeed);
+    final seed = widget.seed;
+    final theme = coverThemeFor(seed);
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
@@ -241,9 +301,9 @@ class _AmbientBackdropState extends State<_AmbientBackdrop>
                 child: Transform.scale(
                   scale: 1.45,
                   child: CoverArt(
-                    seed: track.coverSeed,
-                    imagePath: track.coverPath,
-                    imageUrl: track.imageUrl,
+                    seed: seed,
+                    imagePath: widget.imagePath,
+                    imageUrl: widget.imageUrl,
                     borderRadius: BorderRadius.zero,
                     adaptShape: false,
                   ),
@@ -421,14 +481,21 @@ class _TopRow extends StatelessWidget {
 }
 
 class _Artwork extends StatelessWidget {
-  const _Artwork({required this.track, required this.size});
+  const _Artwork({
+    required this.seed,
+    this.imagePath,
+    this.imageUrl,
+    required this.size,
+  });
 
-  final Track track;
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final theme = coverThemeFor(track.coverSeed);
+    final theme = coverThemeFor(seed);
     final radius = AppLook.circular(26);
     return Container(
       width: size,
@@ -451,9 +518,9 @@ class _Artwork extends StatelessWidget {
         ],
       ),
       child: CoverArt(
-        seed: track.coverSeed,
-        imagePath: track.coverPath,
-        imageUrl: track.imageUrl,
+        seed: seed,
+        imagePath: imagePath,
+        imageUrl: imageUrl,
         borderRadius: radius,
       ),
     );
@@ -781,10 +848,7 @@ class _NoTrackView extends StatelessWidget {
             color: AppColors.faint,
           ),
           const SizedBox(height: 16),
-          Text(
-            tr('Nothing playing', 'Nichts spielt'),
-            style: AppText.title,
-          ),
+          Text(tr('Nothing playing', 'Nichts spielt'), style: AppText.title),
           const SizedBox(height: 8),
           Text(
             tr(
@@ -803,6 +867,412 @@ class _NoTrackView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Spotify playback in the full-window now playing view: the same layout as
+/// Rille's own playback, with Spotify's transport and device switch.
+class _SpotifyNowPlaying extends StatefulWidget {
+  const _SpotifyNowPlaying();
+
+  @override
+  State<_SpotifyNowPlaying> createState() => _SpotifyNowPlayingState();
+}
+
+class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying> {
+  @override
+  void initState() {
+    super.initState();
+    // Pick up devices that joined since the last poll.
+    unawaited(context.read<SpotifyController>().refreshDevices());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spotify = context.watch<SpotifyController>();
+    final current = spotify.playback;
+    final track = current?.track;
+    final busy = spotify.commandBusy;
+
+    void run(Future<void> Function() action) {
+      unawaited(runSpotifyCommand(context, action));
+    }
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.space): () {
+          if (busy) return;
+          run(spotify.togglePlayback);
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, control: true): () {
+          if (track == null || busy) return;
+          run(spotify.skipPrevious);
+        },
+        const SingleActivator(
+          LogicalKeyboardKey.arrowRight,
+          control: true,
+        ): () {
+          if (track == null || busy) return;
+          run(spotify.skipNext);
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: AppColors.canvas,
+          body: current == null || track == null
+              ? _SpotifyIdleView(
+                  onClose: () => Navigator.of(context).maybePop(),
+                )
+              : _NowPlayingLayout(
+                  seed: track.coverSeed,
+                  imageUrl: track.coverUrl,
+                  detailsBuilder: (large) => _SpotifyDetails(
+                    spotify: spotify,
+                    playback: current,
+                    track: track,
+                    large: large,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when Spotify has no track right now: offers to start playback (also
+/// without pressing play in the Spotify app first) or explains a lost session.
+class _SpotifyIdleView extends StatelessWidget {
+  const _SpotifyIdleView({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final spotify = context.watch<SpotifyController>();
+    final connected = spotify.isConnected;
+    final busy = spotify.commandBusy;
+    final hasDevices = spotify.devices.isNotEmpty;
+    final title = !connected
+        ? tr('Spotify is not connected', 'Spotify ist nicht verbunden')
+        : tr('Nothing playing on Spotify', 'Nichts läuft auf Spotify');
+    final hint = !connected
+        ? spotify.error ??
+              tr(
+                'Connect Spotify again on the Spotify page.',
+                'Verbinde Spotify auf der Spotify-Seite erneut.',
+              )
+        : hasDevices
+        ? tr(
+            'Press play to start Spotify on your device.',
+            'Drücke Abspielen, um Spotify auf deinem Gerät zu starten.',
+          )
+        : tr(
+            'No Spotify device found. Open the Spotify app on your phone or computer, then press play here.',
+            'Kein Spotify-Gerät gefunden. Öffne die Spotify-App auf deinem Handy oder Computer und drücke dann hier auf Abspielen.',
+          );
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(
+              Icons.headphones_rounded,
+              size: 42,
+              color: AppColors.faint,
+            ),
+            const SizedBox(height: 16),
+            Text(title, textAlign: TextAlign.center, style: AppText.title),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: AppText.small,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (connected) ...<Widget>[
+                  PlayCircleButton(
+                    key: const Key('spotify-now-playing-toggle'),
+                    playing: false,
+                    busy: busy,
+                    tooltip: tr('Play', 'Abspielen'),
+                    size: 46,
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(
+                            runSpotifyCommand(context, spotify.togglePlayback),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                PillButton(
+                  label: tr('Close', 'Schließen'),
+                  icon: Icons.keyboard_arrow_down_rounded,
+                  primary: false,
+                  dense: true,
+                  onPressed: onClose,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Title, transport and device switch of the Spotify playback.
+class _SpotifyDetails extends StatelessWidget {
+  const _SpotifyDetails({
+    required this.spotify,
+    required this.playback,
+    required this.track,
+    required this.large,
+  });
+
+  final SpotifyController spotify;
+  final SpotifyPlayback playback;
+  final SpotifyTrack track;
+  final bool large;
+
+  void _openSpotifyPage(BuildContext context) {
+    final navigation = Provider.of<NavigationController?>(
+      context,
+      listen: false,
+    );
+    Navigator.of(context).maybePop();
+    navigation?.openSection(AppSection.spotify);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = playback.isPlaying;
+    final shuffle = playback.shuffle;
+    final repeatMode = playback.repeatMode;
+    final busy = spotify.commandBusy;
+    final trackDuration = playback.duration > Duration.zero
+        ? playback.duration
+        : track.duration;
+    final devices = spotify.devices;
+    final device = playback.device;
+    final selectedId = spotify.selectedDevice?.id;
+
+    void run(Future<void> Function() action) {
+      unawaited(runSpotifyCommand(context, action));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            MetaBadge(
+              label: 'Spotify',
+              icon: Icons.headphones_rounded,
+              foreground: AppColors.accent,
+              background: AppColors.accent.withValues(alpha: 0.1),
+            ),
+            if (track.album.isNotEmpty) MetaBadge(label: track.album),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          track.title,
+          textAlign: TextAlign.center,
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.display.copyWith(
+            fontSize: large ? 42 : 28,
+            height: 1.06,
+            letterSpacing: large ? -1.5 : -0.9,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          track.artistLine,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.body.copyWith(
+            fontSize: large ? 18 : 15.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textDim,
+          ),
+        ),
+        SizedBox(height: large ? 30 : 22),
+        SpotifyTicker(
+          spotify: spotify,
+          builder: (context, position, liveDuration) => SeekRow(
+            position: position,
+            duration: liveDuration > Duration.zero
+                ? liveDuration
+                : trackDuration,
+            enabled: !busy,
+            large: true,
+            onSeek: (value) {
+              if (spotify.commandBusy) return;
+              run(() => spotify.seekPlayback(value));
+            },
+          ),
+        ),
+        SizedBox(height: large ? 14 : 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            AppIconButton(
+              key: const Key('spotify-now-playing-shuffle'),
+              icon: Icons.shuffle_rounded,
+              tooltip: shuffle
+                  ? tr('Turn shuffle off', 'Zufallswiedergabe ausschalten')
+                  : tr('Turn shuffle on', 'Zufallswiedergabe einschalten'),
+              active: shuffle,
+              size: 46,
+              iconSize: 22,
+              background: shuffle
+                  ? AppColors.accent.withValues(alpha: 0.12)
+                  : null,
+              onPressed: busy ? null : () => run(spotify.toggleShuffle),
+            ),
+            const SizedBox(width: 10),
+            AppIconButton(
+              key: const Key('spotify-now-playing-previous'),
+              icon: Icons.skip_previous_rounded,
+              tooltip: tr('Previous track', 'Vorheriger Titel'),
+              size: 54,
+              iconSize: 31,
+              color: AppColors.text,
+              onPressed: busy ? null : () => run(spotify.skipPrevious),
+            ),
+            const SizedBox(width: 8),
+            PlayCircleButton(
+              key: const Key('spotify-now-playing-toggle'),
+              playing: playing,
+              busy: busy,
+              tooltip: playing ? 'Pause' : tr('Play', 'Abspielen'),
+              size: 74,
+              onPressed: busy ? null : () => run(spotify.togglePlayback),
+            ),
+            const SizedBox(width: 8),
+            AppIconButton(
+              key: const Key('spotify-now-playing-next'),
+              icon: Icons.skip_next_rounded,
+              tooltip: tr('Next track', 'Nächster Titel'),
+              size: 54,
+              iconSize: 31,
+              color: AppColors.text,
+              onPressed: busy ? null : () => run(spotify.skipNext),
+            ),
+            const SizedBox(width: 10),
+            AppIconButton(
+              key: const Key('spotify-now-playing-repeat'),
+              icon: repeatMode == 'track'
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+              tooltip: switch (repeatMode) {
+                'context' => tr(
+                  'Repeat one track',
+                  'Nur einen Titel wiederholen',
+                ),
+                'track' => tr('Turn repeat off', 'Wiederholen ausschalten'),
+                _ => tr('Turn repeat on', 'Wiederholen einschalten'),
+              },
+              active: repeatMode != 'off',
+              size: 46,
+              iconSize: 24,
+              background: repeatMode != 'off'
+                  ? AppColors.accent.withValues(alpha: 0.12)
+                  : null,
+              onPressed: busy ? null : () => run(spotify.cycleRepeat),
+            ),
+          ],
+        ),
+        SizedBox(height: large ? 22 : 18),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: <Widget>[
+            _SoftAction(
+              icon: Icons.headphones_rounded,
+              label: tr('Spotify page', 'Spotify-Seite'),
+              onTap: () => _openSpotifyPage(context),
+            ),
+          ],
+        ),
+        SizedBox(height: large ? 22 : 18),
+        if (devices.isNotEmpty) ...<Widget>[
+          Text(
+            tr('Play on', 'Wiedergabe auf'),
+            textAlign: TextAlign.center,
+            style: AppText.label.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final item in devices)
+                Tooltip(
+                  message: item.isActive
+                      ? tr(
+                          '${item.typeLabel}: ${item.name} · active',
+                          '${item.typeLabel}: ${item.name} · aktiv',
+                        )
+                      : tr(
+                          'Switch playback to ${item.name}',
+                          'Wiedergabe auf ${item.name} umschalten',
+                        ),
+                  child: FilterPill(
+                    key: Key('spotify-now-playing-device-${item.id}'),
+                    label: item.isActive
+                        ? tr('${item.name} · active', '${item.name} · aktiv')
+                        : item.name,
+                    selected: item.isActive || item.id == selectedId,
+                    onTap: () {
+                      if (busy) return;
+                      run(() => spotify.transferTo(item));
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ] else if (device != null) ...<Widget>[
+          Text(
+            tr(
+              'Device: ${device.name} (${device.typeLabel})',
+              'Gerät: ${device.name} (${device.typeLabel})',
+            ),
+            textAlign: TextAlign.center,
+            style: AppText.small.copyWith(fontSize: 11.5),
+          ),
+        ],
+        if (spotify.freePlan) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            tr(
+              'With Spotify Free you can use playlists, favorites and search. To play and pause you need Spotify Premium.',
+              'Mit Spotify Free kannst du Playlists, Favoriten und die Suche nutzen. Zum Abspielen und Pausieren brauchst du Spotify Premium.',
+            ),
+            textAlign: TextAlign.center,
+            style: AppText.small.copyWith(fontSize: 11.5),
+          ),
+        ],
+      ],
     );
   }
 }

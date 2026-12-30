@@ -43,6 +43,7 @@ import '../widgets/controls.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/sidebar.dart';
+import '../widgets/spotify_controls.dart';
 import '../widgets/top_bar.dart';
 
 /// Main window layout: sidebar, content panel, top bar and player dock.

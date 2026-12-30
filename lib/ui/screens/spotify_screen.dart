@@ -11,11 +11,13 @@ import '../../models/spotify.dart';
 import '../../services/local_playlist_builder.dart';
 import '../../services/spotify_service.dart';
 import '../../state/library_controller.dart';
+import '../../state/playback_source_controller.dart';
 import '../../state/playlist_controller.dart';
 import '../../state/search_controller.dart';
 import '../../state/spotify_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/now_playing_cover.dart';
 import 'layout_utils.dart';
 
 /// Native Spotify page: playlists, favourites, search and remote control.
@@ -1152,7 +1154,10 @@ class _SetupCard extends StatelessWidget {
                       AppIconButton(
                         key: const Key('spotify-copy-redirect-button'),
                         icon: Icons.copy_rounded,
-                        tooltip: tr('Copy redirect URI', 'Redirect-URI kopieren'),
+                        tooltip: tr(
+                          'Copy redirect URI',
+                          'Redirect-URI kopieren',
+                        ),
                         size: 34,
                         iconSize: 17,
                         onPressed: onCopyRedirect,
@@ -1757,7 +1762,10 @@ class _NowPlayingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  tr('Nothing is playing on Spotify', 'Nichts läuft auf Spotify'),
+                  tr(
+                    'Nothing is playing on Spotify',
+                    'Nichts läuft auf Spotify',
+                  ),
                   style: AppText.bodyStrong,
                 ),
                 const SizedBox(height: 4),
@@ -1794,15 +1802,13 @@ class _NowPlayingCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              SizedBox(
-                width: coverSize,
-                height: coverSize,
-                child: CoverArt(
-                  seed: track.coverSeed,
-                  imageUrl: track.coverUrl,
-                  borderRadius: BorderRadius.circular(12),
-                  adaptShape: false,
-                ),
+              NowPlayingCoverButton(
+                seed: track.coverSeed,
+                imageUrl: track.coverUrl,
+                size: coverSize,
+                radius: BorderRadius.circular(12),
+                adaptShape: false,
+                source: PlaybackSource.spotify,
               ),
               const SizedBox(width: 14),
               Expanded(

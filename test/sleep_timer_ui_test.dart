@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:rille/core/app_theme.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/state/library_controller.dart';
+import 'package:rille/state/playback_source_controller.dart';
 import 'package:rille/state/player_controller.dart';
 import 'package:rille/ui/widgets/now_playing_view.dart';
 
@@ -120,6 +121,9 @@ void main() {
           ChangeNotifierProvider<PlayerController>.value(value: player),
           ChangeNotifierProvider<LibraryController>.value(
             value: _FakeLibrary(),
+          ),
+          ChangeNotifierProvider<PlaybackSourceController>(
+            create: (_) => PlaybackSourceController(),
           ),
         ],
         child: MaterialApp(

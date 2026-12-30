@@ -19,6 +19,7 @@ import 'package:rille/state/playlist_controller.dart';
 import 'package:rille/state/settings_controller.dart';
 import 'package:rille/state/spotify_controller.dart';
 import 'package:rille/ui/widgets/controls.dart';
+import 'package:rille/ui/widgets/now_playing_view.dart';
 import 'package:rille/ui/widgets/player_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,11 +47,19 @@ class _FakeSpotifyApi implements SpotifyApi {
     this.playing = true,
     this.withTrack = true,
     this.premium = false,
+    this.album = 'Album A',
+    this.primaryDevice = 'Handy',
   });
 
   bool playing;
   bool withTrack;
   bool premium;
+
+  /// Album name of the playing track, replaceable to test long names.
+  final String album;
+
+  /// Name of the phone device, replaceable to test long names.
+  final String primaryDevice;
 
   /// Simulates an expired sign-in: commands and token refreshes fail with 401.
   bool sessionExpired = false;
@@ -65,19 +74,19 @@ class _FakeSpotifyApi implements SpotifyApi {
 
   static const Duration _length = Duration(minutes: 3);
 
-  static const SpotifyTrack _track = SpotifyTrack(
+  SpotifyTrack get _track => SpotifyTrack(
     id: 'track-1',
     uri: 'spotify:track:track-1',
     title: 'Song A',
-    artists: <String>['Artist A'],
-    album: 'Album A',
+    artists: const <String>['Artist A'],
+    album: album,
     duration: _length,
   );
 
   List<SpotifyDevice> get _devices => <SpotifyDevice>[
     SpotifyDevice(
       id: 'phone-1',
-      name: 'Handy',
+      name: primaryDevice,
       type: 'Smartphone',
       isActive: deviceId == 'phone-1',
     ),
@@ -305,10 +314,14 @@ Future<PlayerController> _pumpBar(
   required PlaybackSourceController source,
   bool showSpotify = false,
   Size size = const Size(1280, 800),
+  YoutubeResolver? youtubeResolver,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final player = PlayerController(FakePlaybackEngine());
+  final player = PlayerController(
+    FakePlaybackEngine(),
+    youtubeResolver: youtubeResolver,
+  );
   await player.ready;
   addTearDown(player.dispose);
   final library = LibraryController();
@@ -320,19 +333,19 @@ Future<PlayerController> _pumpBar(
   );
   if (showSpotify) source.select(PlaybackSource.spotify);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildAppTheme(),
-      home: MultiProvider(
-        providers: <ChangeNotifierProvider<dynamic>>[
-          ChangeNotifierProvider<PlayerController>.value(value: player),
-          ChangeNotifierProvider<SpotifyController>.value(value: spotify),
-          ChangeNotifierProvider<PlaybackSourceController>.value(value: source),
-          ChangeNotifierProvider<LibraryController>.value(value: library),
-          ChangeNotifierProvider<NavigationController>(
-            create: (_) => NavigationController(),
-          ),
-        ],
-        child: const Scaffold(
+    MultiProvider(
+      providers: <ChangeNotifierProvider<dynamic>>[
+        ChangeNotifierProvider<PlayerController>.value(value: player),
+        ChangeNotifierProvider<SpotifyController>.value(value: spotify),
+        ChangeNotifierProvider<PlaybackSourceController>.value(value: source),
+        ChangeNotifierProvider<LibraryController>.value(value: library),
+        ChangeNotifierProvider<NavigationController>(
+          create: (_) => NavigationController(),
+        ),
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        home: const Scaffold(
           body: Align(alignment: Alignment.bottomCenter, child: PlayerBar()),
         ),
       ),
@@ -1074,5 +1087,406 @@ void main() {
       await _unmount(tester);
       await _settle();
     });
+  });
+
+  group('Now playing fullscreen', () {
+    testWidgets(
+      'Spotify cover opens the fullscreen now playing and controls Spotify',
+      (tester) async {
+        final api = _FakeSpotifyApi();
+        final spotify = await _connect(api);
+        addTearDown(spotify.dispose);
+        final source = PlaybackSourceController();
+        addTearDown(source.dispose);
+
+        await _pumpBar(
+          tester,
+          spotify: spotify,
+          source: source,
+          showSpotify: true,
+        );
+        final cover = find.byTooltip('Open now playing');
+        expect(cover, findsOneWidget);
+
+        await tester.tap(cover);
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        final fullscreen = find.byType(NowPlayingView);
+        expect(fullscreen, findsOneWidget);
+        Finder inFullscreen(Finder matching) =>
+            find.descendant(of: fullscreen, matching: matching);
+        expect(inFullscreen(find.text('Song A')), findsOneWidget);
+        expect(inFullscreen(find.text('Artist A')), findsOneWidget);
+        expect(inFullscreen(find.text('Spotify')), findsOneWidget);
+        expect(inFullscreen(find.text('Album A')), findsOneWidget);
+
+        // Pause and resume.
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settleUi(tester);
+        expect(api.calls, contains('pause'));
+        expect(spotify.playback!.isPlaying, isFalse);
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settleUi(tester);
+        expect(api.calls, contains('play'));
+        expect(spotify.playback!.isPlaying, isTrue);
+
+        // Previous and next.
+        await tester.tap(find.byKey(const Key('spotify-now-playing-next')));
+        await _settleUi(tester);
+        expect(api.calls, contains('next'));
+        await tester.tap(find.byKey(const Key('spotify-now-playing-previous')));
+        await _settleUi(tester);
+        expect(api.calls, contains('previous'));
+
+        // Shuffle and repeat.
+        await tester.tap(find.byKey(const Key('spotify-now-playing-shuffle')));
+        await _settleUi(tester);
+        expect(api.calls, contains('shuffle:true'));
+        expect(spotify.playback!.shuffle, isTrue);
+        await tester.tap(find.byKey(const Key('spotify-now-playing-repeat')));
+        await _settleUi(tester);
+        expect(api.calls, contains('repeat:context'));
+        await tester.tap(find.byKey(const Key('spotify-now-playing-repeat')));
+        await _settleUi(tester);
+        expect(api.calls, contains('repeat:track'));
+        expect(
+          inFullscreen(find.byIcon(Icons.repeat_one_rounded)),
+          findsOneWidget,
+        );
+
+        // Seek with the progress slider of the fullscreen view.
+        final slider = tester.widget<Slider>(
+          inFullscreen(find.byType(Slider)).first,
+        );
+        slider.onChanged!(0.5);
+        slider.onChangeEnd!(0.5);
+        await _settleUi(tester);
+        expect(api.lastSeek, const Duration(milliseconds: 90000));
+
+        // Escape closes the view again.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _settleUi(tester);
+        expect(find.byType(NowPlayingView), findsNothing);
+        expect(tester.takeException(), isNull);
+        await _unmount(tester);
+      },
+    );
+
+    testWidgets('fullscreen Spotify view switches the device', (tester) async {
+      final api = _FakeSpotifyApi();
+      final spotify = await _connect(api);
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+
+      await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        showSpotify: true,
+      );
+      await tester.tap(find.byTooltip('Open now playing'));
+      await _settleUi(tester);
+      final fullscreen = find.byType(NowPlayingView);
+      expect(spotify.devices, hasLength(2));
+      expect(
+        find.descendant(of: fullscreen, matching: find.text('Handy · active')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const Key('spotify-now-playing-device-pc-1')),
+      );
+      await _settleUi(tester);
+      expect(api.calls, contains('transfer:pc-1'));
+      expect(spotify.noticeIsError, isFalse);
+      expect(spotify.playback!.device!.name, 'Büro-PC');
+      expect(
+        find.descendant(
+          of: fullscreen,
+          matching: find.text('Büro-PC · active'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+      'fullscreen Spotify view fits the phone layout from the compact bar',
+      (tester) async {
+        const longAlbum =
+            'A Very Long Album Name That Would Not Fit On A Phone Screen '
+            '(Deluxe Remastered Edition)';
+        const longDevice = 'Living Room Speaker With A Long Device Name';
+        final api = _FakeSpotifyApi(
+          album: longAlbum,
+          primaryDevice: longDevice,
+        );
+        final spotify = await _connect(api);
+        addTearDown(spotify.dispose);
+        final source = PlaybackSourceController();
+        addTearDown(source.dispose);
+
+        await _pumpBar(
+          tester,
+          spotify: spotify,
+          source: source,
+          showSpotify: true,
+          size: const Size(390, 844),
+        );
+
+        // The cover of the compact bar opens the fullscreen view.
+        await tester.tap(find.byTooltip('Open now playing'));
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        final fullscreen = find.byType(NowPlayingView);
+        expect(fullscreen, findsOneWidget);
+        Finder inFullscreen(Finder matching) =>
+            find.descendant(of: fullscreen, matching: matching);
+        expect(inFullscreen(find.text('Song A')), findsOneWidget);
+        expect(inFullscreen(find.text('Spotify')), findsOneWidget);
+        // Long album and device names stay inside the phone width.
+        expect(inFullscreen(find.text(longAlbum)), findsOneWidget);
+        expect(inFullscreen(find.text('$longDevice · active')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settleUi(tester);
+        expect(api.calls, contains('pause'));
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settleUi(tester);
+        expect(api.calls, contains('play'));
+
+        // Device pills sit below the controls and scroll into view.
+        final pc = find.byKey(const Key('spotify-now-playing-device-pc-1'));
+        await tester.ensureVisible(pc);
+        await tester.pump();
+        await tester.tap(pc);
+        await _settleUi(tester);
+        expect(api.calls, contains('transfer:pc-1'));
+        expect(spotify.playback!.device!.name, 'Büro-PC');
+        expect(tester.takeException(), isNull);
+
+        // Escape closes the view and the compact bar is back.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _settleUi(tester);
+        expect(find.byType(NowPlayingView), findsNothing);
+        expect(find.byKey(const Key('spotify-bar-toggle')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _unmount(tester);
+      },
+    );
+
+    testWidgets(
+      'fullscreen Spotify view explains Free limits and shows rejected commands',
+      (tester) async {
+        final api = _FakeSpotifyApi(premium: true);
+        final spotify = await _connect(api);
+        addTearDown(spotify.dispose);
+        final source = PlaybackSourceController();
+        addTearDown(source.dispose);
+        expect(spotify.freePlan, isTrue);
+
+        await _pumpBar(
+          tester,
+          spotify: spotify,
+          source: source,
+          showSpotify: true,
+        );
+        await tester.tap(find.byTooltip('Open now playing'));
+        await _settleUi(tester);
+        final fullscreen = find.byType(NowPlayingView);
+        expect(
+          find.textContaining('With Spotify Free you can use playlists'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settleUi(tester);
+        expect(api.calls, isNot(contains('pause')));
+        expect(spotify.noticeIsError, isTrue);
+        // The snackbar is shown in the fullscreen view as well as behind it.
+        expect(
+          find.descendant(
+            of: fullscreen,
+            matching: find.textContaining('requires Spotify Premium'),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await _unmount(tester);
+      },
+    );
+
+    testWidgets(
+      'fullscreen Spotify shortcuts work and the idle view starts playback',
+      (tester) async {
+        final api = _FakeSpotifyApi();
+        final spotify = await _connect(api);
+        addTearDown(spotify.dispose);
+        final source = PlaybackSourceController();
+        addTearDown(source.dispose);
+
+        await _pumpBar(
+          tester,
+          spotify: spotify,
+          source: source,
+          showSpotify: true,
+        );
+        await tester.tap(find.byTooltip('Open now playing'));
+        await _settleUi(tester);
+        final fullscreen = find.byType(NowPlayingView);
+        expect(fullscreen, findsOneWidget);
+
+        // Space pauses and resumes, Ctrl+Right skips to the next track.
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await _settleUi(tester);
+        expect(api.calls, contains('pause'));
+        expect(spotify.playback!.isPlaying, isFalse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await _settleUi(tester);
+        expect(api.calls, contains('play'));
+        expect(spotify.playback!.isPlaying, isTrue);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await _settleUi(tester);
+        expect(api.calls, contains('next'));
+
+        // Playback disappears (for example the Spotify app restarted): the
+        // view explains it and its play button starts Spotify again.
+        api.withTrack = false;
+        api.playing = false;
+        await spotify.refreshPlayback();
+        await _settle();
+        await _settleUi(tester);
+        expect(
+          find.descendant(
+            of: fullscreen,
+            matching: find.text('Nothing playing on Spotify'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
+        await _settle();
+        await _settleUi(tester);
+        expect(api.calls, contains('play'));
+        expect(spotify.playback!.isPlaying, isTrue);
+        expect(
+          find.descendant(of: fullscreen, matching: find.text('Song A')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await _unmount(tester);
+        await _settle();
+      },
+    );
+
+    testWidgets('YouTube tracks open the fullscreen now playing from the bar', (
+      tester,
+    ) async {
+      final spotify = SpotifyController(
+        provider: _FakeSpotifyApi(),
+        authenticator: _FakeAuthenticator(),
+        storage: AppStorage(),
+      );
+      await spotify.initialize();
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+      final player = await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        youtubeResolver: (id, {bool refresh = false}) async =>
+            'https://example.test/$id.webm',
+      );
+      final video = Track(
+        path: 'youtube:abc123',
+        title: 'Video Song',
+        artist: 'Kanal',
+        albumTag: null,
+        albumArtistTag: null,
+        coverPath: null,
+        duration: const Duration(minutes: 3),
+        year: null,
+        trackNumber: null,
+        discNumber: null,
+        genre: 'YouTube',
+        sizeBytes: 0,
+        modifiedAt: DateTime(2024, 1, 1),
+        rootFolder: 'YouTube',
+        youtubeId: 'abc123',
+        imageUrl: 'https://i.ytimg.com/vi/abc123/hqdefault.jpg',
+      );
+      await player.playTracks(<Track>[video]);
+      await _settleUi(tester);
+      expect(find.text('Video Song'), findsOneWidget);
+      expect(source.showsSpotify, isFalse);
+
+      await tester.tap(find.byTooltip('Open now playing'));
+      await _settleUi(tester);
+      expect(tester.takeException(), isNull);
+      final fullscreen = find.byType(NowPlayingView);
+      expect(fullscreen, findsOneWidget);
+      Finder inFullscreen(Finder matching) =>
+          find.descendant(of: fullscreen, matching: matching);
+      expect(inFullscreen(find.text('Video Song')), findsOneWidget);
+      expect(inFullscreen(find.text('Kanal')), findsOneWidget);
+      expect(inFullscreen(find.text('YouTube')), findsOneWidget);
+      expect(find.text('Single track'), findsNothing);
+      expect(find.text('Album'), findsNothing);
+      expect(inFullscreen(find.text('Lyrics')), findsOneWidget);
+
+      // The controls drive the YouTube track like a local one.
+      await tester.tap(inFullscreen(find.byIcon(Icons.pause_rounded)));
+      await _settleUi(tester);
+      expect(player.playing, isFalse);
+      await tester.tap(inFullscreen(find.byIcon(Icons.play_arrow_rounded)));
+      await _settleUi(tester);
+      expect(player.playing, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settleUi(tester);
+      expect(find.byType(NowPlayingView), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+      'the local cover keeps showing Rille\'s playback while Spotify is connected',
+      (tester) async {
+        final api = _FakeSpotifyApi();
+        final spotify = await _connect(api);
+        addTearDown(spotify.dispose);
+        final source = PlaybackSourceController();
+        addTearDown(source.dispose);
+        final player = await _pumpBar(tester, spotify: spotify, source: source);
+        await player.playTracks(<Track>[_localTrack('C:/Musik/Lied.mp3')]);
+        await _settleUi(tester);
+        expect(find.text('Lied'), findsOneWidget);
+        expect(source.showsSpotify, isFalse);
+
+        await tester.tap(find.byTooltip('Open now playing'));
+        await _settleUi(tester);
+        final fullscreen = find.byType(NowPlayingView);
+        expect(fullscreen, findsOneWidget);
+        expect(
+          find.descendant(of: fullscreen, matching: find.text('Lied')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: fullscreen, matching: find.text('Song A')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('spotify-now-playing-toggle')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        await _unmount(tester);
+      },
+    );
   });
 }

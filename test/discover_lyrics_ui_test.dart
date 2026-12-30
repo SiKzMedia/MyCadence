@@ -266,6 +266,61 @@ void main() {
       await tester.pump();
       expect(find.text('No lyrics found.'), findsOneWidget);
     });
+
+    testWidgets('explains that YouTube videos have no lyrics', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final engine = FakePlaybackEngine();
+      final player = PlayerController(engine);
+      addTearDown(player.dispose);
+      addTearDown(engine.dispose);
+      final video = Track(
+        path: 'youtube:abc123',
+        title: 'Video Song',
+        artist: 'Kanal',
+        albumTag: null,
+        albumArtistTag: null,
+        coverPath: null,
+        duration: const Duration(minutes: 3),
+        year: null,
+        trackNumber: null,
+        discNumber: null,
+        genre: 'YouTube',
+        sizeBytes: 0,
+        modifiedAt: DateTime(2024, 1, 1),
+        rootFolder: 'YouTube',
+        youtubeId: 'abc123',
+        imageUrl: 'https://i.ytimg.com/vi/abc123/hqdefault.jpg',
+      );
+      await player.playTracks(<Track>[video]);
+
+      var loads = 0;
+      Future<Lyrics?> loader(String path) async {
+        loads++;
+        return null;
+      }
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: <ChangeNotifierProvider<dynamic>>[
+            ChangeNotifierProvider<PlayerController>.value(value: player),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: Scaffold(body: LyricsPanel(loader: loader)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Video Song · Kanal'), findsOneWidget);
+      expect(find.text('No lyrics for YouTube videos.'), findsOneWidget);
+      expect(find.textContaining('Place an .lrc file'), findsNothing);
+      expect(loads, 0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 
   group('MiniPlayer', () {

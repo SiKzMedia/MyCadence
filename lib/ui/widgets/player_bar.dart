@@ -9,15 +9,14 @@ import '../../core/l10n.dart';
 import '../../models/spotify.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
-import '../../state/navigation_controller.dart';
 import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
 import '../../state/spotify_controller.dart';
 import 'controls.dart';
-import 'cover_art.dart';
-import 'now_playing_view.dart';
+import 'now_playing_cover.dart';
 import 'queue_panel.dart';
 import 'seek_row.dart';
+import 'spotify_controls.dart';
 
 /// Persistent player dock at the bottom of the window.
 ///
@@ -47,28 +46,6 @@ class PlayerBar extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-/// Runs a Spotify command and shows a rejected command as a snackbar, so
-/// errors are visible above the bar and not only on the Spotify page.
-Future<void> runSpotifyCommand(
-  BuildContext context,
-  Future<void> Function() action,
-) async {
-  final spotify = context.read<SpotifyController>();
-  await action();
-  if (!context.mounted) return;
-  final notice = spotify.notice;
-  if (spotify.noticeIsError && notice != null) {
-    showAppSnack(context, notice, error: true);
-    return;
-  }
-  // An expired sign-in ends the session without a notice: say why the
-  // command failed and the bar went back to Rille's player.
-  final error = spotify.error;
-  if (!spotify.isConnected && error != null) {
-    showAppSnack(context, error, error: true);
   }
 }
 
@@ -425,7 +402,7 @@ class _SpotifyTransport extends StatelessWidget {
               : null,
         ),
         const SizedBox(height: 2),
-        _SpotifyTicker(
+        SpotifyTicker(
           spotify: spotify,
           builder: (context, position, duration) => SeekRow(
             position: position,
@@ -440,68 +417,6 @@ class _SpotifyTransport extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Rebuilds its child every second while Spotify plays, so the progress
-/// moves smoothly between the five-second polls.
-class _SpotifyTicker extends StatefulWidget {
-  const _SpotifyTicker({required this.spotify, required this.builder});
-
-  final SpotifyController spotify;
-  final Widget Function(
-    BuildContext context,
-    Duration position,
-    Duration duration,
-  )
-  builder;
-
-  @override
-  State<_SpotifyTicker> createState() => _SpotifyTickerState();
-}
-
-class _SpotifyTickerState extends State<_SpotifyTicker> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncTimer();
-  }
-
-  @override
-  void didUpdateWidget(covariant _SpotifyTicker oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncTimer();
-  }
-
-  void _syncTimer() {
-    final playing = widget.spotify.playback?.isPlaying ?? false;
-    if (playing && _timer == null) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
-    } else if (!playing && _timer != null) {
-      _timer?.cancel();
-      _timer = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _timer = null;
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final playback = widget.spotify.playback;
-    return widget.builder(
-      context,
-      widget.spotify.liveProgress,
-      playback?.duration ?? Duration.zero,
     );
   }
 }
@@ -538,48 +453,12 @@ class _SpotifyNowPlayingInfo extends StatelessWidget {
         ),
       );
     } else {
-      final radius = AppLook.circular(12);
-      cover = Tooltip(
-        message: tr('Open Spotify', 'Spotify öffnen'),
-        child: HoverBuilder(
-          builder: (context, hovered) {
-            return GestureDetector(
-              onTap: () => Provider.of<NavigationController?>(
-                context,
-                listen: false,
-              )?.openSection(AppSection.spotify),
-              child: SizedBox(
-                width: 54,
-                height: 54,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    CoverArt(
-                      seed: track.coverSeed,
-                      imageUrl: track.coverUrl,
-                      borderRadius: radius,
-                    ),
-                    AnimatedOpacity(
-                      opacity: hovered ? 1 : 0,
-                      duration: AppMotion.duration(140),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.48),
-                          borderRadius: radius,
-                        ),
-                        child: const Icon(
-                          Icons.headphones_rounded,
-                          color: AppColors.text,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
+      cover = NowPlayingCoverButton(
+        seed: track.coverSeed,
+        imageUrl: track.coverUrl,
+        size: 54,
+        radius: AppLook.circular(12),
+        source: PlaybackSource.spotify,
       );
     }
 
@@ -1001,7 +880,7 @@ class _CompactBar extends StatelessWidget {
           ),
         ),
         if (spotifyShown)
-          _SpotifyTicker(
+          SpotifyTicker(
             spotify: spotify,
             builder: (context, position, duration) => _ProgressLine(
               fraction: duration > Duration.zero
@@ -1076,46 +955,13 @@ class _NowPlayingInfo extends StatelessWidget {
         ),
       );
     } else {
-      final radius = AppLook.circular(12);
-      cover = Tooltip(
-        message: tr('Open now playing', 'Jetzt läuft öffnen'),
-        child: HoverBuilder(
-          builder: (context, hovered) {
-            return GestureDetector(
-              onTap: () => unawaited(showNowPlaying(context)),
-              child: SizedBox(
-                width: 54,
-                height: 54,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    CoverArt(
-                      seed: current.coverSeed,
-                      imagePath: current.coverPath,
-                      imageUrl: current.imageUrl,
-                      borderRadius: radius,
-                    ),
-                    AnimatedOpacity(
-                      opacity: hovered ? 1 : 0,
-                      duration: AppMotion.duration(140),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.48),
-                          borderRadius: radius,
-                        ),
-                        child: const Icon(
-                          Icons.open_in_full_rounded,
-                          color: AppColors.text,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
+      cover = NowPlayingCoverButton(
+        seed: current.coverSeed,
+        imagePath: current.coverPath,
+        imageUrl: current.imageUrl,
+        size: 54,
+        radius: AppLook.circular(12),
+        source: PlaybackSource.local,
       );
     }
 

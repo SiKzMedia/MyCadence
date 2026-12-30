@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'package:rille/models/artist.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/ui/widgets/album_card.dart';
 import 'package:rille/ui/widgets/artist_card.dart';
+import 'package:rille/ui/widgets/seek_row.dart';
 
 Track _track(String title) {
   final slug = title.toLowerCase();
@@ -124,6 +127,57 @@ void main() {
     await tester.pump();
     expect(opened, 2);
     expect(played, 0);
+    semantics.dispose();
+  });
+
+  testWidgets('SeekRow reports the position and steps to screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final seeks = <Duration>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeekRow(
+          position: const Duration(seconds: 30),
+          duration: const Duration(minutes: 3),
+          onSeek: seeks.add,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final label = find.bySemanticsLabel('Playback position');
+    expect(label, findsOneWidget);
+    final node = tester.getSemantics(label);
+    expect(node.value, '0:30');
+    expect(node.increasedValue, '0:39');
+    expect(node.decreasedValue, '0:21');
+
+    final semanticsFinder = find.semantics.byLabel(RegExp('Playback position'));
+    tester.semantics.performAction(semanticsFinder, SemanticsAction.increase);
+    await tester.pump();
+    expect(seeks, <Duration>[const Duration(seconds: 39)]);
+    tester.semantics.performAction(semanticsFinder, SemanticsAction.decrease);
+    await tester.pump();
+    expect(seeks.last, const Duration(seconds: 21));
+
+    // A disabled seek row has no actions and is not enabled.
+    await tester.pumpWidget(
+      _wrap(
+        SeekRow(
+          position: const Duration(seconds: 30),
+          duration: const Duration(minutes: 3),
+          enabled: false,
+          onSeek: seeks.add,
+        ),
+      ),
+    );
+    await tester.pump();
+    final disabled = tester
+        .getSemantics(find.bySemanticsLabel('Playback position'))
+        .getSemanticsData();
+    expect(disabled.hasAction(SemanticsAction.increase), isFalse);
+    expect(disabled.hasAction(SemanticsAction.decrease), isFalse);
     semantics.dispose();
   });
 }

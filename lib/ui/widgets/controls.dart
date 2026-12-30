@@ -524,13 +524,19 @@ class MetaBadge extends StatelessWidget {
             Icon(icon, size: 13, color: foreground),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppText.family,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: foreground,
+          // Long labels such as album names shorten with an ellipsis instead
+          // of overflowing the row on narrow screens.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: AppText.family,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: foreground,
+              ),
             ),
           ),
         ],

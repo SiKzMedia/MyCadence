@@ -15,6 +15,7 @@ import 'package:rille/state/search_controller.dart';
 import 'package:rille/state/spotify_controller.dart';
 import 'package:rille/ui/screens/spotify_screen.dart';
 import 'package:rille/ui/widgets/controls.dart';
+import 'package:rille/ui/widgets/now_playing_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _validId = '0123456789abcdef0123456789abcdef';
@@ -701,14 +702,14 @@ Future<LibrarySearchController> _pump(
 ) async {
   final search = LibrarySearchController();
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildAppTheme(),
-      home: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<SpotifyController>.value(value: controller),
-          ChangeNotifierProvider<LibrarySearchController>.value(value: search),
-        ],
-        child: const Scaffold(body: SpotifyScreen()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<SpotifyController>.value(value: controller),
+        ChangeNotifierProvider<LibrarySearchController>.value(value: search),
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        home: const Scaffold(body: SpotifyScreen()),
       ),
     ),
   );
@@ -3067,6 +3068,46 @@ void main() {
       expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
       expect(find.text('Song A'), findsOneWidget);
       expect(find.text('Handy · active'), findsOneWidget);
+
+      await _unmount(tester, controller);
+    });
+
+    testWidgets('the now playing card opens the full-screen now playing view', (
+      tester,
+    ) async {
+      final backend = _FakeBackend();
+      final controller = _controller(backend);
+      await controller.initialize();
+      await controller.connect(clientId: _validId);
+      await _settle();
+      await _pump(tester, controller);
+
+      expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
+      expect(find.byTooltip('Open now playing'), findsOneWidget);
+      await tester.tap(find.byTooltip('Open now playing'));
+      await _settleUi(tester);
+      expect(tester.takeException(), isNull);
+      final fullscreen = find.byType(NowPlayingView);
+      expect(fullscreen, findsOneWidget);
+      expect(
+        find.descendant(of: fullscreen, matching: find.text('Song A')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: fullscreen, matching: find.text('Artist A')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('spotify-now-playing-toggle')),
+        findsOneWidget,
+      );
+
+      // The close button returns to the Spotify page.
+      await tester.tap(find.text('Close'));
+      await _settleUi(tester);
+      expect(find.byType(NowPlayingView), findsNothing);
+      expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await _unmount(tester, controller);
     });

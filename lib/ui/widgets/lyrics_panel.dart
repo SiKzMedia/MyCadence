@@ -210,6 +210,9 @@ class _LyricsPanelState extends State<LyricsPanel> {
       );
     }
     if (lyrics == null || lyrics.isEmpty) {
+      // YouTube tracks stream from the web and have no audio file or tag to
+      // read lyrics from.
+      final isYouTube = player.currentTrack?.isYouTube ?? false;
       return Padding(
         padding: const EdgeInsets.fromLTRB(28, 26, 28, 34),
         child: Column(
@@ -218,16 +221,26 @@ class _LyricsPanelState extends State<LyricsPanel> {
             Icon(Icons.lyrics_outlined, size: 36, color: AppColors.faint),
             const SizedBox(height: 14),
             Text(
-              tr('No lyrics found.', 'Kein Liedtext gefunden.'),
+              isYouTube
+                  ? tr(
+                      'No lyrics for YouTube videos.',
+                      'Kein Liedtext für YouTube-Videos.',
+                    )
+                  : tr('No lyrics found.', 'Kein Liedtext gefunden.'),
               style: AppText.bodyStrong,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              tr(
-                'Place an .lrc file with the same name next to the audio file, or store the text in the lyrics tag of the track.',
-                'Lege eine .lrc-Datei mit demselben Namen neben die Audiodatei oder speichere den Text im Liedtext-Tag des Titels.',
-              ),
+              isYouTube
+                  ? tr(
+                      'Rille shows lyrics for local music with an .lrc file or a lyrics tag.',
+                      'Liedtexte zeigt Rille für lokale Musik mit .lrc-Datei oder Liedtext-Tag.',
+                    )
+                  : tr(
+                      'Place an .lrc file with the same name next to the audio file, or store the text in the lyrics tag of the track.',
+                      'Lege eine .lrc-Datei mit demselben Namen neben die Audiodatei oder speichere den Text im Liedtext-Tag des Titels.',
+                    ),
               textAlign: TextAlign.center,
               style: AppText.small.copyWith(height: 1.45),
             ),

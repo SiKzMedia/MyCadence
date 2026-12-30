@@ -251,9 +251,12 @@ void FlutterWindow::ShowMainWindow() {
   ::SetForegroundWindow(hwnd);
 }
 
-void FlutterWindow::Localized(const wchar_t* en, const wchar_t* de,
-                              const wchar_t* cs, const wchar_t* es,
-                              const wchar_t* it, const wchar_t* fr) const {
+const wchar_t* FlutterWindow::Localized(const wchar_t* en,
+                                        const wchar_t* de,
+                                        const wchar_t* cs,
+                                        const wchar_t* es,
+                                        const wchar_t* it,
+                                        const wchar_t* fr) const {
   if (language_ == "de") return de;
   if (language_ == "cs") return cs;
   if (language_ == "es") return es;

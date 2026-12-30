@@ -35,34 +35,16 @@ enum BackdropPreset {
 
 /// Overall interface design.
 enum UiDesign {
-  classic('Classic', 'Klassisch'),
-  liquidGlass('Liquid glass', 'Liquid Glass');
+  /// Very round, flat panels with muted colours and a single accent.
+  minimal('Minimal', 'Minimal'),
+
+  /// The earlier opaque dark look with thin lines and smaller corners.
+  classic('Classic', 'Klassisch');
 
   const UiDesign(this.en, this.de);
 
   final String en;
   final String de;
-
-  String get label => tr(en, de);
-}
-
-/// How strongly the glass blurs and darkens what is behind it.
-enum GlassFrost {
-  light('Light', 'Leicht', 9, 0.75),
-  medium('Medium', 'Mittel', 18, 1.0),
-  strong('Strong', 'Stark', 30, 1.25);
-
-  const GlassFrost(this.en, this.de, this.sigma, this.tint);
-
-  final String en;
-  final String de;
-
-  /// Blur radius of glass panes in logical pixels.
-  final double sigma;
-
-  /// Alpha factor glass tints and rims use: light glass is clearer, strong
-  /// glass is denser.
-  final double tint;
 
   String get label => tr(en, de);
 }
@@ -137,15 +119,13 @@ class AppSettings {
     this.language = AppLanguage.en,
     this.accent = AccentPreset.lime,
     this.backdrop = BackdropPreset.forest,
-    this.uiDesign = UiDesign.classic,
-    this.glassFrost = GlassFrost.medium,
+    this.uiDesign = UiDesign.minimal,
     this.accentGlow = false,
     this.textSize = TextSize.standard,
     this.listSpacing = ListSpacing.comfortable,
     this.coverShape = CoverShape.rounded,
     this.animationsEnabled = true,
     this.motionPace = MotionPace.normal,
-    this.ambientMotion = true,
     this.sidebarCollapsed = false,
     this.onlineCovers = true,
     this.equalizerEnabled = false,
@@ -159,14 +139,12 @@ class AppSettings {
   final AccentPreset accent;
   final BackdropPreset backdrop;
   final UiDesign uiDesign;
-  final GlassFrost glassFrost;
   final bool accentGlow;
   final TextSize textSize;
   final ListSpacing listSpacing;
   final CoverShape coverShape;
   final bool animationsEnabled;
   final MotionPace motionPace;
-  final bool ambientMotion;
   final bool sidebarCollapsed;
   final bool onlineCovers;
   final bool equalizerEnabled;
@@ -181,14 +159,12 @@ class AppSettings {
     AccentPreset? accent,
     BackdropPreset? backdrop,
     UiDesign? uiDesign,
-    GlassFrost? glassFrost,
     bool? accentGlow,
     TextSize? textSize,
     ListSpacing? listSpacing,
     CoverShape? coverShape,
     bool? animationsEnabled,
     MotionPace? motionPace,
-    bool? ambientMotion,
     bool? sidebarCollapsed,
     bool? onlineCovers,
     bool? equalizerEnabled,
@@ -201,14 +177,12 @@ class AppSettings {
       accent: accent ?? this.accent,
       backdrop: backdrop ?? this.backdrop,
       uiDesign: uiDesign ?? this.uiDesign,
-      glassFrost: glassFrost ?? this.glassFrost,
       accentGlow: accentGlow ?? this.accentGlow,
       textSize: textSize ?? this.textSize,
       listSpacing: listSpacing ?? this.listSpacing,
       coverShape: coverShape ?? this.coverShape,
       animationsEnabled: animationsEnabled ?? this.animationsEnabled,
       motionPace: motionPace ?? this.motionPace,
-      ambientMotion: ambientMotion ?? this.ambientMotion,
       sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
       onlineCovers: onlineCovers ?? this.onlineCovers,
       equalizerEnabled: equalizerEnabled ?? this.equalizerEnabled,
@@ -224,14 +198,12 @@ class AppSettings {
     'accent': accent.name,
     'backdrop': backdrop.name,
     'uiDesign': uiDesign.name,
-    'glassFrost': glassFrost.name,
     'accentGlow': accentGlow,
     'textSize': textSize.name,
     'listSpacing': listSpacing.name,
     'coverShape': coverShape.name,
     'animationsEnabled': animationsEnabled,
     'motionPace': motionPace.name,
-    'ambientMotion': ambientMotion,
     'sidebarCollapsed': sidebarCollapsed,
     'onlineCovers': onlineCovers,
     'equalizerEnabled': equalizerEnabled,
@@ -266,15 +238,12 @@ class AppSettings {
         json['backdrop'] as String?,
         defaults.backdrop,
       ),
+      // The removed Liquid glass design and unknown names fall back to the
+      // Minimal design, so older backups keep working.
       uiDesign: pick(
         UiDesign.values,
-        json['uiDesign'] as String?,
+        json['uiDesign'] == 'liquidGlass' ? null : json['uiDesign'] as String?,
         defaults.uiDesign,
-      ),
-      glassFrost: pick(
-        GlassFrost.values,
-        json['glassFrost'] as String?,
-        defaults.glassFrost,
       ),
       accentGlow: json['accentGlow'] as bool? ?? false,
       textSize: pick(
@@ -298,7 +267,6 @@ class AppSettings {
         json['motionPace'] as String?,
         defaults.motionPace,
       ),
-      ambientMotion: json['ambientMotion'] as bool? ?? true,
       sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? false,
       onlineCovers: json['onlineCovers'] as bool? ?? true,
       equalizerEnabled: json['equalizerEnabled'] as bool? ?? false,

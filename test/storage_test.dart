@@ -100,10 +100,10 @@ void main() {
       const settings = AppSettings(
         accent: AccentPreset.amber,
         backdrop: BackdropPreset.midnight,
+        uiDesign: UiDesign.classic,
         coverShape: CoverShape.circle,
         animationsEnabled: false,
         motionPace: MotionPace.fast,
-        ambientMotion: false,
         sidebarCollapsed: true,
         onlineCovers: false,
       );
@@ -112,21 +112,22 @@ void main() {
       expect(loaded, isNotNull);
       expect(loaded!.accent, AccentPreset.amber);
       expect(loaded.backdrop, BackdropPreset.midnight);
+      expect(loaded.uiDesign, UiDesign.classic);
       expect(loaded.coverShape, CoverShape.circle);
       expect(loaded.animationsEnabled, isFalse);
       expect(loaded.motionPace, MotionPace.fast);
-      expect(loaded.ambientMotion, isFalse);
       expect(loaded.sidebarCollapsed, isTrue);
       expect(loaded.onlineCovers, isFalse);
 
-      // Unknown enum names and broken JSON fall back to defaults/null.
+      // Unknown enum names and broken JSON fall back to defaults/null; the
+      // removed Liquid glass design becomes the Minimal design.
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.mycadence.settings.v1':
-            '{"accent":"neon","coverShape":"oval","animationsEnabled":false}',
+        'flutter.mycadence.settings.v1': '{"accent":"neon","coverShape":"oval","uiDesign":"liquidGlass","animationsEnabled":false}',
       });
       final fallback = await AppStorage().loadAppSettings();
       expect(fallback!.accent, AccentPreset.lime);
       expect(fallback.coverShape, CoverShape.rounded);
+      expect(fallback.uiDesign, UiDesign.minimal);
       expect(fallback.animationsEnabled, isFalse);
 
       SharedPreferences.setMockInitialValues(<String, Object>{

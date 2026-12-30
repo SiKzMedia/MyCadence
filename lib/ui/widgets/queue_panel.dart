@@ -11,7 +11,6 @@ import '../../models/track.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
 import 'cover_art.dart';
-import 'glass.dart';
 
 /// Opens the queue as a right-side sheet.
 Future<void> showQueuePanel(BuildContext context) {
@@ -27,29 +26,22 @@ Future<void> showQueuePanel(BuildContext context) {
       return Align(
         alignment: Alignment.centerRight,
         child: Material(
-          color: AppLook.glass ? Colors.transparent : AppColors.panelTop,
-          elevation: 24,
+          color: AppColors.panelTop,
+          elevation: AppLook.minimal ? 0 : 24,
           shadowColor: Colors.black,
           shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(24),
+            borderRadius: BorderRadius.horizontal(
+              left: Radius.circular(AppLook.panelRadius),
             ),
-            side: AppLook.glass
+            side: AppLook.minimal
                 ? BorderSide.none
                 : BorderSide(color: AppColors.line),
           ),
           clipBehavior: Clip.antiAlias,
-          child: GlassPane(
-            borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(24),
-            ),
-            child: SizedBox(
-              width: width,
-              height: double.infinity,
-              child: QueuePanel(
-                onClose: () => Navigator.of(dialogContext).pop(),
-              ),
-            ),
+          child: SizedBox(
+            width: width,
+            height: double.infinity,
+            child: QueuePanel(onClose: () => Navigator.of(dialogContext).pop()),
           ),
         ),
       );
@@ -145,9 +137,9 @@ class QueuePanel extends StatelessWidget {
                     },
                     proxyDecorator: (child, index, animation) {
                       return Material(
-                        color: AppColors.surfaceHigh.withValues(alpha: 0.96),
-                        elevation: 8,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.surfaceHigh,
+                        elevation: AppLook.minimal ? 0 : 8,
+                        borderRadius: BorderRadius.circular(AppLook.cardRadius),
                         clipBehavior: Clip.antiAlias,
                         child: child,
                       );
@@ -417,7 +409,7 @@ class _QueueTile extends StatelessWidget {
           duration: AppMotion.duration(120),
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppLook.cardRadius),
             border: active
                 ? Border.all(color: AppColors.accent.withValues(alpha: 0.18))
                 : null,
@@ -425,7 +417,7 @@ class _QueueTile extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppLook.cardRadius),
               onTap: onTap,
               hoverColor: Colors.transparent,
               splashColor: Colors.white.withValues(alpha: 0.05),
@@ -440,7 +432,9 @@ class _QueueTile extends StatelessWidget {
                         seed: track.coverSeed,
                         imagePath: track.coverPath,
                         imageUrl: track.imageUrl,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(
+                          AppLook.minimal ? 12 : 8,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 11),

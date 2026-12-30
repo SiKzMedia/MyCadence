@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,7 +119,7 @@ class _LocalNowPlaying extends StatelessWidget {
   }
 }
 
-/// Artwork, ambient backdrop, top bar and the details column. MyCadence's own
+/// Artwork, flat backdrop, top bar and the details column. MyCadence's own
 /// playback and Spotify bring their own details.
 class _NowPlayingLayout extends StatelessWidget {
   const _NowPlayingLayout({
@@ -145,13 +144,9 @@ class _NowPlayingLayout extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            Positioned.fill(
-              child: _AmbientBackdrop(
-                seed: seed,
-                imagePath: imagePath,
-                imageUrl: imageUrl,
-              ),
-            ),
+            // The Minimal look uses a plain dark stage without blurred copies
+            // or moving light spots behind the artwork.
+            ColoredBox(color: AppColors.canvas),
             if (wide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(56, 24, 56, 28),
@@ -227,154 +222,6 @@ class _NowPlayingLayout extends StatelessWidget {
   }
 }
 
-class _AmbientBackdrop extends StatefulWidget {
-  const _AmbientBackdrop({required this.seed, this.imagePath, this.imageUrl});
-
-  final String seed;
-  final String? imagePath;
-  final String? imageUrl;
-
-  @override
-  State<_AmbientBackdrop> createState() => _AmbientBackdropState();
-}
-
-class _AmbientBackdropState extends State<_AmbientBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 16000),
-  );
-  bool _animating = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant _AmbientBackdrop oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.seed != widget.seed) {
-      _sync();
-    }
-  }
-
-  void _sync() {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final shouldAnimate =
-        AppMotion.enabled && AppMotion.ambient && !reduceMotion;
-    _drift.duration = Duration(
-      milliseconds: (16000 * AppMotion.pace).round().clamp(1000, 60000),
-    );
-    if (shouldAnimate == _animating) return;
-    _animating = shouldAnimate;
-    if (shouldAnimate) {
-      _drift.repeat(reverse: true);
-    } else {
-      _drift.stop();
-      _drift.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _drift.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final seed = widget.seed;
-    final theme = coverThemeFor(seed);
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        ColoredBox(color: AppColors.ambientBase),
-        RepaintBoundary(
-          child: ClipRect(
-            child: Opacity(
-              opacity: 0.5,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 72, sigmaY: 72),
-                child: Transform.scale(
-                  scale: 1.45,
-                  child: CoverArt(
-                    seed: seed,
-                    imagePath: widget.imagePath,
-                    imageUrl: widget.imageUrl,
-                    borderRadius: BorderRadius.zero,
-                    adaptShape: false,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[
-                AppColors.panelBottom.withValues(alpha: 0.72),
-                AppColors.canvas.withValues(alpha: 0.86),
-                AppColors.canvas.withValues(alpha: 0.97),
-              ],
-            ),
-          ),
-        ),
-        AnimatedBuilder(
-          animation: _drift,
-          builder: (context, _) {
-            final t = Curves.easeInOut.transform(_drift.value);
-            final glowCenter = Alignment.lerp(
-              const Alignment(-0.85, -0.8),
-              const Alignment(-0.55, -0.42),
-              t,
-            )!;
-            final accentCenter = Alignment.lerp(
-              const Alignment(0.9, 0.95),
-              const Alignment(0.62, 0.58),
-              1 - t,
-            )!;
-            return Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: glowCenter,
-                      radius: 1.15,
-                      colors: <Color>[
-                        theme.palette.glow.withValues(alpha: 0.26 + 0.12 * t),
-                        theme.palette.glow.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: accentCenter,
-                      radius: 0.9,
-                      colors: <Color>[
-                        AppColors.accent.withValues(alpha: 0.08 + 0.08 * t),
-                        AppColors.accent.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
 class _TopRow extends StatelessWidget {
   const _TopRow({required this.onClose});
 
@@ -417,12 +264,14 @@ class _TopRow extends StatelessWidget {
                   ? tr('Close now playing', 'Jetzt läuft schließen')
                   : tr('Close (Esc)', 'Schließen (Esc)'),
               child: Material(
-                color: AppColors.surface.withValues(alpha: 0.78),
-                shape: StadiumBorder(side: BorderSide(color: AppColors.line)),
+                color: Colors.transparent,
+                shape: StadiumBorder(
+                  side: BorderSide(color: AppColors.lineSoft),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onClose,
-                  hoverColor: AppColors.surfaceHigh,
+                  hoverColor: AppColors.surface,
                   child: Padding(
                     padding: compact
                         ? const EdgeInsets.all(9)
@@ -495,28 +344,11 @@ class _Artwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = coverThemeFor(seed);
-    final radius = AppLook.circular(26);
-    return Container(
+    // Flat artwork with very round corners and no glow around it.
+    final radius = AppLook.circular(30);
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: theme.palette.glow.withValues(alpha: 0.3),
-            blurRadius: 70,
-            spreadRadius: -8,
-            offset: const Offset(0, 26),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 42,
-            spreadRadius: -12,
-            offset: const Offset(0, 22),
-          ),
-        ],
-      ),
       child: CoverArt(
         seed: seed,
         imagePath: imagePath,
@@ -793,10 +625,16 @@ class _SoftAction extends StatelessWidget {
     return Material(
       color: active
           ? highlight.withValues(alpha: 0.1)
+          : AppLook.minimal
+          ? AppColors.surface
           : AppColors.surface.withValues(alpha: 0.72),
       shape: StadiumBorder(
         side: BorderSide(
-          color: active ? highlight.withValues(alpha: 0.3) : AppColors.line,
+          color: active
+              ? highlight.withValues(alpha: 0.3)
+              : AppLook.minimal
+              ? Colors.transparent
+              : AppColors.line,
         ),
       ),
       clipBehavior: Clip.antiAlias,

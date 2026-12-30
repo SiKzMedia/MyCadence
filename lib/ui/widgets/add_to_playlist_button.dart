@@ -106,15 +106,17 @@ Future<String?> showPlaylistNameDialog(
 BoxDecoration _dialogDecoration() {
   return BoxDecoration(
     color: AppColors.panelTop,
-    borderRadius: BorderRadius.circular(24),
-    border: Border.all(color: AppColors.line),
-    boxShadow: <BoxShadow>[
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.55),
-        blurRadius: 60,
-        offset: const Offset(0, 24),
-      ),
-    ],
+    borderRadius: BorderRadius.circular(AppLook.panelRadius),
+    border: AppLook.minimal ? null : Border.all(color: AppColors.line),
+    boxShadow: AppLook.minimal
+        ? null
+        : <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.55),
+              blurRadius: 60,
+              offset: const Offset(0, 24),
+            ),
+          ],
   );
 }
 
@@ -311,10 +313,7 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.surface,
-                    hintText: tr(
-                      'Playlist name',
-                      'Name der Wiedergabeliste',
-                    ),
+                    hintText: tr('Playlist name', 'Name der Wiedergabeliste'),
                     hintStyle: AppText.small.copyWith(color: AppColors.faint),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -356,9 +355,7 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : _startCreating,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(
-                      tr('New playlist…', 'Neue Wiedergabeliste…'),
-                    ),
+                    label: Text(tr('New playlist…', 'Neue Wiedergabeliste…')),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 40),
                       foregroundColor: AppColors.text,

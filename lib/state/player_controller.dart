@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/l10n.dart';
 import '../models/equalizer.dart';
+import '../models/playback_effects.dart';
 import '../models/playback_session.dart';
 import '../models/track.dart';
 import '../services/app_storage.dart';
@@ -96,6 +97,12 @@ class PlayerController extends ChangeNotifier {
   bool _resumePending = false;
   bool _needsReload = false;
   String _audioFilter = '';
+  bool _eqEnabled = false;
+  List<double> _eqGains = kFlatEqualizerBands;
+  double _pitch = 0;
+  double _tempo = kDefaultTempo;
+  double _reverb = 0;
+  double _engineSpeed = 1.0;
   bool _holdPausedSignal = false;
   bool _userInteracted = false;
   bool _restoreDone = false;
@@ -139,6 +146,25 @@ class PlayerController extends ChangeNotifier {
 
   /// True when loudness matching (ReplayGain) is switched on.
   bool get normalizeVolume => _normalizeVolume;
+
+  /// Pitch shift in semitones, 0 means the original pitch.
+  double get pitchSemitones => _pitch;
+
+  /// Tempo (BPM) factor, 1.0 means the original speed.
+  double get tempo => _tempo;
+
+  /// Reverb amount from 0 to 1, 0 means no reverb.
+  double get reverb => _reverb;
+
+  /// True while pitch, tempo or reverb differ from the original sound.
+  bool get effectsActive =>
+      _pitch.abs() > 0.001 ||
+      (_tempo - kDefaultTempo).abs() > 0.001 ||
+      _reverb.abs() > 0.001;
+
+  /// False while the Android web player handles a YouTube track: pitch, BPM
+  /// and reverb cannot reach its audio.
+  bool get effectsSupported => _engine.supportsAudioEffects;
 
   /// End time of the running sleep timer, or null when none is set.
   DateTime? get sleepTimerEndsAt => _sleepEndsAt;
@@ -527,6 +553,7 @@ class PlayerController extends ChangeNotifier {
         }
       }
       if (_disposed || token != _openToken) return;
+      await _reassertEffects();
       _syncGaplessNext();
     } catch (_) {
       if (_disposed || token != _openToken) return;
@@ -876,14 +903,100 @@ class PlayerController extends ChangeNotifier {
   Future<void> setEqualizer({
     required bool enabled,
     required List<double> gains,
-  }) async {
-    final filter = buildEqualizerFilter(enabled: enabled, gains: gains);
-    if (filter == _audioFilter) return;
+  }) {
+    _eqEnabled = enabled;
+    _eqGains = List<double>.unmodifiable(gains);
+    return _applyAudioFilter();
+  }
+
+  /// Shifts the pitch by [value] semitones while playing.
+  Future<void> setPitch(double value) async {
+    final next = value.isFinite
+        ? value.clamp(kMinPitchSemitones, kMaxPitchSemitones).toDouble()
+        : 0.0;
+    if ((next - _pitch).abs() < 0.001) return;
+    _pitch = next;
+    if (!_disposed) notifyListeners();
+    await _applyAudioFilter();
+    await _applyEngineSpeed();
+  }
+
+  /// Changes the tempo (BPM) without changing the pitch.
+  Future<void> setTempo(double value) async {
+    final next = value.isFinite
+        ? value.clamp(kMinTempo, kMaxTempo).toDouble()
+        : kDefaultTempo;
+    if ((next - _tempo).abs() < 0.0005) return;
+    _tempo = next;
+    if (!_disposed) notifyListeners();
+    await _applyEngineSpeed();
+  }
+
+  /// Sets the reverb amount from 0 (off) to 1 (strong).
+  Future<void> setReverb(double value) async {
+    final next = value.isFinite
+        ? value.clamp(kMinReverb, kMaxReverb).toDouble()
+        : 0.0;
+    if ((next - _reverb).abs() < 0.001) return;
+    _reverb = next;
+    if (!_disposed) notifyListeners();
+    await _applyAudioFilter();
+  }
+
+  /// Applies a ready-made combination such as "Slowed + Reverb".
+  Future<void> applyEffectPreset(PlaybackEffectPreset preset) async {
+    _pitch = preset.pitchSemitones;
+    _tempo = preset.tempo;
+    _reverb = preset.reverb;
+    if (!_disposed) notifyListeners();
+    await _applyAudioFilter();
+    await _applyEngineSpeed();
+  }
+
+  /// Returns pitch, tempo and reverb to the original sound.
+  Future<void> resetEffects() =>
+      applyEffectPreset(PlaybackEffectPreset.neutral);
+
+  String _buildAudioFilter() {
+    final parts = <String>[
+      buildPitchFilter(_pitch),
+      buildEqualizerFilter(enabled: _eqEnabled, gains: _eqGains),
+      buildReverbFilter(_reverb),
+    ].where((part) => part.isNotEmpty);
+    return parts.join(',');
+  }
+
+  /// Sends the current filter and tempo again after a track change, so
+  /// effects survive track changes and gapless playback even if the engine
+  /// resets its properties for the new file.
+  Future<void> _reassertEffects() async {
+    if (_audioFilter.isNotEmpty) {
+      await _applyAudioFilter(force: true);
+    }
+    if (effectsActive || (_engineSpeed - 1.0).abs() > 0.0005) {
+      await _applyEngineSpeed(force: true);
+    }
+  }
+
+  Future<void> _applyAudioFilter({bool force = false}) async {
+    final filter = _buildAudioFilter();
+    if (!force && filter == _audioFilter) return;
     try {
       await _engine.setAudioFilter(filter);
       _audioFilter = filter;
     } catch (_) {
       // Keep the previous filter so the next settings change retries.
+    }
+  }
+
+  Future<void> _applyEngineSpeed({bool force = false}) async {
+    final speed = effectiveEngineSpeed(pitchSemitones: _pitch, tempo: _tempo);
+    if (!force && (speed - _engineSpeed).abs() < 0.0005) return;
+    try {
+      await _engine.setSpeed(speed);
+      _engineSpeed = speed;
+    } catch (_) {
+      // Keep the previous speed so the next change retries.
     }
   }
 
@@ -1177,6 +1290,7 @@ class PlayerController extends ChangeNotifier {
     _lastError = null;
     _autoFailures = 0;
     _youtubeRetryUsed = false;
+    unawaited(_reassertEffects());
     onTrackStarted?.call(track);
     _syncGaplessNext();
     notifyListeners();

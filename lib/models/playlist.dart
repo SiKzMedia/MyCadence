@@ -41,8 +41,7 @@ class Playlist {
     final rawTracks = json['tracks'];
     return Playlist(
       id: json['id'] as String? ?? '',
-      name:
-          json['name'] as String? ?? tr('Playlist', 'Wiedergabeliste'),
+      name: json['name'] as String? ?? tr('Playlist', 'Wiedergabeliste'),
       tracks: rawTracks is List
           ? List<Track>.unmodifiable(
               rawTracks.whereType<Map<String, dynamic>>().map(Track.fromJson),

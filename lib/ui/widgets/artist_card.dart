@@ -93,16 +93,18 @@ class _ArtistCardState extends State<ArtistCard> {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    boxShadow: <BoxShadow>[
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: lifted ? 0.42 : 0.24,
-                                        ),
-                                        blurRadius: lifted ? 28 : 18,
-                                        offset: const Offset(0, 12),
-                                        spreadRadius: -6,
-                                      ),
-                                    ],
+                                    boxShadow: AppLook.minimal
+                                        ? null
+                                        : <BoxShadow>[
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: lifted ? 0.42 : 0.24,
+                                              ),
+                                              blurRadius: lifted ? 28 : 18,
+                                              offset: const Offset(0, 12),
+                                              spreadRadius: -6,
+                                            ),
+                                          ],
                                   ),
                                   child: CoverArt(
                                     seed: artist.seed,

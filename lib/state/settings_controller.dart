@@ -25,14 +25,12 @@ class SettingsController extends ChangeNotifier {
   AccentPreset get accent => _value.accent;
   BackdropPreset get backdrop => _value.backdrop;
   UiDesign get uiDesign => _value.uiDesign;
-  GlassFrost get glassFrost => _value.glassFrost;
   bool get accentGlow => _value.accentGlow;
   TextSize get textSize => _value.textSize;
   ListSpacing get listSpacing => _value.listSpacing;
   CoverShape get coverShape => _value.coverShape;
   bool get animationsEnabled => _value.animationsEnabled;
   MotionPace get motionPace => _value.motionPace;
-  bool get ambientMotion => _value.ambientMotion;
   bool get sidebarCollapsed => _value.sidebarCollapsed;
   bool get onlineCovers => _value.onlineCovers;
   bool get equalizerEnabled => _value.equalizerEnabled;
@@ -66,9 +64,6 @@ class SettingsController extends ChangeNotifier {
   Future<void> setUiDesign(UiDesign value) =>
       _set(_value.copyWith(uiDesign: value));
 
-  Future<void> setGlassFrost(GlassFrost value) =>
-      _set(_value.copyWith(glassFrost: value));
-
   Future<void> setAccentGlow(bool value) =>
       _set(_value.copyWith(accentGlow: value));
 
@@ -86,9 +81,6 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setMotionPace(MotionPace value) =>
       _set(_value.copyWith(motionPace: value));
-
-  Future<void> setAmbientMotion(bool value) =>
-      _set(_value.copyWith(ambientMotion: value));
 
   Future<void> setSidebarCollapsed(bool value) =>
       _set(_value.copyWith(sidebarCollapsed: value));
@@ -166,18 +158,15 @@ class SettingsController extends ChangeNotifier {
     AppColors.apply(
       accentPreset: _value.accent,
       backdrop: _value.backdrop,
-      glass: _value.uiDesign == UiDesign.liquidGlass,
-      frost: _value.glassFrost,
+      design: _value.uiDesign,
     );
     AppLook.coverShape = _value.coverShape;
     AppLook.design = _value.uiDesign;
-    AppLook.glassFrost = _value.glassFrost;
     AppLook.accentGlow = _value.accentGlow;
     AppLook.textSize = _value.textSize;
     AppLook.listSpacing = _value.listSpacing;
     AppMotion.enabled = _value.animationsEnabled;
     AppMotion.pace = _value.motionPace.factor;
-    AppMotion.ambient = _value.ambientMotion;
   }
 
   @override

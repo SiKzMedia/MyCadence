@@ -40,7 +40,6 @@ import '../screens/support_views.dart';
 import '../screens/youtube_screen.dart';
 import '../settings_dialog.dart';
 import '../widgets/controls.dart';
-import '../widgets/glass.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/sidebar.dart';
@@ -682,11 +681,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     return Drawer(
       width: 290,
-      backgroundColor: AppLook.glass ? Colors.transparent : AppColors.sidebar,
+      backgroundColor: AppColors.sidebar,
       surfaceTintColor: Colors.transparent,
-      child: AppLook.glass
-          ? GlassPane(tint: AppColors.sidebar, rim: false, child: content)
-          : content,
+      child: content,
     );
   }
 
@@ -705,7 +702,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         body: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            const LiquidBackdrop(),
             SafeArea(child: MiniPlayer(onExpand: () => _setMiniMode(false))),
             ?webView,
           ],
@@ -713,7 +709,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     }
 
-    const panelRadius = BorderRadius.vertical(top: Radius.circular(24));
+    final panelRadius = BorderRadius.vertical(
+      top: Radius.circular(AppLook.panelRadius),
+    );
     return LayoutBuilder(
       builder: (context, screen) {
         // Phones in landscape are wider than 700 px but not tall: they keep
@@ -748,7 +746,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  const LiquidBackdrop(),
                   Column(
                     children: <Widget>[
                       Expanded(
@@ -766,38 +763,25 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     height: height,
                                     clipBehavior: Clip.hardEdge,
                                     decoration: BoxDecoration(
-                                      color: AppLook.glass
-                                          ? Colors.transparent
-                                          : AppColors.sidebar,
-                                      border: AppLook.glass
-                                          ? Border(
-                                              right: BorderSide(
-                                                color: AppColors.lineSoft,
-                                              ),
-                                            )
-                                          : null,
+                                      color: AppColors.sidebar,
                                     ),
-                                    child: GlassPane(
-                                      tint: AppColors.sidebar,
-                                      rim: false,
-                                      child: OverflowBox(
-                                        alignment: Alignment.topLeft,
-                                        minWidth: sidebarWidth,
-                                        maxWidth: sidebarWidth,
-                                        minHeight: height,
-                                        maxHeight: height,
-                                        child: SizedBox(
-                                          width: sidebarWidth,
-                                          height: height,
-                                          child: Sidebar(
-                                            expanded: expandedSidebar,
-                                            onAddFolder: () =>
-                                                unawaited(_addFolder()),
-                                            onManageFolders: _manageFolders,
-                                            onNavigate: _handleNavigate,
-                                            onToggleExpanded: () => unawaited(
-                                              settings.toggleSidebar(),
-                                            ),
+                                    child: OverflowBox(
+                                      alignment: Alignment.topLeft,
+                                      minWidth: sidebarWidth,
+                                      maxWidth: sidebarWidth,
+                                      minHeight: height,
+                                      maxHeight: height,
+                                      child: SizedBox(
+                                        width: sidebarWidth,
+                                        height: height,
+                                        child: Sidebar(
+                                          expanded: expandedSidebar,
+                                          onAddFolder: () =>
+                                              unawaited(_addFolder()),
+                                          onManageFolders: _manageFolders,
+                                          onNavigate: _handleNavigate,
+                                          onToggleExpanded: () => unawaited(
+                                            settings.toggleSidebar(),
                                           ),
                                         ),
                                       ),
@@ -811,61 +795,62 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: <Color>[
-                                          AppColors.panelTop,
-                                          AppColors.panelBottom,
-                                        ],
-                                      ),
+                                      color: AppLook.minimal
+                                          ? AppColors.panelTop
+                                          : null,
+                                      gradient: AppLook.minimal
+                                          ? null
+                                          : LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: <Color>[
+                                                AppColors.panelTop,
+                                                AppColors.panelBottom,
+                                              ],
+                                            ),
                                       borderRadius: panelRadius,
                                     ),
                                     foregroundDecoration: BoxDecoration(
                                       borderRadius: panelRadius,
-                                      border: Border.all(
-                                        color: AppColors.lineSoft.withValues(
-                                          alpha: 0.9,
-                                        ),
-                                      ),
-                                    ),
-                                    child: GlassPane(
-                                      tint: Colors.transparent,
-                                      rim: false,
-                                      child: Column(
-                                        children: <Widget>[
-                                          TopBar(
-                                            forceCompact: phone,
-                                            onOpenMenu: phone
-                                                ? () => _scaffoldKey
-                                                      .currentState
-                                                      ?.openDrawer()
-                                                : null,
-                                            searchController: _searchText,
-                                            searchFocusNode: _searchFocus,
-                                            query: search.query,
-                                            onQueryChanged: _searchState.update,
-                                            onClearSearch: () {
-                                              _searchState.clear();
-                                              _searchText.clear();
-                                              _searchFocus.requestFocus();
-                                            },
-                                            onAddFolder: () =>
-                                                unawaited(_addFolder()),
-                                            onOpenSettings: _openSettings,
-                                            onToggleMini: Platform.isWindows
-                                                ? () => _setMiniMode(true)
-                                                : null,
-                                          ),
-                                          Expanded(
-                                            child: _buildContent(
-                                              library,
-                                              navigation,
-                                              search,
+                                      border: AppLook.minimal
+                                          ? null
+                                          : Border.all(
+                                              color: AppColors.lineSoft
+                                                  .withValues(alpha: 0.9),
                                             ),
+                                    ),
+                                    child: Column(
+                                      children: <Widget>[
+                                        TopBar(
+                                          forceCompact: phone,
+                                          onOpenMenu: phone
+                                              ? () => _scaffoldKey.currentState
+                                                    ?.openDrawer()
+                                              : null,
+                                          searchController: _searchText,
+                                          searchFocusNode: _searchFocus,
+                                          query: search.query,
+                                          onQueryChanged: _searchState.update,
+                                          onClearSearch: () {
+                                            _searchState.clear();
+                                            _searchText.clear();
+                                            _searchFocus.requestFocus();
+                                          },
+                                          onAddFolder: () =>
+                                              unawaited(_addFolder()),
+                                          onOpenSettings: _openSettings,
+                                          onToggleMini: Platform.isWindows
+                                              ? () => _setMiniMode(true)
+                                              : null,
+                                        ),
+                                        Expanded(
+                                          child: _buildContent(
+                                            library,
+                                            navigation,
+                                            search,
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),

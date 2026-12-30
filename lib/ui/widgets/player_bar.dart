@@ -13,8 +13,8 @@ import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
 import '../../state/spotify_controller.dart';
 import 'controls.dart';
-import 'glass.dart';
 import 'now_playing_cover.dart';
+import 'playback_effects_panel.dart';
 import 'queue_panel.dart';
 import 'seek_row.dart';
 import 'spotify_controls.dart';
@@ -40,17 +40,11 @@ class PlayerBar extends StatelessWidget {
             : _FullBar(player: player, spotify: spotify, source: source);
         return Container(
           height: 94,
-          decoration: BoxDecoration(
-            color: AppLook.glass ? Colors.transparent : AppColors.canvas,
-          ),
+          decoration: BoxDecoration(color: AppColors.canvas),
           foregroundDecoration: BoxDecoration(
             border: Border(top: BorderSide(color: AppColors.lineSoft)),
           ),
-          child: GlassPane(
-            tint: AppColors.panelTop,
-            rim: false,
-            child: content,
-          ),
+          child: content,
         );
       },
     );
@@ -327,6 +321,8 @@ class _LocalSideControls extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
+        EffectsButton(player: player),
+        const SizedBox(width: 4),
         AppIconButton(
           icon: Icons.queue_music_rounded,
           tooltip: tr('Open queue', 'Warteschlange öffnen'),
@@ -846,7 +842,9 @@ class _CompactBar extends StatelessWidget {
                     color: AppColors.text,
                     onPressed: hasQueue ? () => unawaited(player.next()) : null,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
+                  EffectsButton(player: player, compact: true),
+                  const SizedBox(width: 2),
                   AppIconButton(
                     icon: Icons.queue_music_rounded,
                     tooltip: tr('Open queue', 'Warteschlange öffnen'),

@@ -29,6 +29,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   bool? openedWithPlay;
   double? lastVolume;
   final List<String> audioFilters = <String>[];
+  final List<double> speeds = <double>[];
   final List<String> nextTracks = <String>[];
   final List<bool> normalizeVolumeCalls = <bool>[];
   int clearNextCalls = 0;
@@ -62,6 +63,9 @@ class FakePlaybackEngine implements PlaybackEngine {
 
   @override
   bool get playing => _playingState;
+
+  @override
+  bool get supportsAudioEffects => true;
 
   @override
   Future<void> open(String path, {bool play = true}) async {
@@ -131,6 +135,12 @@ class FakePlaybackEngine implements PlaybackEngine {
     calls.add('audioFilter');
     if (failAudioFilter) throw StateError('filter rejected');
     audioFilters.add(filter);
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    calls.add('speed');
+    speeds.add(speed);
   }
 
   @override

@@ -37,7 +37,7 @@ class MiniPlayer extends StatelessWidget {
                       seed: track.coverSeed,
                       imagePath: track.coverPath,
                       imageUrl: track.imageUrl,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppLook.circular(12),
                     ),
                   )
                 else
@@ -46,7 +46,7 @@ class MiniPlayer extends StatelessWidget {
                     height: 64,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppLook.circular(12),
                     ),
                     child: const Icon(
                       Icons.music_note_rounded,

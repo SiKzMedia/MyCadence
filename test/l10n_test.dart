@@ -67,7 +67,6 @@ void main() {
     AppLook.coverShape = CoverShape.rounded;
     AppMotion.enabled = true;
     AppMotion.pace = 1.0;
-    AppMotion.ambient = true;
   });
 
   group('localization', () {
@@ -88,8 +87,7 @@ void main() {
       expect(CoverShape.circle.label, 'Round');
       expect(MotionPace.fast.label, 'Fast');
       expect(UiDesign.classic.label, 'Classic');
-      expect(UiDesign.liquidGlass.label, 'Liquid glass');
-      expect(GlassFrost.strong.label, 'Strong');
+      expect(UiDesign.minimal.label, 'Minimal');
       expect(TextSize.large.label, 'Large');
       expect(ListSpacing.compact.label, 'Compact');
       expect(EqualizerPreset.treble.label, 'Treble');
@@ -101,8 +99,7 @@ void main() {
       expect(CoverShape.circle.label, 'Rund');
       expect(MotionPace.fast.label, 'Schnell');
       expect(UiDesign.classic.label, 'Klassisch');
-      expect(UiDesign.liquidGlass.label, 'Liquid Glass');
-      expect(GlassFrost.light.label, 'Leicht');
+      expect(UiDesign.minimal.label, 'Minimal');
       expect(TextSize.small.label, 'Klein');
       expect(ListSpacing.comfortable.label, 'Bequem');
       expect(EqualizerPreset.treble.label, 'Höhen');

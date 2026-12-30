@@ -219,7 +219,10 @@ class PlaylistsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            tr('No playlists yet', 'Noch keine Wiedergabelisten'),
+                            tr(
+                              'No playlists yet',
+                              'Noch keine Wiedergabelisten',
+                            ),
                             style: AppText.title,
                             textAlign: TextAlign.center,
                           ),

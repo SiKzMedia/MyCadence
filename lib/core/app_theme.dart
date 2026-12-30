@@ -26,10 +26,9 @@ abstract final class AppColors {
   static Color lineSoft = const Color(0xFF1D2620);
   static Color navSelected = const Color(0xFF1A221D);
   static Color tileBase = const Color(0xFF171E1A);
-  static Color ambientBase = const Color(0xFF0A0E0C);
   static Color heroShade = const Color(0xFF0B100D);
 
-  /// Opaque fill for menus and snackbars, which are not backed by glass.
+  /// Opaque fill for menus and snackbars.
   static Color menu = const Color(0xFF222B25);
 
   static Color accent = const Color(0xFFC5F26B);
@@ -52,13 +51,13 @@ abstract final class AppColors {
 
   /// Applies an accent, backdrop and design preset to the live colour tokens.
   ///
-  /// With [glass] the surfaces become dark, translucent panes so the
-  /// colourful backdrop and the blur of the Liquid glass design show through.
+  /// The Minimal design uses muted, almost grey surfaces that keep only a
+  /// slight hint of the backdrop tint; the accent is the one strong colour.
+  /// The Classic design keeps the full backdrop colours.
   static void apply({
     AccentPreset accentPreset = AccentPreset.lime,
     BackdropPreset backdrop = BackdropPreset.forest,
-    bool glass = false,
-    GlassFrost frost = GlassFrost.medium,
+    UiDesign design = UiDesign.minimal,
   }) {
     final base = accentFor(accentPreset);
     accent = base;
@@ -68,11 +67,8 @@ abstract final class AppColors {
         ? const Color(0xFF101408)
         : const Color(0xFFFFFFFF);
 
-    final palette = _backdropPalette(backdrop);
-    if (glass) {
-      _applyGlass(palette, frost);
-      return;
-    }
+    final source = _backdropPalette(backdrop);
+    final palette = design == UiDesign.minimal ? _mutedPalette(source) : source;
     menu = palette.surfaceHigh;
     canvas = palette.canvas;
     sidebar = palette.sidebar;
@@ -85,28 +81,37 @@ abstract final class AppColors {
     lineSoft = palette.lineSoft;
     navSelected = palette.navSelected;
     tileBase = palette.tileBase;
-    ambientBase = palette.ambientBase;
     heroShade = palette.heroShade;
   }
 
-  /// Translucent dark panes over the backdrop plus light glass rims.
-  static void _applyGlass(_BackdropPalette base, GlassFrost frost) {
-    final k = frost.tint;
-    double a(double value) => (value * k).clamp(0.0, 1.0).toDouble();
-    menu = Color.lerp(base.surfaceHigh, base.canvas, 0.2)!;
-    canvas = base.canvas;
-    sidebar = base.surface.withValues(alpha: a(0.36));
-    panelTop = base.surface.withValues(alpha: a(0.46));
-    panelBottom = base.surface.withValues(alpha: a(0.30));
-    surface = base.surface.withValues(alpha: a(0.55));
-    surfaceHigh = base.surfaceHigh.withValues(alpha: a(0.70));
-    surfaceHover = base.surfaceHigh.withValues(alpha: a(0.86));
-    line = Colors.white.withValues(alpha: a(0.20));
-    lineSoft = Colors.white.withValues(alpha: a(0.11));
-    navSelected = base.surfaceHigh.withValues(alpha: a(0.62));
-    tileBase = base.tileBase.withValues(alpha: a(0.42));
-    ambientBase = base.ambientBase;
-    heroShade = base.heroShade;
+  /// Pulls every colour of a palette most of the way to its own grey, so the
+  /// surfaces stay neutral and only keep a hint of the backdrop tone.
+  static _BackdropPalette _mutedPalette(_BackdropPalette base) {
+    Color mute(Color color) {
+      final tone = color.r * 0.299 + color.g * 0.587 + color.b * 0.114;
+      final grey = Color.from(
+        alpha: color.a,
+        red: tone,
+        green: tone,
+        blue: tone,
+      );
+      return Color.lerp(color, grey, 0.86)!;
+    }
+
+    return _BackdropPalette(
+      canvas: mute(base.canvas),
+      sidebar: mute(base.sidebar),
+      panelTop: mute(base.panelTop),
+      panelBottom: mute(base.panelBottom),
+      surface: mute(base.surface),
+      surfaceHigh: mute(base.surfaceHigh),
+      surfaceHover: mute(base.surfaceHover),
+      line: mute(base.line),
+      lineSoft: mute(base.lineSoft),
+      navSelected: mute(base.navSelected),
+      tileBase: mute(base.tileBase),
+      heroShade: mute(base.heroShade),
+    );
   }
 
   static _BackdropPalette _backdropPalette(BackdropPreset preset) {
@@ -123,7 +128,6 @@ abstract final class AppColors {
         lineSoft: Color(0xFF1D2620),
         navSelected: Color(0xFF1A221D),
         tileBase: Color(0xFF171E1A),
-        ambientBase: Color(0xFF0A0E0C),
         heroShade: Color(0xFF0B100D),
       ),
       BackdropPreset.midnight => const _BackdropPalette(
@@ -138,7 +142,6 @@ abstract final class AppColors {
         lineSoft: Color(0xFF1C2535),
         navSelected: Color(0xFF1A2637),
         tileBase: Color(0xFF161F2C),
-        ambientBase: Color(0xFF090D14),
         heroShade: Color(0xFF0A111A),
       ),
       BackdropPreset.graphite => const _BackdropPalette(
@@ -153,7 +156,6 @@ abstract final class AppColors {
         lineSoft: Color(0xFF1F1F1F),
         navSelected: Color(0xFF212121),
         tileBase: Color(0xFF1B1B1B),
-        ambientBase: Color(0xFF0B0B0B),
         heroShade: Color(0xFF101010),
       ),
       BackdropPreset.sand => const _BackdropPalette(
@@ -168,7 +170,6 @@ abstract final class AppColors {
         lineSoft: Color(0xFF251F18),
         navSelected: Color(0xFF261F18),
         tileBase: Color(0xFF1E1914),
-        ambientBase: Color(0xFF0E0B09),
         heroShade: Color(0xFF120E0A),
       ),
     };
@@ -189,7 +190,6 @@ class _BackdropPalette {
     required this.lineSoft,
     required this.navSelected,
     required this.tileBase,
-    required this.ambientBase,
     required this.heroShade,
   });
 
@@ -204,7 +204,6 @@ class _BackdropPalette {
   final Color lineSoft;
   final Color navSelected;
   final Color tileBase;
-  final Color ambientBase;
   final Color heroShade;
 }
 
@@ -212,7 +211,6 @@ class _BackdropPalette {
 abstract final class AppMotion {
   static bool enabled = true;
   static double pace = 1.0;
-  static bool ambient = true;
 
   /// Scales [milliseconds] with the chosen pace and turns it off when
   /// animations are disabled.
@@ -228,14 +226,13 @@ abstract final class AppMotion {
 /// Design, shape and spacing chosen in the settings.
 abstract final class AppLook {
   static CoverShape coverShape = CoverShape.rounded;
-  static UiDesign design = UiDesign.classic;
-  static GlassFrost glassFrost = GlassFrost.medium;
+  static UiDesign design = UiDesign.minimal;
   static bool accentGlow = false;
   static TextSize textSize = TextSize.standard;
   static ListSpacing listSpacing = ListSpacing.comfortable;
 
-  /// True while the Liquid glass design is active.
-  static bool get glass => design == UiDesign.liquidGlass;
+  /// True while the very round, muted Minimal design is active.
+  static bool get minimal => design == UiDesign.minimal;
 
   /// Factor applied to the system text size.
   static double get textScale => textSize.factor;
@@ -243,6 +240,14 @@ abstract final class AppLook {
   /// Height and cover size of track rows.
   static double get rowHeight => listSpacing.rowHeight;
   static double get rowCoverSize => listSpacing.coverSize;
+
+  /// Corner radius of large panels and dialogs.
+  static double get panelRadius =>
+      minimal ? AppRadii.minimalPanel : AppRadii.panel;
+
+  /// Corner radius of cards and grouped rows inside panels.
+  static double get cardRadius =>
+      minimal ? AppRadii.minimalCard : AppRadii.card;
 
   /// Combines [system] with the text size setting. At the standard size the
   /// system setting stays untouched.
@@ -252,14 +257,12 @@ abstract final class AppLook {
     return TextScaler.linear(system.scale(100) / 100 * factor);
   }
 
-  /// Alpha factor glass panes and the coloured backdrop use for the frost
-  /// setting: light glass is clearer, strong glass is denser.
-  static double get glassTint => glassFrost.tint;
-
-  /// Adapts a rounded rectangle to the selected cover shape.
+  /// Adapts a rounded rectangle to the selected cover shape. In the Minimal
+  /// design the rounded corners are noticeably rounder.
   static BorderRadius coverRadius(BorderRadius rounded) {
     return switch (coverShape) {
-      CoverShape.rounded => rounded,
+      CoverShape.rounded =>
+        minimal ? BorderRadius.circular(rounded.topLeft.x * 1.5) : rounded,
       CoverShape.square => BorderRadius.zero,
       CoverShape.circle => BorderRadius.circular(9999),
     };
@@ -274,6 +277,10 @@ abstract final class AppRadii {
   static const double card = 14;
   static const double small = 10;
   static const double pill = 999;
+
+  /// Very round corner radii of the Minimal design.
+  static const double minimalPanel = 36;
+  static const double minimalCard = 24;
 }
 
 abstract final class AppText {

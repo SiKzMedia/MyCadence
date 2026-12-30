@@ -20,7 +20,6 @@ import '../state/settings_controller.dart';
 import '../state/sync_controller.dart';
 import 'widgets/controls.dart';
 import 'widgets/cover_art.dart';
-import 'widgets/glass.dart';
 import 'widgets/youtube_helper_section.dart';
 
 /// Opens the appearance, animation and online settings.
@@ -32,20 +31,83 @@ Future<void> showSettingsDialog(BuildContext context) {
   );
 }
 
-class SettingsDialog extends StatelessWidget {
+class SettingsDialog extends StatefulWidget {
   const SettingsDialog({super.key});
+
+  @override
+  State<SettingsDialog> createState() => _SettingsDialogState();
+}
+
+class _SettingsDialogState extends State<SettingsDialog> {
+  final GlobalKey _panelKey = GlobalKey();
+  Offset _offset = Offset.zero;
+  Offset? _dragPointer;
+
+  void _dragStart(DragStartDetails details) {
+    _dragPointer = details.globalPosition;
+  }
+
+  void _dragEnd(DragEndDetails details) {
+    _dragPointer = null;
+  }
+
+  /// Moves the dialog with the mouse. The whole window stays on screen with a
+  /// small margin, so the header can always be grabbed again. The drag uses
+  /// the global pointer position, because the window itself moves away from
+  /// the pointer in its own coordinate system while dragging.
+  void _drag(DragUpdateDetails details) {
+    final last = _dragPointer;
+    _dragPointer = details.globalPosition;
+    if (last == null) return;
+    final delta = details.globalPosition - last;
+    final panel = _panelKey.currentContext?.size;
+    if (panel == null) return;
+    // The render box of the dialog fills the real window; MediaQuery can lag
+    // behind in tests and on some platforms.
+    final box = context.findRenderObject() as RenderBox?;
+    final screen = box?.size ?? MediaQuery.sizeOf(context);
+    final baseLeft = (screen.width - panel.width) / 2;
+    final baseTop = (screen.height - panel.height) / 2;
+    const margin = 8.0;
+    final maxLeft = math.max(margin, screen.width - panel.width - margin);
+    final maxTop = math.max(margin, screen.height - panel.height - margin);
+    final left = (baseLeft + _offset.dx + delta.dx)
+        .clamp(margin, maxLeft)
+        .toDouble();
+    final top = (baseTop + _offset.dy + delta.dy)
+        .clamp(margin, maxTop)
+        .toDouble();
+    setState(() => _offset = Offset(left - baseLeft, top - baseTop));
+  }
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
     final library = context.watch<LibraryController>();
     final maxHeight = math.max(360.0, MediaQuery.sizeOf(context).height - 64.0);
-    const panelRadius = BorderRadius.all(Radius.circular(24));
+    final panelRadius = BorderRadius.circular(AppLook.panelRadius);
 
     final panel = Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _Header(onClose: () => Navigator.of(context).pop()),
+        // Grab handle: the header below can be dragged with the mouse.
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.line,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+        ),
+        _Header(
+          onClose: () => Navigator.of(context).pop(),
+          onDragStart: _dragStart,
+          onDrag: _drag,
+          onDragEnd: _dragEnd,
+        ),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
@@ -87,23 +149,32 @@ class SettingsDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.all(24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 760, maxHeight: maxHeight),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppLook.glass ? Colors.transparent : AppColors.panelTop,
-            borderRadius: panelRadius,
-            border: AppLook.glass ? null : Border.all(color: AppColors.line),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                blurRadius: 60,
-                offset: const Offset(0, 24),
-              ),
-            ],
+      child: Transform.translate(
+        offset: _offset,
+        child: ConstrainedBox(
+          key: _panelKey,
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: maxHeight),
+          child: Container(
+            key: const ValueKey<String>('settings-panel'),
+            decoration: BoxDecoration(
+              color: AppColors.panelTop,
+              borderRadius: panelRadius,
+              border: AppLook.minimal
+                  ? null
+                  : Border.all(color: AppColors.line),
+              boxShadow: AppLook.minimal
+                  ? null
+                  : <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        blurRadius: 60,
+                        offset: const Offset(0, 24),
+                      ),
+                    ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: panel,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: GlassPane(borderRadius: panelRadius, child: panel),
         ),
       ),
     );
@@ -111,43 +182,61 @@ class SettingsDialog extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onClose});
+  const _Header({
+    required this.onClose,
+    required this.onDragStart,
+    required this.onDrag,
+    required this.onDragEnd,
+  });
 
   final VoidCallback onClose;
+  final void Function(DragStartDetails details) onDragStart;
+  final void Function(DragUpdateDetails details) onDrag;
+  final void Function(DragEndDetails details) onDragEnd;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 22, 18, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(tr('Settings', 'Einstellungen'), style: AppText.title),
-                const SizedBox(height: 5),
-                Text(
-                  tr(
-                    'Language, colors, design, cover shape, animations, sound, online features, sync and backup.',
-                    'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
-                  ),
-                  style: AppText.small,
+    return MouseRegion(
+      cursor: SystemMouseCursors.move,
+      child: GestureDetector(
+        key: const ValueKey<String>('settings-drag-handle'),
+        behavior: HitTestBehavior.opaque,
+        onPanStart: onDragStart,
+        onPanUpdate: onDrag,
+        onPanEnd: onDragEnd,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(26, 12, 18, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(tr('Settings', 'Einstellungen'), style: AppText.title),
+                    const SizedBox(height: 5),
+                    Text(
+                      tr(
+                        'Language, colors, design, cover shape, animations, sound, online features, sync and backup.',
+                        'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
+                      ),
+                      style: AppText.small,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              AppIconButton(
+                icon: Icons.close_rounded,
+                tooltip: tr('Close settings', 'Einstellungen schließen'),
+                size: 34,
+                iconSize: 19,
+                background: AppColors.surface,
+                onPressed: onClose,
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          AppIconButton(
-            icon: Icons.close_rounded,
-            tooltip: tr('Close settings', 'Einstellungen schließen'),
-            size: 34,
-            iconSize: 19,
-            background: AppColors.surface,
-            onPressed: onClose,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -208,9 +297,13 @@ class _SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.lineSoft),
+        color: AppLook.minimal
+            ? AppColors.surface
+            : AppColors.surface.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(
+          AppLook.minimal ? AppRadii.minimalCard : 18,
+        ),
+        border: AppLook.minimal ? null : Border.all(color: AppColors.lineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -419,8 +512,8 @@ class _LivePreview extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.tileBase,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(AppLook.minimal ? 24 : 16),
+        border: AppLook.minimal ? null : Border.all(color: AppColors.line),
       ),
       child: Row(
         children: <Widget>[
@@ -429,7 +522,7 @@ class _LivePreview extends StatelessWidget {
             height: 54,
             child: CoverArt(
               seed: 'MyCadence:Vorschau',
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppLook.circular(14),
             ),
           ),
           const SizedBox(width: 12),
@@ -612,12 +705,11 @@ class _DesignSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = settings.uiDesign == UiDesign.liquidGlass;
     return _SectionCard(
       title: tr('Design', 'Design'),
       subtitle: tr(
-        'Choose the look of panels, cards and controls.',
-        'Bestimme das Aussehen von Flächen, Karten und Bedienelementen.',
+        'Minimal is flat and very round with muted colours; Classic keeps the dark panels with thin lines.',
+        'Minimal ist flach und sehr rund mit gedeckten Farben; Klassisch behält die dunklen Flächen mit feinen Linien.',
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -635,23 +727,7 @@ class _DesignSection extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
-          _SettingRow(
-            title: tr('Glass strength', 'Glas-Stärke'),
-            subtitle: tr(
-              'How strongly the glass blurs and tints what is behind it.',
-              'Wie stark das Glas den Hintergrund weichzeichnet und einfärbt.',
-            ),
-            dimmed: !glass,
-            trailing: _Segmented<GlassFrost>(
-              values: GlassFrost.values,
-              selected: settings.glassFrost,
-              labelFor: (value) => value.label,
-              enabled: glass,
-              onSelected: (value) => unawaited(settings.setGlassFrost(value)),
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           _SettingRow(
             title: tr('Accent glow', 'Akzent-Leuchten'),
             subtitle: tr(
@@ -714,7 +790,6 @@ class _DesignOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = design == UiDesign.liquidGlass;
     return Semantics(
       button: true,
       selected: selected,
@@ -722,7 +797,7 @@ class _DesignOption extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppLook.minimal ? 22 : 14),
           onTap: onTap,
           hoverColor: Colors.white.withValues(alpha: 0.04),
           child: AnimatedContainer(
@@ -733,7 +808,7 @@ class _DesignOption extends StatelessWidget {
               color: selected
                   ? AppColors.accent.withValues(alpha: 0.1)
                   : AppColors.surface.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppLook.minimal ? 22 : 14),
               border: Border.all(
                 color: selected
                     ? AppColors.accent.withValues(alpha: 0.55)
@@ -745,9 +820,11 @@ class _DesignOption extends StatelessWidget {
                 SizedBox(
                   height: 62,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: glass
-                        ? const _GlassPreview()
+                    borderRadius: BorderRadius.circular(
+                      AppLook.minimal ? 18 : 10,
+                    ),
+                    child: design == UiDesign.minimal
+                        ? const _MinimalPreview()
                         : const _ClassicPreview(),
                   ),
                 ),
@@ -845,100 +922,61 @@ class _ClassicPreview extends StatelessWidget {
   }
 }
 
-/// Colourful glow behind a translucent pane with a bright rim.
-class _GlassPreview extends StatelessWidget {
-  const _GlassPreview();
+/// Flat, muted preview with very round corners and a single accent dot.
+class _MinimalPreview extends StatelessWidget {
+  const _MinimalPreview();
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.accent;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF101A2B), Color(0xFF0A0E17)],
+    return ColoredBox(
+      color: const Color(0xFF0A0A0B),
+      child: Padding(
+        padding: const EdgeInsets.all(7),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF18181A),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD8D8D8),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: 74,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3C3C40),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Positioned(
-            left: -14,
-            top: -20,
-            child: Container(
-              width: 74,
-              height: 74,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: <Color>[
-                    accent.withValues(alpha: 0.85),
-                    accent.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: -18,
-            bottom: -24,
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: <Color>[
-                    const Color(0xFF6FA8FF).withValues(alpha: 0.8),
-                    const Color(0xFF6FA8FF).withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: Container(
-              margin: const EdgeInsets.all(7),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[
-                    Colors.white.withValues(alpha: 0.3),
-                    Colors.white.withValues(alpha: 0.08),
-                  ],
-                ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Container(
-                    width: 66,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.42),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1177,22 +1215,6 @@ class _MotionSection extends StatelessWidget {
               labelFor: (value) => value.label,
               enabled: animationsOn,
               onSelected: (value) => unawaited(settings.setMotionPace(value)),
-            ),
-          ),
-          const SizedBox(height: 4),
-          _SettingRow(
-            title: tr('Animated background', 'Bewegter Hintergrund'),
-            subtitle: tr(
-              'Moving light spots in “Now playing”.',
-              'Wandernde Lichtflecken in „Jetzt läuft“.',
-            ),
-            dimmed: !animationsOn,
-            trailing: _Toggle(
-              label: tr('Animated background', 'Bewegter Hintergrund'),
-              value: settings.ambientMotion && animationsOn,
-              onChanged: animationsOn
-                  ? (value) => unawaited(settings.setAmbientMotion(value))
-                  : (_) {},
             ),
           ),
         ],

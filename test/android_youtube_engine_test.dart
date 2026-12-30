@@ -120,9 +120,10 @@ void main() {
       engine.completedStream.listen((_) => completed++),
     ];
 
-    // Local playback goes through the normal engine.
+    // Local playback goes through the normal engine and supports effects.
     await engine.open('C:/Musik/a.mp3');
     expect(local.openedPath, 'C:/Musik/a.mp3');
+    expect(engine.supportsAudioEffects, isTrue);
     local.emitPosition(const Duration(seconds: 5));
     local.emitDuration(const Duration(minutes: 3));
     await pumpEventQueue();
@@ -136,6 +137,7 @@ void main() {
     expect(web.volume, 100.0);
     expect(local.calls, contains('stop'));
     expect(engine.playing, isTrue);
+    expect(engine.supportsAudioEffects, isFalse);
 
     web.emitPosition(const Duration(seconds: 7));
     web.emitDuration(const Duration(minutes: 4));

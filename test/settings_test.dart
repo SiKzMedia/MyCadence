@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -14,7 +15,6 @@ import 'package:mycadence/state/lastfm_controller.dart';
 import 'package:mycadence/state/library_controller.dart';
 import 'package:mycadence/state/settings_controller.dart';
 import 'package:mycadence/ui/settings_dialog.dart';
-import 'package:mycadence/ui/widgets/glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -22,17 +22,15 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    // Start every test from the default look.
-    AppColors.apply();
+    // Start every test from the Classic look, so palette checks are exact.
+    AppColors.apply(design: UiDesign.classic);
     AppLook.coverShape = CoverShape.rounded;
     AppLook.design = UiDesign.classic;
-    AppLook.glassFrost = GlassFrost.medium;
     AppLook.accentGlow = false;
     AppLook.textSize = TextSize.standard;
     AppLook.listSpacing = ListSpacing.comfortable;
     AppMotion.enabled = true;
     AppMotion.pace = 1.0;
-    AppMotion.ambient = true;
   });
 
   group('SettingsController', () {
@@ -42,10 +40,10 @@ void main() {
         const AppSettings(
           accent: AccentPreset.coral,
           backdrop: BackdropPreset.midnight,
+          uiDesign: UiDesign.classic,
           coverShape: CoverShape.circle,
           animationsEnabled: false,
           motionPace: MotionPace.fast,
-          ambientMotion: false,
           sidebarCollapsed: true,
           onlineCovers: false,
         ),
@@ -57,25 +55,29 @@ void main() {
 
       expect(controller.accent, AccentPreset.coral);
       expect(controller.backdrop, BackdropPreset.midnight);
+      expect(controller.uiDesign, UiDesign.classic);
       expect(controller.coverShape, CoverShape.circle);
       expect(controller.animationsEnabled, isFalse);
       expect(controller.motionPace, MotionPace.fast);
-      expect(controller.ambientMotion, isFalse);
       expect(controller.sidebarCollapsed, isTrue);
       expect(controller.onlineCovers, isFalse);
 
       expect(AppColors.accent, AppColors.accentFor(AccentPreset.coral));
       expect(AppColors.canvas, const Color(0xFF070A10));
+      expect(AppLook.design, UiDesign.classic);
+      expect(AppLook.minimal, isFalse);
       expect(AppLook.coverShape, CoverShape.circle);
       expect(AppMotion.enabled, isFalse);
-      expect(AppMotion.ambient, isFalse);
       expect(AppMotion.pace, MotionPace.fast.factor);
       expect(AppMotion.duration(200), Duration.zero);
     });
 
     test('setters notify, update tokens, persist and reset', () async {
       final storage = AppStorage();
-      final controller = SettingsController(storage: storage);
+      final controller = SettingsController(
+        storage: storage,
+        initial: const AppSettings(uiDesign: UiDesign.classic),
+      );
       addTearDown(controller.dispose);
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -84,16 +86,14 @@ void main() {
       await controller.setBackdrop(BackdropPreset.sand);
       await controller.setCoverShape(CoverShape.square);
       await controller.setMotionPace(MotionPace.calm);
-      await controller.setAmbientMotion(false);
       await controller.toggleSidebar();
-      expect(notifications, 6);
+      expect(notifications, 5);
 
       expect(AppColors.accent, AppColors.accentFor(AccentPreset.sky));
       expect(AppColors.accentInk, const Color(0xFF101408));
       expect(AppColors.surface, const Color(0xFF1F1A15));
       expect(AppLook.coverShape, CoverShape.square);
       expect(AppMotion.duration(200), Duration(milliseconds: 270));
-      expect(AppMotion.ambient, isFalse);
       expect(controller.sidebarCollapsed, isTrue);
 
       await pumpEventQueue();
@@ -116,13 +116,16 @@ void main() {
       await pumpEventQueue();
       expect(controller.accent, AccentPreset.lime);
       expect(controller.backdrop, BackdropPreset.forest);
+      expect(controller.uiDesign, UiDesign.minimal);
       expect(controller.coverShape, CoverShape.rounded);
       expect(controller.sidebarCollapsed, isFalse);
       expect(controller.onlineCovers, isTrue);
       expect(AppLook.coverShape, CoverShape.rounded);
+      expect(AppLook.minimal, isTrue);
       expect(AppColors.accent, AppColors.accentFor(AccentPreset.lime));
       expect(AppMotion.pace, 1.0);
       expect((await storage.loadAppSettings())!.accent, AccentPreset.lime);
+      expect((await storage.loadAppSettings())!.uiDesign, UiDesign.minimal);
     });
 
     test('cover radius follows the selected shape', () {
@@ -144,59 +147,73 @@ void main() {
         final controller = SettingsController(storage: storage);
         addTearDown(controller.dispose);
 
-        await controller.setUiDesign(UiDesign.liquidGlass);
-        await controller.setGlassFrost(GlassFrost.strong);
+        // Minimal is the default: muted, opaque and very round.
+        expect(controller.uiDesign, UiDesign.minimal);
+        expect(AppLook.minimal, isTrue);
+        expect(AppLook.panelRadius, AppRadii.minimalPanel);
+        expect(AppLook.cardRadius, AppRadii.minimalCard);
+        expect(AppLook.circular(16), BorderRadius.circular(24));
+        expect(AppColors.surface.a, 1.0);
+        expect(AppColors.canvas.a, 1.0);
+        expect(AppColors.accent, AppColors.accentFor(AccentPreset.lime));
+
+        await controller.setUiDesign(UiDesign.classic);
         await controller.setAccentGlow(true);
         await controller.setTextSize(TextSize.large);
         await controller.setListSpacing(ListSpacing.compact);
 
-        expect(controller.uiDesign, UiDesign.liquidGlass);
-        expect(AppLook.design, UiDesign.liquidGlass);
-        expect(AppLook.glass, isTrue);
-        expect(AppLook.glassFrost, GlassFrost.strong);
-        expect(AppLook.glassTint, 1.25);
+        expect(controller.uiDesign, UiDesign.classic);
+        expect(AppLook.design, UiDesign.classic);
+        expect(AppLook.minimal, isFalse);
+        expect(AppLook.panelRadius, AppRadii.panel);
+        expect(AppLook.circular(16), BorderRadius.circular(16));
         expect(AppLook.accentGlow, isTrue);
         expect(AppLook.textScale, 1.12);
         expect(AppLook.rowHeight, 46);
         expect(AppLook.rowCoverSize, 36);
-        // Glass surfaces are translucent, the canvas and menus stay opaque.
-        expect(AppColors.surface.a, lessThan(1.0));
+        expect(AppColors.surface, const Color(0xFF181F1B));
+        expect(AppColors.surface.a, 1.0);
         expect(AppColors.canvas.a, 1.0);
         expect(AppColors.menu.a, 1.0);
         expect(AppColors.accent, AppColors.accentFor(AccentPreset.lime));
 
         await pumpEventQueue();
         final stored = await storage.loadAppSettings();
-        expect(stored!.uiDesign, UiDesign.liquidGlass);
-        expect(stored.glassFrost, GlassFrost.strong);
+        expect(stored!.uiDesign, UiDesign.classic);
         expect(stored.accentGlow, isTrue);
         expect(stored.textSize, TextSize.large);
         expect(stored.listSpacing, ListSpacing.compact);
 
         // The JSON round trip keeps the new fields.
         final copy = AppSettings.fromJson(stored.toJson());
-        expect(copy.uiDesign, UiDesign.liquidGlass);
-        expect(copy.glassFrost, GlassFrost.strong);
+        expect(copy.uiDesign, UiDesign.classic);
         expect(copy.accentGlow, isTrue);
         expect(copy.textSize, TextSize.large);
         expect(copy.listSpacing, ListSpacing.compact);
 
-        // Older backups without the new keys fall back to the classic design.
+        // Older backups without the design key use the Minimal design; the
+        // removed Liquid glass design is mapped to Minimal as well.
         final legacy = AppSettings.fromJson(<String, dynamic>{
           'accent': 'amber',
         });
-        expect(legacy.uiDesign, UiDesign.classic);
-        expect(legacy.glassFrost, GlassFrost.medium);
+        expect(legacy.uiDesign, UiDesign.minimal);
         expect(legacy.accentGlow, isFalse);
         expect(legacy.textSize, TextSize.standard);
         expect(legacy.listSpacing, ListSpacing.comfortable);
+        final removed = AppSettings.fromJson(<String, dynamic>{
+          'uiDesign': 'liquidGlass',
+          'glassFrost': 'strong',
+        });
+        expect(removed.uiDesign, UiDesign.minimal);
+        expect(removed.toJson().containsKey('glassFrost'), isFalse);
 
         await controller.reset();
         await pumpEventQueue();
-        expect(AppLook.design, UiDesign.classic);
-        expect(AppLook.glass, isFalse);
+        expect(AppLook.design, UiDesign.minimal);
+        expect(AppLook.minimal, isTrue);
         expect(AppLook.rowHeight, 58);
-        expect(AppColors.surface, const Color(0xFF181F1B));
+        expect(AppColors.surface.a, 1.0);
+        expect(AppColors.accent, const Color(0xFFC5F26B));
       },
     );
 
@@ -217,29 +234,48 @@ void main() {
       AppLook.textSize = TextSize.standard;
     });
 
-    test('glass palette follows the frost setting', () {
-      AppColors.apply(glass: true, frost: GlassFrost.light);
-      final lightSurface = AppColors.surface;
-      expect(lightSurface.a, lessThan(1.0));
-      expect(AppColors.canvas, const Color(0xFF080B09));
-      AppColors.apply(glass: true, frost: GlassFrost.strong);
-      expect(AppColors.surface.a, greaterThan(lightSurface.a));
-      // The classic look stays opaque and unchanged.
-      AppColors.apply();
+    test('minimal palette is muted, opaque and follows the backdrop', () {
+      AppColors.apply(design: UiDesign.classic);
+      final classic = AppColors.surface;
+      expect(classic, const Color(0xFF181F1B));
+      AppColors.apply(design: UiDesign.minimal);
+      final minimal = AppColors.surface;
+      // The Minimal design keeps the surfaces opaque and pulls the green
+      // backdrop almost all the way to grey; only the accent stays colourful.
+      expect(minimal.a, 1.0);
+      expect(_channelSpread(minimal), lessThan(_channelSpread(classic)));
+      expect(_channelSpread(minimal), lessThan(0.02));
+      expect(AppColors.accent, const Color(0xFFC5F26B));
+      AppColors.apply(design: UiDesign.minimal, backdrop: BackdropPreset.sand);
+      expect(AppColors.surface.a, 1.0);
+      expect(AppColors.surface, isNot(minimal));
+      // The classic look stays opaque and keeps the backdrop colours.
+      AppColors.apply(design: UiDesign.classic);
       expect(AppColors.surface, const Color(0xFF181F1B));
       expect(AppColors.surface.a, 1.0);
     });
 
-    test('default palette matches the Limette and Wald preset', () {
-      AppColors.apply();
+    test('palette follows accent, backdrop and design', () {
+      AppColors.apply(design: UiDesign.classic);
       expect(AppColors.accent, const Color(0xFFC5F26B));
       expect(AppColors.canvas, const Color(0xFF080B09));
       expect(AppColors.sidebar, const Color(0xFF080B09));
-      AppColors.apply(accentPreset: AccentPreset.mint);
+      AppColors.apply(
+        design: UiDesign.classic,
+        accentPreset: AccentPreset.mint,
+      );
       expect(AppColors.accent, const Color(0xFF7FE7C4));
-      AppColors.apply(backdrop: BackdropPreset.graphite);
+      AppColors.apply(
+        design: UiDesign.classic,
+        backdrop: BackdropPreset.graphite,
+      );
       expect(AppColors.accent, const Color(0xFFC5F26B));
       expect(AppColors.canvas, const Color(0xFF080808));
+      // Minimal is the default design and keeps every surface opaque.
+      AppColors.apply();
+      expect(AppColors.accent, const Color(0xFFC5F26B));
+      expect(AppColors.canvas.a, 1.0);
+      expect(AppColors.surface.a, 1.0);
     });
   });
 
@@ -592,7 +628,7 @@ void main() {
 
   group('Design settings dialog', () {
     testWidgets(
-      'switches the design, glass strength and layout without Last.fm',
+      'switches between Minimal and Classic, updates the layout and moves with the mouse',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(1200, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -626,6 +662,14 @@ void main() {
           findsNothing,
         );
         expect(find.text('Design'), findsOneWidget);
+        // The Liquid glass controls are gone; Minimal is the default design.
+        expect(find.text('Glass strength'), findsNothing);
+        expect(find.text('Animated background'), findsNothing);
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(settings.uiDesign, UiDesign.minimal);
+        expect(AppLook.minimal, isTrue);
+        expect(AppLook.panelRadius, AppRadii.minimalPanel);
+        expect(AppColors.surface.a, 1.0);
 
         Future<void> tapKey(String key) async {
           final finder = find.byKey(ValueKey<String>(key));
@@ -635,16 +679,19 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await tapKey('design-liquidGlass');
-        expect(settings.uiDesign, UiDesign.liquidGlass);
-        expect(AppLook.glass, isTrue);
-        expect(AppColors.surface.a, lessThan(1.0));
-        expect(find.byType(BackdropFilter), findsWidgets);
+        await tapKey('design-classic');
+        expect(settings.uiDesign, UiDesign.classic);
+        expect(AppLook.minimal, isFalse);
+        expect(AppLook.panelRadius, AppRadii.panel);
+        expect(AppColors.surface, const Color(0xFF181F1B));
         expect(tester.takeException(), isNull);
 
-        await tapKey('segment-GlassFrost.strong');
-        expect(settings.glassFrost, GlassFrost.strong);
-        expect(AppLook.glassFrost, GlassFrost.strong);
+        await tapKey('design-minimal');
+        expect(settings.uiDesign, UiDesign.minimal);
+        expect(AppLook.minimal, isTrue);
+        expect(AppLook.circular(16), BorderRadius.circular(24));
+        expect(AppColors.surface.a, 1.0);
+        expect(find.byType(BackdropFilter), findsNothing);
 
         await tapKey('accent-glow-toggle');
         expect(settings.accentGlow, isTrue);
@@ -657,22 +704,38 @@ void main() {
         await tapKey('segment-ListSpacing.compact');
         expect(settings.listSpacing, ListSpacing.compact);
         expect(AppLook.rowHeight, 46);
-
-        // The glass pane is part of the dialog while the design is active.
-        expect(
-          find.descendant(
-            of: find.byType(SettingsDialog),
-            matching: find.byType(GlassPane),
-          ),
-          findsOneWidget,
-        );
         expect(tester.takeException(), isNull);
 
-        await tapKey('design-classic');
-        expect(settings.uiDesign, UiDesign.classic);
-        expect(AppLook.glass, isFalse);
-        expect(AppColors.surface, const Color(0xFF181F1B));
-        expect(find.byType(BackdropFilter), findsNothing);
+        // Drag the window with the mouse by its header.
+        final handle = find.byKey(
+          const ValueKey<String>('settings-drag-handle'),
+        );
+        final panel = find.byKey(const ValueKey<String>('settings-panel'));
+        final before = tester.getTopLeft(panel);
+        final gesture = await tester.startGesture(
+          tester.getCenter(handle),
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < 6; i++) {
+          await gesture.moveBy(const Offset(-15, 0));
+          await tester.pump();
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+        final after = tester.getTopLeft(panel);
+        expect(after.dx, closeTo(before.dx - 90, 2));
+        expect(after.dy, closeTo(before.dy, 1.5));
+
+        // A drag far past the edge stops at the screen border.
+        await tester.drag(
+          handle,
+          const Offset(4000, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        final right = tester.getTopRight(panel);
+        expect(right.dx, lessThanOrEqualTo(1200 - 8 + 0.5));
+        expect(find.byType(SettingsDialog), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -883,6 +946,11 @@ void main() {
       expect((await storage.loadOnlineCovers()), hasLength(2));
     });
   });
+}
+
+double _channelSpread(Color color) {
+  final values = <double>[color.r, color.g, color.b]..sort();
+  return values.last - values.first;
 }
 
 Track _albumTrack(

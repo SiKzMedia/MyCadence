@@ -120,6 +120,11 @@ class AndroidYoutubeEngine implements PlaybackEngine {
   @override
   bool get playing => _youtube ? _web.playing : _localPlaying;
 
+  /// The embedded web player has no audio filter or tempo control; local
+  /// tracks through libmpv keep both.
+  @override
+  bool get supportsAudioEffects => !_youtube;
+
   Future<void> _switchToYoutube() async {
     if (_youtube) return;
     _youtube = true;
@@ -200,6 +205,9 @@ class AndroidYoutubeEngine implements PlaybackEngine {
 
   @override
   Future<void> setAudioFilter(String filter) => _local.setAudioFilter(filter);
+
+  @override
+  Future<void> setSpeed(double speed) => _local.setSpeed(speed);
 
   @override
   Future<void> setNextTrack(String path) => _local.setNextTrack(path);

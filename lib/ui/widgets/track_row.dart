@@ -87,12 +87,14 @@ class TrackRow extends StatelessWidget {
               curve: Curves.easeOut,
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(AppLook.minimal ? 26 : 11),
               ),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(
+                    AppLook.minimal ? 26 : 11,
+                  ),
                   onTap: onTap,
                   hoverColor: Colors.transparent,
                   highlightColor: Colors.transparent,
@@ -142,7 +144,9 @@ class TrackRow extends StatelessWidget {
                                 seed: track.coverSeed,
                                 imagePath: track.coverPath,
                                 imageUrl: track.imageUrl,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  AppLook.minimal ? 12 : 8,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),

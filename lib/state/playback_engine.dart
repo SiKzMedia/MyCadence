@@ -13,6 +13,10 @@ abstract class PlaybackEngine {
   /// Emits when the engine moved on by itself to an appended next track.
   Stream<int> get advanceStream => const Stream<int>.empty();
 
+  /// Whether the engine can apply audio filters and tempo. The embedded
+  /// YouTube web player on Android cannot.
+  bool get supportsAudioEffects => true;
+
   bool get playing;
   Future<void> open(String path, {bool play = true});
 
@@ -27,6 +31,10 @@ abstract class PlaybackEngine {
 
   /// Replaces the active audio filter chain. An empty string clears it.
   Future<void> setAudioFilter(String filter);
+
+  /// Sets the playback speed (tempo). The pitch must stay unchanged; pitch
+  /// shifts are part of the audio filter chain.
+  Future<void> setSpeed(double speed) async {}
 
   /// Appends [path] as the next title so the engine can play it without a gap.
   Future<void> setNextTrack(String path) async {}
@@ -75,6 +83,9 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
 
   @override
   bool get playing => _player.state.playing;
+
+  @override
+  bool get supportsAudioEffects => true;
 
   void _onPlaylistChanged(Playlist playlist) {
     final previous = _lastPlaylistIndex;
@@ -126,6 +137,22 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
       // libmpv applies the FFmpeg filter chain to every following file,
       // including streamed YouTube audio.
       await platform.setProperty('af', filter);
+    }
+  }
+
+  /// Uses libmpv's own speed control, so seeking, the time display and
+  /// gapless playback keep working. Pitch correction stays on: the pitch is
+  /// shifted only by the audio filter chain.
+  @override
+  Future<void> setSpeed(double speed) async {
+    final platform = _player.platform;
+    if (platform is NativePlayer) {
+      try {
+        await platform.setProperty('audio-pitch-correction', 'yes');
+        await platform.setProperty('speed', speed.toStringAsFixed(4));
+      } catch (_) {
+        // Older libmpv builds without pitch correction keep the old speed.
+      }
     }
   }
 

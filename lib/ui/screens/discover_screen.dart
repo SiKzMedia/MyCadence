@@ -135,10 +135,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 'Pick a genre to see its tracks.',
                 'Wähle ein Genre, um seine Titel zu sehen.',
               )
-            : tr(
-                'No tracks in this genre.',
-                'Keine Titel in diesem Genre.',
-              );
+            : tr('No tracks in this genre.', 'Keine Titel in diesem Genre.');
       case DiscoverMode.years:
         final selected = _year;
         tracks = selected == null
@@ -152,10 +149,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 'Pick a year to see its tracks.',
                 'Wähle ein Jahr, um seine Titel zu sehen.',
               )
-            : tr(
-                'No tracks from this year.',
-                'Keine Titel aus diesem Jahr.',
-              );
+            : tr('No tracks from this year.', 'Keine Titel aus diesem Jahr.');
     }
     final hasFilterChoices =
         (_mode == DiscoverMode.genres && genres.isNotEmpty) ||
@@ -179,7 +173,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
     final durationText = formatTotalDuration(totalDuration);
     final subtitle = library.tracks.isEmpty
-        ? tr('No tracks in your library yet', 'Noch keine Titel in deiner Bibliothek')
+        ? tr(
+            'No tracks in your library yet',
+            'Noch keine Titel in deiner Bibliothek',
+          )
         : tr(
             '${library.tracks.length} tracks · Recently added, Most played, Never played, Genres and Years',
             '${library.tracks.length} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre',
@@ -295,11 +292,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       const SizedBox(height: 16),
                       SectionHeader(
                         title: viewTitle,
-                        subtitle:
-                            tr(
-                              '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · $durationText',
-                              '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · $durationText',
-                            ),
+                        subtitle: tr(
+                          '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · $durationText',
+                          '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · $durationText',
+                        ),
                       ),
                     ],
                     const SizedBox(height: 12),

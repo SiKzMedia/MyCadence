@@ -276,16 +276,15 @@ void main() {
     },
   );
 
-  testWidgets('liquid glass design works on the phone layout with large text', (
+  testWidgets('minimal design works on the phone layout with large text', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     addTearDown(() {
-      AppColors.apply();
+      AppColors.apply(design: UiDesign.classic);
       AppLook.design = UiDesign.classic;
-      AppLook.glassFrost = GlassFrost.medium;
       AppLook.accentGlow = false;
       AppLook.textSize = TextSize.standard;
       AppLook.listSpacing = ListSpacing.comfortable;
@@ -297,13 +296,13 @@ void main() {
     late final PlayerController player;
     await tester.runAsync(() async {
       temp = await Directory.systemTemp.createTemp(
-        'mycadence_glass_phone_test_',
+        'mycadence_minimal_phone_test_',
       );
       final track = Track(
-        path: p.join(temp.path, 'Glas.mp3'),
-        title: 'Glas',
+        path: p.join(temp.path, 'Rund.mp3'),
+        title: 'Rund',
         artist: 'Ada',
-        albumTag: 'Spiegel',
+        albumTag: 'Flach',
         albumArtistTag: 'Ada',
         coverPath: null,
         duration: const Duration(minutes: 3),
@@ -330,8 +329,7 @@ void main() {
       settings = SettingsController(
         storage: storage,
         initial: const AppSettings(
-          uiDesign: UiDesign.liquidGlass,
-          glassFrost: GlassFrost.strong,
+          uiDesign: UiDesign.minimal,
           accentGlow: true,
           textSize: TextSize.large,
           listSpacing: ListSpacing.compact,
@@ -359,9 +357,10 @@ void main() {
       ),
     );
     await _settleUi(tester);
-    _expectClean(tester, 'glass home');
-    expect(AppLook.glass, isTrue);
-    expect(find.byType(BackdropFilter), findsWidgets);
+    _expectClean(tester, 'minimal home');
+    expect(AppLook.minimal, isTrue);
+    expect(AppLook.panelRadius, AppRadii.minimalPanel);
+    expect(find.byType(BackdropFilter), findsNothing);
     // The text size setting scales the app text through MyCadenceApp.
     final scaler = MediaQuery.textScalerOf(
       tester.element(find.byTooltip('Settings')),
@@ -376,37 +375,45 @@ void main() {
     ]) {
       navigation.openSection(section);
       await _settleUi(tester);
-      _expectClean(tester, 'glass $section');
+      _expectClean(tester, 'minimal $section');
     }
 
     await tester.tap(find.byTooltip('Open menu'));
     await _settleUi(tester);
-    _expectClean(tester, 'glass drawer');
+    _expectClean(tester, 'minimal drawer');
     expect(find.byType(Sidebar), findsOneWidget);
     await tester.binding.handlePopRoute();
     await _settleUi(tester);
-    _expectClean(tester, 'glass drawer closed');
+    _expectClean(tester, 'minimal drawer closed');
 
     await player.playTracks(library.tracks, startIndex: 0);
     await _settleUi(tester);
-    _expectClean(tester, 'glass playing');
+    _expectClean(tester, 'minimal playing');
+
+    // The pitch, BPM and reverb panel opens from the bar on the phone layout.
+    await tester.tap(find.byKey(const Key('effects-button')));
+    await _settleUi(tester);
+    _expectClean(tester, 'minimal effects');
+    expect(find.byKey(const Key('effects-pitch')), findsOneWidget);
+    await tester.tap(find.byTooltip('Close pitch & BPM'));
+    await _settleUi(tester);
 
     await tester.tap(find.byTooltip('Open queue'));
     await _settleUi(tester);
-    _expectClean(tester, 'glass queue');
+    _expectClean(tester, 'minimal queue');
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await _settleUi(tester);
 
     await tester.tap(find.byTooltip('Open now playing'));
     await _settleUi(tester);
-    _expectClean(tester, 'glass now playing');
+    _expectClean(tester, 'minimal now playing');
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await _settleUi(tester);
 
     await tester.tap(find.byTooltip('Settings'));
     await _settleUi(tester);
-    _expectClean(tester, 'glass settings');
-    expect(find.byType(BackdropFilter), findsWidgets);
+    _expectClean(tester, 'minimal settings');
+    expect(find.byType(BackdropFilter), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await _settleUi(tester);
 

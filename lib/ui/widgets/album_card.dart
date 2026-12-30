@@ -46,7 +46,10 @@ class _AlbumCardState extends State<AlbumCard> {
     final album = widget.album;
     final radius = AppLook.circular(16);
     final label = widget.showArtist
-        ? tr('${album.title} by ${album.artist}', '${album.title} von ${album.artist}')
+        ? tr(
+            '${album.title} by ${album.artist}',
+            '${album.title} von ${album.artist}',
+          )
         : album.title;
     return FocusableActionDetector(
       focusNode: _focusNode,
@@ -89,16 +92,18 @@ class _AlbumCardState extends State<AlbumCard> {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               borderRadius: radius,
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: lifted ? 0.42 : 0.26,
-                                  ),
-                                  blurRadius: lifted ? 26 : 18,
-                                  offset: const Offset(0, 10),
-                                  spreadRadius: -8,
-                                ),
-                              ],
+                              boxShadow: AppLook.minimal
+                                  ? null
+                                  : <BoxShadow>[
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: lifted ? 0.42 : 0.26,
+                                        ),
+                                        blurRadius: lifted ? 26 : 18,
+                                        offset: const Offset(0, 10),
+                                        spreadRadius: -8,
+                                      ),
+                                    ],
                             ),
                             child: CoverArt(
                               seed: album.seed,

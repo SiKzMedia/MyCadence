@@ -63,8 +63,14 @@ class _SongsScreenState extends State<SongsScreen> {
     );
     final subtitle = tracks.isEmpty
         ? (onlyFavorites
-              ? tr('No favorite songs yet', 'Noch keine Lieblingssongs gesammelt')
-              : tr('No tracks in your library', 'Keine Titel in deiner Bibliothek'))
+              ? tr(
+                  'No favorite songs yet',
+                  'Noch keine Lieblingssongs gesammelt',
+                )
+              : tr(
+                  'No tracks in your library',
+                  'Keine Titel in deiner Bibliothek',
+                ))
         : tr(
             '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(totalDuration)}',
             '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(totalDuration)}',

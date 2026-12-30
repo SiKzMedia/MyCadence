@@ -408,13 +408,15 @@ class _SidebarNavItem extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(12),
-            border: selected ? Border.all(color: AppColors.lineSoft) : null,
+            borderRadius: BorderRadius.circular(AppLook.minimal ? 22 : 12),
+            border: selected && !AppLook.minimal
+                ? Border.all(color: AppColors.lineSoft)
+                : null,
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppLook.minimal ? 22 : 12),
               onTap: onTap,
               hoverColor: Colors.transparent,
               splashColor: Colors.white.withValues(alpha: 0.05),

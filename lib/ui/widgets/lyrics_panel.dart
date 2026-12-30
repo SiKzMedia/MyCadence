@@ -131,15 +131,17 @@ class _LyricsPanelState extends State<LyricsPanel> {
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.panelTop,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.line),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                blurRadius: 60,
-                offset: const Offset(0, 24),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(AppLook.panelRadius),
+            border: AppLook.minimal ? null : Border.all(color: AppColors.line),
+            boxShadow: AppLook.minimal
+                ? null
+                : <BoxShadow>[
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      blurRadius: 60,
+                      offset: const Offset(0, 24),
+                    ),
+                  ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(

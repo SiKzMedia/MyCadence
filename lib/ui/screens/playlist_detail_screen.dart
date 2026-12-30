@@ -94,7 +94,10 @@ class PlaylistDetailScreen extends StatelessWidget {
     }
     showAppSnack(
       context,
-      tr('“${playlist.name}” was deleted.', '„${playlist.name}“ wurde gelöscht.'),
+      tr(
+        '“${playlist.name}” was deleted.',
+        '„${playlist.name}“ wurde gelöscht.',
+      ),
     );
   }
 
@@ -110,10 +113,7 @@ class PlaylistDetailScreen extends StatelessWidget {
     final playlist = controller.playlistById(playlistId);
     if (playlist == null) {
       return MissingItemView(
-        title: tr(
-          'Playlist not found',
-          'Wiedergabeliste nicht gefunden',
-        ),
+        title: tr('Playlist not found', 'Wiedergabeliste nicht gefunden'),
         message: tr(
           'This playlist no longer exists.',
           'Diese Wiedergabeliste gibt es nicht mehr.',

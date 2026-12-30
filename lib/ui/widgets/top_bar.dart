@@ -281,7 +281,10 @@ class _SearchBoxState extends State<_SearchBox> {
           contentPadding: const EdgeInsets.symmetric(vertical: 11),
           hintText: widget.dense
               ? tr('Search', 'Suchen')
-              : tr('Search tracks, albums, artists', 'Titel, Alben, Künstler suchen'),
+              : tr(
+                  'Search tracks, albums, artists',
+                  'Titel, Alben, Künstler suchen',
+                ),
           hintStyle: AppText.small.copyWith(color: AppColors.faint),
           prefixIcon: const Icon(
             Icons.search_rounded,

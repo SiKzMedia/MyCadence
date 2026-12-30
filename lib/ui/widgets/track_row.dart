@@ -98,7 +98,7 @@ class TrackRow extends StatelessWidget {
                   highlightColor: Colors.transparent,
                   splashColor: Colors.white.withValues(alpha: 0.05),
                   child: SizedBox(
-                    height: 58,
+                    height: AppLook.rowHeight,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Row(
@@ -136,8 +136,8 @@ class TrackRow extends StatelessWidget {
                           ],
                           if (canShowCover) ...<Widget>[
                             SizedBox(
-                              width: 42,
-                              height: 42,
+                              width: AppLook.rowCoverSize,
+                              height: AppLook.rowCoverSize,
                               child: CoverArt(
                                 seed: track.coverSeed,
                                 imagePath: track.coverPath,

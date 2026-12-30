@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rille/core/app_theme.dart';
+import 'package:rille/models/app_settings.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/state/library_controller.dart';
 import 'package:rille/state/navigation_controller.dart';
@@ -283,6 +284,45 @@ void main() {
     expect(find.text('Nothing in the queue'), findsOneWidget);
   });
 
+  testWidgets('track rows follow the list spacing setting', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() {
+      AppLook.listSpacing = ListSpacing.comfortable;
+    });
+    final player = PlayerController(FakePlaybackEngine());
+    final library = LibraryController(autoFetchOnlineCovers: false);
+    addTearDown(player.dispose);
+    addTearDown(library.dispose);
+    await player.ready;
+    final track = _track('Alpha');
+
+    Future<void> pumpRow() async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: <ChangeNotifierProvider<dynamic>>[
+            ChangeNotifierProvider<LibraryController>.value(value: library),
+            ChangeNotifierProvider<PlayerController>.value(value: player),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: Scaffold(
+              body: TrackRow(track: track, queue: <Track>[track]),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pumpRow();
+    expect(tester.getSize(find.byType(TrackRow)).height, 58);
+    AppLook.listSpacing = ListSpacing.compact;
+    await pumpRow();
+    expect(tester.getSize(find.byType(TrackRow)).height, 46);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('track row adds songs to the top of the queue', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -323,10 +363,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(player.currentTrack?.title, 'Alpha');
     expect(player.upNext.map((t) => t.title), <String>['Gamma', 'Beta']);
-    expect(
-      find.text('“Gamma” is now in the queue.'),
-      findsOneWidget,
-    );
+    expect(find.text('“Gamma” is now in the queue.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Add to queue').last);
     await tester.pump();
@@ -339,10 +376,7 @@ void main() {
       'Gamma',
       'Beta',
     ]);
-    expect(
-      find.text('“Delta” is now in the queue.'),
-      findsOneWidget,
-    );
+    expect(find.text('“Delta” is now in the queue.'), findsOneWidget);
 
     // Let the snackbars time out so no timer stays pending.
     await tester.pump(const Duration(seconds: 4));

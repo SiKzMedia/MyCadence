@@ -11,6 +11,7 @@ import '../../models/track.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
 import 'cover_art.dart';
+import 'glass.dart';
 
 /// Opens the queue as a right-side sheet.
 Future<void> showQueuePanel(BuildContext context) {
@@ -26,20 +27,29 @@ Future<void> showQueuePanel(BuildContext context) {
       return Align(
         alignment: Alignment.centerRight,
         child: Material(
-          color: AppColors.panelTop,
+          color: AppLook.glass ? Colors.transparent : AppColors.panelTop,
           elevation: 24,
           shadowColor: Colors.black,
           shape: RoundedRectangleBorder(
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(24),
             ),
-            side: BorderSide(color: AppColors.line),
+            side: AppLook.glass
+                ? BorderSide.none
+                : BorderSide(color: AppColors.line),
           ),
           clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: width,
-            height: double.infinity,
-            child: QueuePanel(onClose: () => Navigator.of(dialogContext).pop()),
+          child: GlassPane(
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(24),
+            ),
+            child: SizedBox(
+              width: width,
+              height: double.infinity,
+              child: QueuePanel(
+                onClose: () => Navigator.of(dialogContext).pop(),
+              ),
+            ),
           ),
         ),
       );

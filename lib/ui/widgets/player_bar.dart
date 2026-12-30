@@ -13,6 +13,7 @@ import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
 import '../../state/spotify_controller.dart';
 import 'controls.dart';
+import 'glass.dart';
 import 'now_playing_cover.dart';
 import 'queue_panel.dart';
 import 'seek_row.dart';
@@ -34,15 +35,22 @@ class PlayerBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 1040;
+        final content = compact
+            ? _CompactBar(player: player, spotify: spotify, source: source)
+            : _FullBar(player: player, spotify: spotify, source: source);
         return Container(
           height: 94,
           decoration: BoxDecoration(
-            color: AppColors.canvas,
+            color: AppLook.glass ? Colors.transparent : AppColors.canvas,
+          ),
+          foregroundDecoration: BoxDecoration(
             border: Border(top: BorderSide(color: AppColors.lineSoft)),
           ),
-          child: compact
-              ? _CompactBar(player: player, spotify: spotify, source: source)
-              : _FullBar(player: player, spotify: spotify, source: source),
+          child: GlassPane(
+            tint: AppColors.panelTop,
+            rim: false,
+            child: content,
+          ),
         );
       },
     );

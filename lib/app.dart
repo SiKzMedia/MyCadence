@@ -92,6 +92,7 @@ class RilleApp extends StatelessWidget {
               return MediaQuery(
                 data: media.copyWith(
                   disableAnimations: media.disableAnimations || !animationsOn,
+                  textScaler: AppLook.textScalerFor(media.textScaler),
                 ),
                 child: child ?? const SizedBox.shrink(),
               );

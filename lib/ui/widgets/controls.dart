@@ -170,40 +170,57 @@ class PlayCircleButton extends StatelessWidget {
             scale: hovered && enabled ? 1.05 : 1,
             duration: AppMotion.duration(140),
             curve: Curves.easeOut,
-            child: Material(
-              color: background,
-              shape: const CircleBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: enabled ? onPressed : null,
-                splashColor: Colors.black.withValues(alpha: 0.12),
-                highlightColor: Colors.black.withValues(alpha: 0.08),
-                focusColor: Colors.black.withValues(alpha: 0.12),
-                child: SizedBox(
-                  width: size,
-                  height: size,
-                  child: busy
-                      ? Center(
-                          child: SizedBox(
-                            width: size * 0.4,
-                            height: size * 0.4,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: AppColors.accentInk,
-                            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                // Soft accent halo when "Accent glow" is on.
+                boxShadow: AppLook.accentGlow && enabled
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: AppColors.accent.withValues(
+                            alpha: hovered ? 0.5 : 0.34,
                           ),
-                        )
-                      : Icon(
-                          icon ??
-                              (playing
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded),
-                          size: size * 0.54,
-                          color: enabled
-                              ? AppColors.accentInk
-                              : AppColors.accentInk.withValues(alpha: 0.5),
+                          blurRadius: hovered ? 28 : 20,
+                          spreadRadius: 1,
                         ),
+                      ]
+                    : null,
+              ),
+              child: Material(
+                color: background,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: enabled ? onPressed : null,
+                  splashColor: Colors.black.withValues(alpha: 0.12),
+                  highlightColor: Colors.black.withValues(alpha: 0.08),
+                  focusColor: Colors.black.withValues(alpha: 0.12),
+                  child: SizedBox(
+                    width: size,
+                    height: size,
+                    child: busy
+                        ? Center(
+                            child: SizedBox(
+                              width: size * 0.4,
+                              height: size * 0.4,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: AppColors.accentInk,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            icon ??
+                                (playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded),
+                            size: size * 0.54,
+                            color: enabled
+                                ? AppColors.accentInk
+                                : AppColors.accentInk.withValues(alpha: 0.5),
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -263,7 +280,7 @@ class PillButton extends StatelessWidget {
           : AppColors.text,
     );
     if (primary) {
-      return FilledButton.icon(
+      final button = FilledButton.icon(
         onPressed: onPressed,
         icon: iconWidget,
         label: text,
@@ -277,6 +294,20 @@ class PillButton extends StatelessWidget {
           shape: const StadiumBorder(),
           elevation: 0,
         ),
+      );
+      if (!AppLook.accentGlow || onPressed == null) return button;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(height),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: AppColors.accent.withValues(alpha: 0.3),
+              blurRadius: 20,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: button,
       );
     }
     return OutlinedButton.icon(
@@ -454,7 +485,7 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: AppColors.menu,
         elevation: 8,
         duration: const Duration(seconds: 3),
         margin: const EdgeInsets.fromLTRB(24, 0, 24, 106),

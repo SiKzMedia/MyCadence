@@ -29,6 +29,9 @@ abstract final class AppColors {
   static Color ambientBase = const Color(0xFF0A0E0C);
   static Color heroShade = const Color(0xFF0B100D);
 
+  /// Opaque fill for menus and snackbars, which are not backed by glass.
+  static Color menu = const Color(0xFF222B25);
+
   static Color accent = const Color(0xFFC5F26B);
   static Color accentSoft = const Color(0xFF9BC94A);
   static Color accentHover = const Color(0xFFD6FA8D);
@@ -47,10 +50,15 @@ abstract final class AppColors {
   static Color accentFor(AccentPreset preset) =>
       accentPresets[preset] ?? accentPresets[AccentPreset.lime]!;
 
-  /// Applies an accent and backdrop preset to the live colour tokens.
+  /// Applies an accent, backdrop and design preset to the live colour tokens.
+  ///
+  /// With [glass] the surfaces become dark, translucent panes so the
+  /// colourful backdrop and the blur of the Liquid glass design show through.
   static void apply({
     AccentPreset accentPreset = AccentPreset.lime,
     BackdropPreset backdrop = BackdropPreset.forest,
+    bool glass = false,
+    GlassFrost frost = GlassFrost.medium,
   }) {
     final base = accentFor(accentPreset);
     accent = base;
@@ -61,6 +69,11 @@ abstract final class AppColors {
         : const Color(0xFFFFFFFF);
 
     final palette = _backdropPalette(backdrop);
+    if (glass) {
+      _applyGlass(palette, frost);
+      return;
+    }
+    menu = palette.surfaceHigh;
     canvas = palette.canvas;
     sidebar = palette.sidebar;
     panelTop = palette.panelTop;
@@ -74,6 +87,26 @@ abstract final class AppColors {
     tileBase = palette.tileBase;
     ambientBase = palette.ambientBase;
     heroShade = palette.heroShade;
+  }
+
+  /// Translucent dark panes over the backdrop plus light glass rims.
+  static void _applyGlass(_BackdropPalette base, GlassFrost frost) {
+    final k = frost.tint;
+    double a(double value) => (value * k).clamp(0.0, 1.0).toDouble();
+    menu = Color.lerp(base.surfaceHigh, base.canvas, 0.2)!;
+    canvas = base.canvas;
+    sidebar = base.surface.withValues(alpha: a(0.36));
+    panelTop = base.surface.withValues(alpha: a(0.46));
+    panelBottom = base.surface.withValues(alpha: a(0.30));
+    surface = base.surface.withValues(alpha: a(0.55));
+    surfaceHigh = base.surfaceHigh.withValues(alpha: a(0.70));
+    surfaceHover = base.surfaceHigh.withValues(alpha: a(0.86));
+    line = Colors.white.withValues(alpha: a(0.20));
+    lineSoft = Colors.white.withValues(alpha: a(0.11));
+    navSelected = base.surfaceHigh.withValues(alpha: a(0.62));
+    tileBase = base.tileBase.withValues(alpha: a(0.42));
+    ambientBase = base.ambientBase;
+    heroShade = base.heroShade;
   }
 
   static _BackdropPalette _backdropPalette(BackdropPreset preset) {
@@ -192,9 +225,36 @@ abstract final class AppMotion {
   static Duration get short => duration(150);
 }
 
-/// Cover shape chosen in the settings.
+/// Design, shape and spacing chosen in the settings.
 abstract final class AppLook {
   static CoverShape coverShape = CoverShape.rounded;
+  static UiDesign design = UiDesign.classic;
+  static GlassFrost glassFrost = GlassFrost.medium;
+  static bool accentGlow = false;
+  static TextSize textSize = TextSize.standard;
+  static ListSpacing listSpacing = ListSpacing.comfortable;
+
+  /// True while the Liquid glass design is active.
+  static bool get glass => design == UiDesign.liquidGlass;
+
+  /// Factor applied to the system text size.
+  static double get textScale => textSize.factor;
+
+  /// Height and cover size of track rows.
+  static double get rowHeight => listSpacing.rowHeight;
+  static double get rowCoverSize => listSpacing.coverSize;
+
+  /// Combines [system] with the text size setting. At the standard size the
+  /// system setting stays untouched.
+  static TextScaler textScalerFor(TextScaler system) {
+    final factor = textScale;
+    if (factor == 1.0) return system;
+    return TextScaler.linear(system.scale(100) / 100 * factor);
+  }
+
+  /// Alpha factor glass panes and the coloured backdrop use for the frost
+  /// setting: light glass is clearer, strong glass is denser.
+  static double get glassTint => glassFrost.tint;
 
   /// Adapts a rounded rectangle to the selected cover shape.
   static BorderRadius coverRadius(BorderRadius rounded) {
@@ -367,7 +427,7 @@ ThemeData buildAppTheme() {
       crossAxisMargin: 2,
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: AppColors.surfaceHigh,
+      color: AppColors.menu,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
       shadowColor: Colors.black54,

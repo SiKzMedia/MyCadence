@@ -87,6 +87,11 @@ void main() {
       expect(BackdropPreset.forest.label, 'Forest');
       expect(CoverShape.circle.label, 'Round');
       expect(MotionPace.fast.label, 'Fast');
+      expect(UiDesign.classic.label, 'Classic');
+      expect(UiDesign.liquidGlass.label, 'Liquid glass');
+      expect(GlassFrost.strong.label, 'Strong');
+      expect(TextSize.large.label, 'Large');
+      expect(ListSpacing.compact.label, 'Compact');
       expect(EqualizerPreset.treble.label, 'Treble');
       expect(EqualizerPreset.custom.label, 'Custom');
 
@@ -95,6 +100,11 @@ void main() {
       expect(BackdropPreset.forest.label, 'Wald');
       expect(CoverShape.circle.label, 'Rund');
       expect(MotionPace.fast.label, 'Schnell');
+      expect(UiDesign.classic.label, 'Klassisch');
+      expect(UiDesign.liquidGlass.label, 'Liquid Glass');
+      expect(GlassFrost.light.label, 'Leicht');
+      expect(TextSize.small.label, 'Klein');
+      expect(ListSpacing.comfortable.label, 'Bequem');
       expect(EqualizerPreset.treble.label, 'Höhen');
       expect(EqualizerPreset.custom.label, 'Eigene');
     });
@@ -170,38 +180,41 @@ void main() {
       expect(AppSettings.fromJson(unknown).language, AppLanguage.en);
     });
 
-    test('SettingsController applies, persists and resets the language', () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final storage = AppStorage();
-      final controller = SettingsController(storage: storage);
-      addTearDown(controller.dispose);
-      var notifications = 0;
-      controller.addListener(() => notifications++);
+    test(
+      'SettingsController applies, persists and resets the language',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final storage = AppStorage();
+        final controller = SettingsController(storage: storage);
+        addTearDown(controller.dispose);
+        var notifications = 0;
+        controller.addListener(() => notifications++);
 
-      expect(controller.language, AppLanguage.en);
-      expect(L10n.language, AppLanguage.en);
+        expect(controller.language, AppLanguage.en);
+        expect(L10n.language, AppLanguage.en);
 
-      await controller.setLanguage(AppLanguage.de);
-      expect(controller.language, AppLanguage.de);
-      expect(L10n.language, AppLanguage.de);
-      expect(notifications, 1);
-      await pumpEventQueue();
-      expect((await storage.loadAppSettings())!.language, AppLanguage.de);
+        await controller.setLanguage(AppLanguage.de);
+        expect(controller.language, AppLanguage.de);
+        expect(L10n.language, AppLanguage.de);
+        expect(notifications, 1);
+        await pumpEventQueue();
+        expect((await storage.loadAppSettings())!.language, AppLanguage.de);
 
-      // A fresh controller starts from the stored German setting.
-      L10n.language = AppLanguage.en;
-      final restored = SettingsController(storage: storage);
-      addTearDown(restored.dispose);
-      await restored.initialize();
-      expect(restored.language, AppLanguage.de);
-      expect(L10n.language, AppLanguage.de);
+        // A fresh controller starts from the stored German setting.
+        L10n.language = AppLanguage.en;
+        final restored = SettingsController(storage: storage);
+        addTearDown(restored.dispose);
+        await restored.initialize();
+        expect(restored.language, AppLanguage.de);
+        expect(L10n.language, AppLanguage.de);
 
-      await restored.reset();
-      await pumpEventQueue();
-      expect(restored.language, AppLanguage.en);
-      expect(L10n.language, AppLanguage.en);
-      expect((await storage.loadAppSettings())!.language, AppLanguage.en);
-    });
+        await restored.reset();
+        await pumpEventQueue();
+        expect(restored.language, AppLanguage.en);
+        expect(L10n.language, AppLanguage.en);
+        expect((await storage.loadAppSettings())!.language, AppLanguage.en);
+      },
+    );
   });
 
   group('language setting in the app', () {
@@ -296,17 +309,11 @@ void main() {
       expect(find.text('Language'), findsNothing);
       expect(find.byTooltip('Einstellungen schließen'), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(Sidebar),
-          matching: find.text('Start'),
-        ),
+        find.descendant(of: find.byType(Sidebar), matching: find.text('Start')),
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: find.byType(Sidebar),
-          matching: find.text('Home'),
-        ),
+        find.descendant(of: find.byType(Sidebar), matching: find.text('Home')),
         findsNothing,
       );
       expect(settings.language, AppLanguage.de);
@@ -323,10 +330,7 @@ void main() {
       expect(find.text('Language'), findsOneWidget);
       expect(find.text('Sprache'), findsNothing);
       expect(
-        find.descendant(
-          of: find.byType(Sidebar),
-          matching: find.text('Home'),
-        ),
+        find.descendant(of: find.byType(Sidebar), matching: find.text('Home')),
         findsOneWidget,
       );
       expect(settings.language, AppLanguage.en);

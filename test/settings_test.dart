@@ -3,14 +3,18 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:rille/core/app_theme.dart';
 import 'package:rille/models/app_settings.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/services/app_storage.dart';
 import 'package:rille/services/cover_lookup_service.dart';
 import 'package:rille/services/library_scanner.dart';
+import 'package:rille/state/lastfm_controller.dart';
 import 'package:rille/state/library_controller.dart';
 import 'package:rille/state/settings_controller.dart';
+import 'package:rille/ui/settings_dialog.dart';
+import 'package:rille/ui/widgets/glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -21,6 +25,11 @@ void main() {
     // Start every test from the default look.
     AppColors.apply();
     AppLook.coverShape = CoverShape.rounded;
+    AppLook.design = UiDesign.classic;
+    AppLook.glassFrost = GlassFrost.medium;
+    AppLook.accentGlow = false;
+    AppLook.textSize = TextSize.standard;
+    AppLook.listSpacing = ListSpacing.comfortable;
     AppMotion.enabled = true;
     AppMotion.pace = 1.0;
     AppMotion.ambient = true;
@@ -128,6 +137,99 @@ void main() {
       expect(AppLook.circular(20), BorderRadius.circular(9999));
     });
 
+    test(
+      'design, glow, text size and list spacing apply and persist',
+      () async {
+        final storage = AppStorage();
+        final controller = SettingsController(storage: storage);
+        addTearDown(controller.dispose);
+
+        await controller.setUiDesign(UiDesign.liquidGlass);
+        await controller.setGlassFrost(GlassFrost.strong);
+        await controller.setAccentGlow(true);
+        await controller.setTextSize(TextSize.large);
+        await controller.setListSpacing(ListSpacing.compact);
+
+        expect(controller.uiDesign, UiDesign.liquidGlass);
+        expect(AppLook.design, UiDesign.liquidGlass);
+        expect(AppLook.glass, isTrue);
+        expect(AppLook.glassFrost, GlassFrost.strong);
+        expect(AppLook.glassTint, 1.25);
+        expect(AppLook.accentGlow, isTrue);
+        expect(AppLook.textScale, 1.12);
+        expect(AppLook.rowHeight, 46);
+        expect(AppLook.rowCoverSize, 36);
+        // Glass surfaces are translucent, the canvas and menus stay opaque.
+        expect(AppColors.surface.a, lessThan(1.0));
+        expect(AppColors.canvas.a, 1.0);
+        expect(AppColors.menu.a, 1.0);
+        expect(AppColors.accent, AppColors.accentFor(AccentPreset.lime));
+
+        await pumpEventQueue();
+        final stored = await storage.loadAppSettings();
+        expect(stored!.uiDesign, UiDesign.liquidGlass);
+        expect(stored.glassFrost, GlassFrost.strong);
+        expect(stored.accentGlow, isTrue);
+        expect(stored.textSize, TextSize.large);
+        expect(stored.listSpacing, ListSpacing.compact);
+
+        // The JSON round trip keeps the new fields.
+        final copy = AppSettings.fromJson(stored.toJson());
+        expect(copy.uiDesign, UiDesign.liquidGlass);
+        expect(copy.glassFrost, GlassFrost.strong);
+        expect(copy.accentGlow, isTrue);
+        expect(copy.textSize, TextSize.large);
+        expect(copy.listSpacing, ListSpacing.compact);
+
+        // Older backups without the new keys fall back to the classic design.
+        final legacy = AppSettings.fromJson(<String, dynamic>{
+          'accent': 'amber',
+        });
+        expect(legacy.uiDesign, UiDesign.classic);
+        expect(legacy.glassFrost, GlassFrost.medium);
+        expect(legacy.accentGlow, isFalse);
+        expect(legacy.textSize, TextSize.standard);
+        expect(legacy.listSpacing, ListSpacing.comfortable);
+
+        await controller.reset();
+        await pumpEventQueue();
+        expect(AppLook.design, UiDesign.classic);
+        expect(AppLook.glass, isFalse);
+        expect(AppLook.rowHeight, 58);
+        expect(AppColors.surface, const Color(0xFF181F1B));
+      },
+    );
+
+    test('text size scales the system text size', () {
+      const system = TextScaler.linear(1.2);
+      AppLook.textSize = TextSize.standard;
+      expect(identical(AppLook.textScalerFor(system), system), isTrue);
+      AppLook.textSize = TextSize.large;
+      expect(
+        AppLook.textScalerFor(system).scale(100),
+        closeTo(120 * TextSize.large.factor, 0.01),
+      );
+      AppLook.textSize = TextSize.small;
+      expect(
+        AppLook.textScalerFor(TextScaler.noScaling).scale(100),
+        closeTo(90, 0.01),
+      );
+      AppLook.textSize = TextSize.standard;
+    });
+
+    test('glass palette follows the frost setting', () {
+      AppColors.apply(glass: true, frost: GlassFrost.light);
+      final lightSurface = AppColors.surface;
+      expect(lightSurface.a, lessThan(1.0));
+      expect(AppColors.canvas, const Color(0xFF080B09));
+      AppColors.apply(glass: true, frost: GlassFrost.strong);
+      expect(AppColors.surface.a, greaterThan(lightSurface.a));
+      // The classic look stays opaque and unchanged.
+      AppColors.apply();
+      expect(AppColors.surface, const Color(0xFF181F1B));
+      expect(AppColors.surface.a, 1.0);
+    });
+
     test('default palette matches the Limette and Wald preset', () {
       AppColors.apply();
       expect(AppColors.accent, const Color(0xFFC5F26B));
@@ -180,6 +282,400 @@ void main() {
       );
       expect(service.artistSimilarity('Linkin Park', 'Metallica'), 0);
     });
+  });
+
+  group('CoverLookupService fallback', () {
+    late CoverLookupService service;
+
+    setUp(() {
+      service = CoverLookupService();
+    });
+
+    tearDown(() {
+      service.dispose();
+    });
+
+    test('closestMatch picks the closest album by the same artist', () {
+      const candidates = <CoverCandidate>[
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Karaoke Kings',
+          artworkUrl: 'https://img/karaoke.jpg',
+        ),
+        CoverCandidate(
+          title: 'Meteora',
+          artist: 'Linkin Park',
+          artworkUrl: 'https://img/meteora.jpg',
+        ),
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Linkin Park',
+          artworkUrl: 'https://img/hybrid.jpg',
+        ),
+      ];
+      final best = service.closestMatch(
+        candidates: candidates,
+        wantedTitle: 'Hybrid Theory',
+        wantedArtist: 'Linkin Park',
+      );
+      expect(best?.artworkUrl, 'https://img/hybrid.jpg');
+    });
+
+    test(
+      'closestMatch keeps catalogue relevance order without a title fit',
+      () {
+        const candidates = <CoverCandidate>[
+          CoverCandidate(
+            title: 'One More Light',
+            artist: 'Linkin Park',
+            artworkUrl: 'https://img/one.jpg',
+          ),
+          CoverCandidate(
+            title: 'Living Things',
+            artist: 'Linkin Park',
+            artworkUrl: 'https://img/living.jpg',
+          ),
+        ];
+        final best = service.closestMatch(
+          candidates: candidates,
+          wantedTitle: 'Forgotten Demo',
+          wantedArtist: 'Linkin Park',
+        );
+        expect(best?.artworkUrl, 'https://img/one.jpg');
+      },
+    );
+
+    test('closestMatch never picks a cover from another artist', () {
+      const candidates = <CoverCandidate>[
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Karaoke Kings',
+          artworkUrl: 'https://img/karaoke.jpg',
+        ),
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Linkin Park Tribute',
+          artworkUrl: 'https://img/tribute.jpg',
+        ),
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Linkin Karaoke',
+          artworkUrl: 'https://img/linkin-karaoke.jpg',
+        ),
+      ];
+      expect(
+        service.closestMatch(
+          candidates: candidates,
+          wantedTitle: 'Hybrid Theory',
+          wantedArtist: 'Linkin Park',
+        ),
+        isNull,
+      );
+    });
+
+    test('closestMatch prefers the real artist over a karaoke album', () {
+      const candidates = <CoverCandidate>[
+        CoverCandidate(
+          title: 'Hybrid Theory',
+          artist: 'Linkin Karaoke',
+          artworkUrl: 'https://img/linkin-karaoke.jpg',
+        ),
+        CoverCandidate(
+          title: 'Meteora',
+          artist: 'Linkin Park',
+          artworkUrl: 'https://img/meteora.jpg',
+        ),
+      ];
+      final best = service.closestMatch(
+        candidates: candidates,
+        wantedTitle: 'Hybrid Theory',
+        wantedArtist: 'Linkin Park',
+      );
+      expect(best?.artworkUrl, 'https://img/meteora.jpg');
+    });
+
+    test('a missing exact song falls back to the closest song cover', () async {
+      final requests = <Uri>[];
+      final downloads = <String>[];
+      final bytes = Uint8List.fromList(<int>[1, 2, 3]);
+      final lookup = CoverLookupService(
+        delay: (_) async {},
+        fetchJson: (uri) async {
+          requests.add(uri);
+          if (uri.host == 'itunes.apple.com' &&
+              uri.queryParameters['entity'] == 'song') {
+            return <String, dynamic>{
+              'results': <Map<String, Object>>[
+                <String, Object>{
+                  'trackName': 'Forgotten Demo',
+                  'artistName': 'Some Other Band',
+                  'artworkUrl100': 'https://img/other/100x100bb.jpg',
+                },
+                <String, Object>{
+                  'trackName': 'In the End',
+                  'artistName': 'Linkin Park',
+                  'artworkUrl100': 'https://img/meteora/100x100bb.jpg',
+                },
+                <String, Object>{
+                  'trackName': 'Numb',
+                  'artistName': 'Linkin Park',
+                  'artworkUrl100': 'https://img/numb/100x100bb.jpg',
+                },
+              ],
+            };
+          }
+          return <String, dynamic>{'results': <Object>[], 'data': <Object>[]};
+        },
+        fetchImage: (url) async {
+          downloads.add(url);
+          return bytes;
+        },
+      );
+      addTearDown(lookup.dispose);
+
+      final result = await lookup.lookup(
+        artist: 'Linkin Park',
+        trackTitle: 'Forgotten Demo',
+      );
+      expect(result, bytes);
+      expect(downloads, <String>['https://img/meteora/600x600bb.jpg']);
+      expect(
+        requests.map((uri) => uri.host),
+        containsAll(<String>['itunes.apple.com', 'api.deezer.com']),
+      );
+      // The fallback reuses the hits of the first round: one search per
+      // catalogue, no repeated query.
+      expect(requests, hasLength(2));
+    });
+
+    test(
+      'a song that is not listed falls back to the artist\'s album',
+      () async {
+        final requests = <Uri>[];
+        final downloads = <String>[];
+        final lookup = CoverLookupService(
+          delay: (_) async {},
+          fetchJson: (uri) async {
+            requests.add(uri);
+            final albumSearch = uri.queryParameters['entity'] == 'album';
+            if (uri.host == 'itunes.apple.com' && albumSearch) {
+              if (uri.queryParameters['term'] == 'Linkin Park') {
+                // The artist album search returns several albums by the artist.
+                return <String, dynamic>{
+                  'results': <Map<String, Object>>[
+                    <String, Object>{
+                      'collectionName': 'Hybrid Theory',
+                      'artistName': 'Linkin Park',
+                      'artworkUrl100': 'https://img/hybrid/100x100bb.jpg',
+                    },
+                    <String, Object>{
+                      'collectionName': 'Meteora',
+                      'artistName': 'Linkin Park',
+                      'artworkUrl100': 'https://img/meteora/100x100bb.jpg',
+                    },
+                    <String, Object>{
+                      'collectionName': 'Hybrid Theory',
+                      'artistName': 'Tribute Band',
+                      'artworkUrl100': 'https://img/tribute/100x100bb.jpg',
+                    },
+                  ],
+                };
+              }
+              return <String, dynamic>{'results': <Object>[]};
+            }
+            return <String, dynamic>{'results': <Object>[], 'data': <Object>[]};
+          },
+          fetchImage: (url) async {
+            downloads.add(url);
+            return Uint8List.fromList(<int>[9]);
+          },
+        );
+        addTearDown(lookup.dispose);
+
+        // The exact album lookup misses; the artist album search then finds
+        // the matching album.
+        final bytes = await lookup.lookup(
+          artist: 'Linkin Park',
+          albumTitle: 'Hybrid Theory',
+          trackTitle: 'Papercut',
+        );
+        expect(bytes, isNotNull);
+        expect(downloads.last, 'https://img/hybrid/600x600bb.jpg');
+        final artistSearch = requests.last;
+        expect(artistSearch.queryParameters['entity'], 'album');
+        expect(artistSearch.queryParameters['attribute'], 'artistTerm');
+        expect(artistSearch.queryParameters['term'], 'Linkin Park');
+
+        // An album the artist never released takes the artist's first album
+        // in relevance order, never the tribute band.
+        final second = await lookup.lookup(
+          artist: 'Linkin Park',
+          albumTitle: 'Lost Album',
+          trackTitle: 'Lost Song',
+        );
+        expect(second, isNotNull);
+        expect(downloads.last, 'https://img/hybrid/600x600bb.jpg');
+      },
+    );
+
+    test('a confident match is used without a fallback request', () async {
+      final requests = <Uri>[];
+      final downloads = <String>[];
+      final lookup = CoverLookupService(
+        delay: (_) async {},
+        fetchJson: (uri) async {
+          requests.add(uri);
+          return <String, dynamic>{
+            'results': <Map<String, Object>>[
+              <String, Object>{
+                'collectionName': 'Hybrid Theory',
+                'artistName': 'Linkin Park',
+                'artworkUrl100': 'https://img/hybrid/100x100bb.jpg',
+              },
+            ],
+          };
+        },
+        fetchImage: (url) async {
+          downloads.add(url);
+          return Uint8List.fromList(<int>[4]);
+        },
+      );
+      addTearDown(lookup.dispose);
+
+      final bytes = await lookup.lookup(
+        artist: 'Linkin Park',
+        albumTitle: 'Hybrid Theory (Deluxe Edition)',
+        trackTitle: 'Papercut',
+      );
+      expect(bytes, isNotNull);
+      expect(requests, hasLength(1));
+      expect(downloads, <String>['https://img/hybrid/600x600bb.jpg']);
+    });
+
+    test(
+      'a definitive miss stays a miss and network trouble is reported',
+      () async {
+        final empty = CoverLookupService(
+          delay: (_) async {},
+          fetchJson: (uri) async => uri.host == 'itunes.apple.com'
+              ? <String, dynamic>{'results': <Object>[]}
+              : <String, dynamic>{'data': <Object>[]},
+          fetchImage: (_) async => null,
+        );
+        addTearDown(empty.dispose);
+        expect(
+          await empty.lookup(
+            artist: 'Linkin Park',
+            albumTitle: 'Lost Album',
+            trackTitle: 'Lost Song',
+          ),
+          isNull,
+        );
+
+        final down = CoverLookupService(
+          delay: (_) async {},
+          fetchJson: (_) async => throw Exception('offline'),
+          fetchImage: (_) async => null,
+        );
+        addTearDown(down.dispose);
+        await expectLater(
+          down.lookup(
+            artist: 'Linkin Park',
+            albumTitle: 'Hybrid Theory',
+            trackTitle: 'Papercut',
+          ),
+          throwsA(isA<CoverLookupUnavailable>()),
+        );
+      },
+    );
+  });
+
+  group('Design settings dialog', () {
+    testWidgets(
+      'switches the design, glass strength and layout without Last.fm',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1200, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = AppStorage();
+        final settings = SettingsController(storage: storage);
+        final library = LibraryController(autoFetchOnlineCovers: false);
+        addTearDown(settings.dispose);
+        addTearDown(library.dispose);
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: <ChangeNotifierProvider<dynamic>>[
+              ChangeNotifierProvider<SettingsController>.value(value: settings),
+              ChangeNotifierProvider<LibraryController>.value(value: library),
+              ChangeNotifierProvider<LastfmController>(
+                create: (_) => LastfmController(),
+              ),
+            ],
+            child: MaterialApp(
+              theme: buildAppTheme(),
+              home: const Scaffold(body: SettingsDialog()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // The Last.fm section is removed from the settings.
+        expect(find.text('Last.fm'), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('lastfm-connect')),
+          findsNothing,
+        );
+        expect(find.text('Design'), findsOneWidget);
+
+        Future<void> tapKey(String key) async {
+          final finder = find.byKey(ValueKey<String>(key));
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        await tapKey('design-liquidGlass');
+        expect(settings.uiDesign, UiDesign.liquidGlass);
+        expect(AppLook.glass, isTrue);
+        expect(AppColors.surface.a, lessThan(1.0));
+        expect(find.byType(BackdropFilter), findsWidgets);
+        expect(tester.takeException(), isNull);
+
+        await tapKey('segment-GlassFrost.strong');
+        expect(settings.glassFrost, GlassFrost.strong);
+        expect(AppLook.glassFrost, GlassFrost.strong);
+
+        await tapKey('accent-glow-toggle');
+        expect(settings.accentGlow, isTrue);
+        expect(AppLook.accentGlow, isTrue);
+
+        await tapKey('segment-TextSize.large');
+        expect(settings.textSize, TextSize.large);
+        expect(AppLook.textScale, TextSize.large.factor);
+
+        await tapKey('segment-ListSpacing.compact');
+        expect(settings.listSpacing, ListSpacing.compact);
+        expect(AppLook.rowHeight, 46);
+
+        // The glass pane is part of the dialog while the design is active.
+        expect(
+          find.descendant(
+            of: find.byType(SettingsDialog),
+            matching: find.byType(GlassPane),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tapKey('design-classic');
+        expect(settings.uiDesign, UiDesign.classic);
+        expect(AppLook.glass, isFalse);
+        expect(AppColors.surface, const Color(0xFF181F1B));
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Library recent history', () {

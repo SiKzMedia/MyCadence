@@ -40,6 +40,7 @@ import '../screens/support_views.dart';
 import '../screens/youtube_screen.dart';
 import '../settings_dialog.dart';
 import '../widgets/controls.dart';
+import '../widgets/glass.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/sidebar.dart';
@@ -661,28 +662,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// Navigation sidebar shown as a drawer on phone-width screens.
   Widget _buildDrawer() {
+    final content = SafeArea(
+      child: Sidebar(
+        expanded: true,
+        onAddFolder: () {
+          _closeDrawer();
+          unawaited(_addFolder());
+        },
+        onManageFolders: () {
+          _closeDrawer();
+          _manageFolders();
+        },
+        onNavigate: (section) {
+          _closeDrawer();
+          _handleNavigate(section);
+        },
+        onToggleExpanded: _closeDrawer,
+      ),
+    );
     return Drawer(
       width: 290,
-      backgroundColor: AppColors.sidebar,
+      backgroundColor: AppLook.glass ? Colors.transparent : AppColors.sidebar,
       surfaceTintColor: Colors.transparent,
-      child: SafeArea(
-        child: Sidebar(
-          expanded: true,
-          onAddFolder: () {
-            _closeDrawer();
-            unawaited(_addFolder());
-          },
-          onManageFolders: () {
-            _closeDrawer();
-            _manageFolders();
-          },
-          onNavigate: (section) {
-            _closeDrawer();
-            _handleNavigate(section);
-          },
-          onToggleExpanded: _closeDrawer,
-        ),
-      ),
+      child: AppLook.glass
+          ? GlassPane(tint: AppColors.sidebar, rim: false, child: content)
+          : content,
     );
   }
 
@@ -699,7 +703,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       return Scaffold(
         backgroundColor: AppColors.canvas,
         body: Stack(
+          fit: StackFit.expand,
           children: <Widget>[
+            const LiquidBackdrop(),
             SafeArea(child: MiniPlayer(onExpand: () => _setMiniMode(false))),
             ?webView,
           ],
@@ -707,6 +713,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     }
 
+    const panelRadius = BorderRadius.vertical(top: Radius.circular(24));
     return LayoutBuilder(
       builder: (context, screen) {
         // Phones in landscape are wider than 700 px but not tall: they keep
@@ -741,6 +748,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
+                  const LiquidBackdrop(),
                   Column(
                     children: <Widget>[
                       Expanded(
@@ -758,25 +766,38 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     height: height,
                                     clipBehavior: Clip.hardEdge,
                                     decoration: BoxDecoration(
-                                      color: AppColors.sidebar,
+                                      color: AppLook.glass
+                                          ? Colors.transparent
+                                          : AppColors.sidebar,
+                                      border: AppLook.glass
+                                          ? Border(
+                                              right: BorderSide(
+                                                color: AppColors.lineSoft,
+                                              ),
+                                            )
+                                          : null,
                                     ),
-                                    child: OverflowBox(
-                                      alignment: Alignment.topLeft,
-                                      minWidth: sidebarWidth,
-                                      maxWidth: sidebarWidth,
-                                      minHeight: height,
-                                      maxHeight: height,
-                                      child: SizedBox(
-                                        width: sidebarWidth,
-                                        height: height,
-                                        child: Sidebar(
-                                          expanded: expandedSidebar,
-                                          onAddFolder: () =>
-                                              unawaited(_addFolder()),
-                                          onManageFolders: _manageFolders,
-                                          onNavigate: _handleNavigate,
-                                          onToggleExpanded: () => unawaited(
-                                            settings.toggleSidebar(),
+                                    child: GlassPane(
+                                      tint: AppColors.sidebar,
+                                      rim: false,
+                                      child: OverflowBox(
+                                        alignment: Alignment.topLeft,
+                                        minWidth: sidebarWidth,
+                                        maxWidth: sidebarWidth,
+                                        minHeight: height,
+                                        maxHeight: height,
+                                        child: SizedBox(
+                                          width: sidebarWidth,
+                                          height: height,
+                                          child: Sidebar(
+                                            expanded: expandedSidebar,
+                                            onAddFolder: () =>
+                                                unawaited(_addFolder()),
+                                            onManageFolders: _manageFolders,
+                                            onNavigate: _handleNavigate,
+                                            onToggleExpanded: () => unawaited(
+                                              settings.toggleSidebar(),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -798,47 +819,53 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                           AppColors.panelBottom,
                                         ],
                                       ),
-                                      borderRadius: const BorderRadius.vertical(
-                                        top: Radius.circular(24),
-                                      ),
+                                      borderRadius: panelRadius,
+                                    ),
+                                    foregroundDecoration: BoxDecoration(
+                                      borderRadius: panelRadius,
                                       border: Border.all(
                                         color: AppColors.lineSoft.withValues(
                                           alpha: 0.9,
                                         ),
                                       ),
                                     ),
-                                    child: Column(
-                                      children: <Widget>[
-                                        TopBar(
-                                          forceCompact: phone,
-                                          onOpenMenu: phone
-                                              ? () => _scaffoldKey.currentState
-                                                    ?.openDrawer()
-                                              : null,
-                                          searchController: _searchText,
-                                          searchFocusNode: _searchFocus,
-                                          query: search.query,
-                                          onQueryChanged: _searchState.update,
-                                          onClearSearch: () {
-                                            _searchState.clear();
-                                            _searchText.clear();
-                                            _searchFocus.requestFocus();
-                                          },
-                                          onAddFolder: () =>
-                                              unawaited(_addFolder()),
-                                          onOpenSettings: _openSettings,
-                                          onToggleMini: Platform.isWindows
-                                              ? () => _setMiniMode(true)
-                                              : null,
-                                        ),
-                                        Expanded(
-                                          child: _buildContent(
-                                            library,
-                                            navigation,
-                                            search,
+                                    child: GlassPane(
+                                      tint: Colors.transparent,
+                                      rim: false,
+                                      child: Column(
+                                        children: <Widget>[
+                                          TopBar(
+                                            forceCompact: phone,
+                                            onOpenMenu: phone
+                                                ? () => _scaffoldKey
+                                                      .currentState
+                                                      ?.openDrawer()
+                                                : null,
+                                            searchController: _searchText,
+                                            searchFocusNode: _searchFocus,
+                                            query: search.query,
+                                            onQueryChanged: _searchState.update,
+                                            onClearSearch: () {
+                                              _searchState.clear();
+                                              _searchText.clear();
+                                              _searchFocus.requestFocus();
+                                            },
+                                            onAddFolder: () =>
+                                                unawaited(_addFolder()),
+                                            onOpenSettings: _openSettings,
+                                            onToggleMini: Platform.isWindows
+                                                ? () => _setMiniMode(true)
+                                                : null,
                                           ),
-                                        ),
-                                      ],
+                                          Expanded(
+                                            child: _buildContent(
+                                              library,
+                                              navigation,
+                                              search,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),

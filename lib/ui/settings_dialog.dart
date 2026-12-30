@@ -13,7 +13,6 @@ import '../core/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/equalizer.dart';
 import '../services/app_storage.dart';
-import '../state/lastfm_controller.dart';
 import '../state/library_controller.dart';
 import '../state/player_controller.dart';
 import '../state/playlist_controller.dart';
@@ -21,6 +20,7 @@ import '../state/settings_controller.dart';
 import '../state/sync_controller.dart';
 import 'widgets/controls.dart';
 import 'widgets/cover_art.dart';
+import 'widgets/glass.dart';
 import 'widgets/youtube_helper_section.dart';
 
 /// Opens the appearance, animation and online settings.
@@ -40,6 +40,48 @@ class SettingsDialog extends StatelessWidget {
     final settings = context.watch<SettingsController>();
     final library = context.watch<LibraryController>();
     final maxHeight = math.max(360.0, MediaQuery.sizeOf(context).height - 64.0);
+    const panelRadius = BorderRadius.all(Radius.circular(24));
+
+    final panel = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _Header(onClose: () => Navigator.of(context).pop()),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _LanguageSection(settings: settings),
+                const SizedBox(height: 12),
+                _ColorSection(settings: settings),
+                const SizedBox(height: 12),
+                _DesignSection(settings: settings),
+                const SizedBox(height: 12),
+                _CoverShapeSection(settings: settings),
+                const SizedBox(height: 12),
+                _MotionSection(settings: settings),
+                const SizedBox(height: 12),
+                _EqualizerSection(settings: settings),
+                const SizedBox(height: 12),
+                _OnlineCoversSection(settings: settings, library: library),
+                const SizedBox(height: 12),
+                const YoutubeHelperSection(),
+                const SizedBox(height: 12),
+                const _SyncSection(),
+                const SizedBox(height: 12),
+                const _BackupSection(),
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+        ),
+        _Footer(
+          onReset: () => unawaited(settings.reset()),
+          onDone: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -49,9 +91,9 @@ class SettingsDialog extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: 760, maxHeight: maxHeight),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.panelTop,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.line),
+            color: AppLook.glass ? Colors.transparent : AppColors.panelTop,
+            borderRadius: panelRadius,
+            border: AppLook.glass ? null : Border.all(color: AppColors.line),
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.55),
@@ -61,49 +103,7 @@ class SettingsDialog extends StatelessWidget {
             ],
           ),
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              _Header(onClose: () => Navigator.of(context).pop()),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      _LanguageSection(settings: settings),
-                      const SizedBox(height: 12),
-                      _ColorSection(settings: settings),
-                      const SizedBox(height: 12),
-                      _CoverShapeSection(settings: settings),
-                      const SizedBox(height: 12),
-                      _MotionSection(settings: settings),
-                      const SizedBox(height: 12),
-                      _EqualizerSection(settings: settings),
-                      const SizedBox(height: 12),
-                      _OnlineCoversSection(
-                        settings: settings,
-                        library: library,
-                      ),
-                      const SizedBox(height: 12),
-                      const YoutubeHelperSection(),
-                      const SizedBox(height: 12),
-                      const _SyncSection(),
-                      const SizedBox(height: 12),
-                      const _LastfmSection(),
-                      const SizedBox(height: 12),
-                      const _BackupSection(),
-                      const SizedBox(height: 6),
-                    ],
-                  ),
-                ),
-              ),
-              _Footer(
-                onReset: () => unawaited(settings.reset()),
-                onDone: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
+          child: GlassPane(borderRadius: panelRadius, child: panel),
         ),
       ),
     );
@@ -130,8 +130,8 @@ class _Header extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   tr(
-                    'Language, colors, cover shape, animations, sound, online features, sync and backup.',
-                    'Sprache, Farben, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
+                    'Language, colors, design, cover shape, animations, sound, online features, sync and backup.',
+                    'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich und Sicherung.',
                   ),
                   style: AppText.small,
                 ),
@@ -605,6 +605,345 @@ class _ShapeOption extends StatelessWidget {
   }
 }
 
+class _DesignSection extends StatelessWidget {
+  const _DesignSection({required this.settings});
+
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = settings.uiDesign == UiDesign.liquidGlass;
+    return _SectionCard(
+      title: tr('Design', 'Design'),
+      subtitle: tr(
+        'Choose the look of panels, cards and controls.',
+        'Bestimme das Aussehen von Flächen, Karten und Bedienelementen.',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              for (final design in UiDesign.values)
+                _DesignOption(
+                  key: ValueKey<String>('design-${design.name}'),
+                  design: design,
+                  selected: settings.uiDesign == design,
+                  onTap: () => unawaited(settings.setUiDesign(design)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _SettingRow(
+            title: tr('Glass strength', 'Glas-Stärke'),
+            subtitle: tr(
+              'How strongly the glass blurs and tints what is behind it.',
+              'Wie stark das Glas den Hintergrund weichzeichnet und einfärbt.',
+            ),
+            dimmed: !glass,
+            trailing: _Segmented<GlassFrost>(
+              values: GlassFrost.values,
+              selected: settings.glassFrost,
+              labelFor: (value) => value.label,
+              enabled: glass,
+              onSelected: (value) => unawaited(settings.setGlassFrost(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: tr('Accent glow', 'Akzent-Leuchten'),
+            subtitle: tr(
+              'Soft glow in the accent color around play and main buttons.',
+              'Weicher Schein in der Akzentfarbe um Abspiel- und Hauptknöpfe.',
+            ),
+            trailing: _Toggle(
+              key: const ValueKey<String>('accent-glow-toggle'),
+              label: tr('Accent glow', 'Akzent-Leuchten'),
+              value: settings.accentGlow,
+              onChanged: (value) => unawaited(settings.setAccentGlow(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: tr('Text size', 'Textgröße'),
+            subtitle: tr(
+              'Scales all text in the app.',
+              'Skaliert alle Texte in der App.',
+            ),
+            trailing: _Segmented<TextSize>(
+              values: TextSize.values,
+              selected: settings.textSize,
+              labelFor: (value) => value.label,
+              onSelected: (value) => unawaited(settings.setTextSize(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _SettingRow(
+            title: tr('List spacing', 'Listenabstand'),
+            subtitle: tr(
+              'Height of song rows in track and album lists.',
+              'Höhe der Titelzeilen in Titel- und Albumlisten.',
+            ),
+            trailing: _Segmented<ListSpacing>(
+              values: ListSpacing.values,
+              selected: settings.listSpacing,
+              labelFor: (value) => value.label,
+              onSelected: (value) => unawaited(settings.setListSpacing(value)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Preview tile for one of the two interface designs.
+class _DesignOption extends StatelessWidget {
+  const _DesignOption({
+    super.key,
+    required this.design,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final UiDesign design;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = design == UiDesign.liquidGlass;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tr('Design ${design.label}', 'Design ${design.label}'),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          hoverColor: Colors.white.withValues(alpha: 0.04),
+          child: AnimatedContainer(
+            duration: AppMotion.duration(140),
+            width: 150,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.accent.withValues(alpha: 0.1)
+                  : AppColors.surface.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected
+                    ? AppColors.accent.withValues(alpha: 0.55)
+                    : AppColors.lineSoft,
+              ),
+            ),
+            child: Column(
+              children: <Widget>[
+                SizedBox(
+                  height: 62,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: glass
+                        ? const _GlassPreview()
+                        : const _ClassicPreview(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (selected) ...<Widget>[
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 13,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        design.label,
+                        style: TextStyle(
+                          fontFamily: AppText.family,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? AppColors.accent
+                              : AppColors.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opaque dark pane with thin lines, like the Classic design.
+class _ClassicPreview extends StatelessWidget {
+  const _ClassicPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF0B100D),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A211C),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFF2C362F)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  width: 46,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  width: 74,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A463D),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  width: 58,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2C362F),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Colourful glow behind a translucent pane with a bright rim.
+class _GlassPreview extends StatelessWidget {
+  const _GlassPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.accent;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF101A2B), Color(0xFF0A0E17)],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Positioned(
+            left: -14,
+            top: -20,
+            child: Container(
+              width: 74,
+              height: 74,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: <Color>[
+                    accent.withValues(alpha: 0.85),
+                    accent.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -18,
+            bottom: -24,
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: <Color>[
+                    const Color(0xFF6FA8FF).withValues(alpha: 0.8),
+                    const Color(0xFF6FA8FF).withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Container(
+              margin: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Colors.white.withValues(alpha: 0.3),
+                    Colors.white.withValues(alpha: 0.08),
+                  ],
+                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    width: 66,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.42),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Toggle extends StatelessWidget {
   const _Toggle({
     super.key,
@@ -751,34 +1090,37 @@ class _Segmented<T> extends StatelessWidget {
       child: Wrap(
         children: <Widget>[
           for (final value in values)
-            Material(
-              color: Colors.transparent,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: enabled ? () => onSelected(value) : null,
-                child: AnimatedContainer(
-                  duration: AppMotion.duration(140),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: value == selected
-                        ? AppColors.accent
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    labelFor(value),
-                    style: TextStyle(
-                      fontFamily: AppText.family,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
+            KeyedSubtree(
+              key: ValueKey<String>('segment-$value'),
+              child: Material(
+                color: Colors.transparent,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: enabled ? () => onSelected(value) : null,
+                  child: AnimatedContainer(
+                    duration: AppMotion.duration(140),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
                       color: value == selected
-                          ? AppColors.accentInk
-                          : AppColors.textDim,
+                          ? AppColors.accent
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      labelFor(value),
+                      style: TextStyle(
+                        fontFamily: AppText.family,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: value == selected
+                            ? AppColors.accentInk
+                            : AppColors.textDim,
+                      ),
                     ),
                   ),
                 ),
@@ -949,7 +1291,10 @@ class _EqualizerSection extends StatelessWidget {
                 Semantics(
                   button: true,
                   selected: enabled && preset == item,
-                  label: tr('Sound profile ${item.label}', 'Klangbild ${item.label}'),
+                  label: tr(
+                    'Sound profile ${item.label}',
+                    'Klangbild ${item.label}',
+                  ),
                   onTap: () => unawaited(settings.setEqualizerPreset(item)),
                   excludeSemantics: true,
                   child: FilterPill(
@@ -1156,13 +1501,19 @@ class _OnlineCoversSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _SettingRow(
-            title: tr('Search missing covers online', 'Fehlende Cover online suchen'),
+            title: tr(
+              'Search missing covers online',
+              'Fehlende Cover online suchen',
+            ),
             subtitle: tr(
               'Rille asks iTunes and Deezer for matching covers, downloads them and stores them in the app folder. This needs an internet connection.',
               'Rille fragt iTunes und Deezer nach passenden Covern, lädt sie herunter und speichert sie im App-Ordner. Dafür braucht Rille Internet.',
             ),
             trailing: _Toggle(
-              label: tr('Search missing covers online', 'Fehlende Cover online suchen'),
+              label: tr(
+                'Search missing covers online',
+                'Fehlende Cover online suchen',
+              ),
               value: settings.onlineCovers,
               onChanged: (value) => unawaited(settings.setOnlineCovers(value)),
             ),
@@ -1294,10 +1645,15 @@ class _BackupSectionState extends State<_BackupSection> {
         mimeType: 'application/json',
         dialogTitle: tr('Save backup', 'Sicherung speichern'),
       );
-      if (uri != null) _setStatus(tr('Backup saved.', 'Sicherung gespeichert.'));
+      if (uri != null) {
+        _setStatus(tr('Backup saved.', 'Sicherung gespeichert.'));
+      }
     } catch (_) {
       _setStatus(
-        tr('The backup could not be saved.', 'Die Sicherung konnte nicht gespeichert werden.'),
+        tr(
+          'The backup could not be saved.',
+          'Die Sicherung konnte nicht gespeichert werden.',
+        ),
         error: true,
       );
     } finally {
@@ -1323,7 +1679,10 @@ class _BackupSectionState extends State<_BackupSection> {
           (file.uri.scheme == 'file' ? file.uri.toFilePath() : null);
       if (path == null || path.trim().isEmpty) {
         _setStatus(
-          tr('The backup could not be opened.', 'Die Sicherung konnte nicht geöffnet werden.'),
+          tr(
+            'The backup could not be opened.',
+            'Die Sicherung konnte nicht geöffnet werden.',
+          ),
           error: true,
         );
         return;
@@ -1353,7 +1712,10 @@ class _BackupSectionState extends State<_BackupSection> {
       _setStatus(error.message, error: true);
     } catch (_) {
       _setStatus(
-        tr('The backup could not be read.', 'Die Sicherung konnte nicht gelesen werden.'),
+        tr(
+          'The backup could not be read.',
+          'Die Sicherung konnte nicht gelesen werden.',
+        ),
         error: true,
       );
     } finally {
@@ -1545,7 +1907,10 @@ class _SyncSectionState extends State<_SyncSection> {
                             'Folder: ${sync.folderLabel}${last != null ? ' · last ${formatDateTime(last)}' : ''}',
                             'Ordner: ${sync.folderLabel}${last != null ? ' · zuletzt ${formatDateTime(last)}' : ''}',
                           )
-                        : tr('No folder chosen yet.', 'Noch kein Ordner gewählt.'),
+                        : tr(
+                            'No folder chosen yet.',
+                            'Noch kein Ordner gewählt.',
+                          ),
                     style: AppText.small.copyWith(color: AppColors.textDim),
                   ),
                 ),
@@ -1596,228 +1961,6 @@ class _SyncSectionState extends State<_SyncSection> {
           if (sync.message != null) _NoteRow(text: sync.message!),
         ],
       ),
-    );
-  }
-}
-
-/// Optional Last.fm scrobbling.
-class _LastfmSection extends StatefulWidget {
-  const _LastfmSection();
-
-  @override
-  State<_LastfmSection> createState() => _LastfmSectionState();
-}
-
-class _LastfmSectionState extends State<_LastfmSection> {
-  final TextEditingController _key = TextEditingController();
-  final TextEditingController _secret = TextEditingController();
-  bool _filled = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_filled) return;
-    _filled = true;
-    final lastfm = context.read<LastfmController?>();
-    _key.text = lastfm?.apiKey ?? '';
-    _secret.text = lastfm?.apiSecret ?? '';
-  }
-
-  @override
-  void dispose() {
-    _key.dispose();
-    _secret.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final lastfm = context.watch<LastfmController?>();
-    if (lastfm == null) return const SizedBox.shrink();
-    final busy = lastfm.busy;
-    final status = <Widget>[
-      if (lastfm.error != null) _NoteRow(text: lastfm.error!, error: true),
-      if (lastfm.notice != null) _NoteRow(text: lastfm.notice!),
-    ];
-    return _SectionCard(
-      title: 'Last.fm',
-      subtitle: tr(
-        'Optional: send played local tracks to a Last.fm account (scrobbling).',
-        'Optional: gespielte lokale Titel an ein Last.fm-Konto senden (Scrobbling).',
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            tr(
-              'Rille sends nothing until you connect an account. Create an API key at last.fm/api/account/create and enter key and secret. Without a connection everything stays offline. If Last.fm is not reachable, tracks wait in a local list.',
-              'Rille sendet erst etwas, wenn du ein Konto verbindest. Erstelle unter last.fm/api/account/create einen API-Schlüssel und trage Schlüssel und Geheimnis ein. Ohne Verbindung bleibt alles offline. Läuft Last.fm nicht, warten die Titel in einer lokalen Liste.',
-            ),
-            style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
-          ),
-          const SizedBox(height: 12),
-          if (lastfm.connected) ...<Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 17,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    lastfm.username.isEmpty
-                        ? tr('Connected to Last.fm.', 'Mit Last.fm verbunden.')
-                        : tr(
-                            'Connected as ${lastfm.username}.',
-                            'Verbunden als ${lastfm.username}.',
-                          ),
-                    style: AppText.smallStrong,
-                  ),
-                ),
-                PillButton(
-                  key: const ValueKey<String>('lastfm-disconnect'),
-                  label: tr('Disconnect', 'Trennen'),
-                  icon: Icons.link_off_rounded,
-                  dense: true,
-                  primary: false,
-                  onPressed: busy ? null : () => unawaited(lastfm.disconnect()),
-                ),
-              ],
-            ),
-            if (lastfm.pendingCount > 0)
-              _NoteRow(
-                text: tr(
-                  '${lastfm.pendingCount} ${lastfm.pendingCount == 1 ? 'track is' : 'tracks are'} waiting to be sent to Last.fm.',
-                  '${lastfm.pendingCount} ${lastfm.pendingCount == 1 ? 'Titel wartet' : 'Titel warten'} auf die Übertragung an Last.fm.',
-                ),
-              ),
-          ] else ...<Widget>[
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final keyField = _CredentialField(
-                  label: tr('API key', 'API-Schlüssel'),
-                  controller: _key,
-                );
-                final secretField = _CredentialField(
-                  label: tr('Secret (shared secret)', 'Geheimnis (Shared Secret)'),
-                  controller: _secret,
-                  obscure: true,
-                );
-                if (constraints.maxWidth < 520) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      keyField,
-                      const SizedBox(height: 10),
-                      secretField,
-                    ],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(child: keyField),
-                    const SizedBox(width: 12),
-                    Expanded(child: secretField),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: <Widget>[
-                if (lastfm.awaitingConfirm) ...<Widget>[
-                  PillButton(
-                    key: const ValueKey<String>('lastfm-finish'),
-                    label: busy
-                        ? tr('Working…', 'Läuft …')
-                        : tr('Finish connection', 'Verbindung abschließen'),
-                    icon: Icons.check_rounded,
-                    dense: true,
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(lastfm.finishConnect()),
-                  ),
-                  PillButton(
-                    label: tr('Cancel', 'Abbrechen'),
-                    icon: Icons.close_rounded,
-                    dense: true,
-                    primary: false,
-                    onPressed: busy ? null : lastfm.cancelConnect,
-                  ),
-                ] else
-                  PillButton(
-                    key: const ValueKey<String>('lastfm-connect'),
-                    label: busy
-                        ? tr('Working…', 'Läuft …')
-                        : tr('Connect in browser', 'Im Browser verbinden'),
-                    icon: Icons.open_in_browser_rounded,
-                    dense: true,
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(
-                            lastfm.connect(_key.text, _secret.text),
-                          ),
-                  ),
-              ],
-            ),
-          ],
-          ...status,
-        ],
-      ),
-    );
-  }
-}
-
-class _CredentialField extends StatelessWidget {
-  const _CredentialField({
-    required this.label,
-    required this.controller,
-    this.obscure = false,
-  });
-
-  final String label;
-  final TextEditingController controller;
-  final bool obscure;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(label, style: AppText.smallStrong),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          obscureText: obscure,
-          autocorrect: false,
-          enableSuggestions: false,
-          style: AppText.body.copyWith(fontSize: 13.5),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: tr('32 characters', '32 Zeichen'),
-            hintStyle: AppText.small.copyWith(color: AppColors.faint),
-            filled: true,
-            fillColor: AppColors.surface.withValues(alpha: 0.7),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 11,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.lineSoft),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.accent),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

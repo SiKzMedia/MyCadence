@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:rille/app.dart';
+import 'package:rille/core/app_theme.dart';
+import 'package:rille/models/app_settings.dart';
 import 'package:rille/models/track.dart';
 import 'package:rille/services/app_storage.dart';
 import 'package:rille/services/cover_lookup_service.dart';
@@ -273,4 +275,141 @@ void main() {
       await tester.pump();
     },
   );
+
+  testWidgets('liquid glass design works on the phone layout with large text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() {
+      AppColors.apply();
+      AppLook.design = UiDesign.classic;
+      AppLook.glassFrost = GlassFrost.medium;
+      AppLook.accentGlow = false;
+      AppLook.textSize = TextSize.standard;
+      AppLook.listSpacing = ListSpacing.comfortable;
+    });
+    late final Directory temp;
+    late final LibraryController library;
+    late final SettingsController settings;
+    late final PlaylistController playlists;
+    late final PlayerController player;
+    await tester.runAsync(() async {
+      temp = await Directory.systemTemp.createTemp('rille_glass_phone_test_');
+      final track = Track(
+        path: p.join(temp.path, 'Glas.mp3'),
+        title: 'Glas',
+        artist: 'Ada',
+        albumTag: 'Spiegel',
+        albumArtistTag: 'Ada',
+        coverPath: null,
+        duration: const Duration(minutes: 3),
+        year: 2024,
+        trackNumber: 1,
+        discNumber: 1,
+        genre: 'Pop',
+        sizeBytes: 1024,
+        modifiedAt: DateTime(2024, 1, 1),
+        rootFolder: temp.path,
+      );
+      final storage = AppStorage(supportDirectory: () async => temp);
+      await storage.saveFolders(<String>[temp.path]);
+      library = LibraryController(
+        storage: storage,
+        scanner: _FakeScanner(<Track>[track]),
+        coverLookup: _NoCoverLookup(),
+        autoFetchOnlineCovers: false,
+        autoWatch: false,
+      );
+      addTearDown(library.dispose);
+      await library.initialize();
+      // RilleApp hands settings and playlists to providers that dispose them.
+      settings = SettingsController(
+        storage: storage,
+        initial: const AppSettings(
+          uiDesign: UiDesign.liquidGlass,
+          glassFrost: GlassFrost.strong,
+          accentGlow: true,
+          textSize: TextSize.large,
+          listSpacing: ListSpacing.compact,
+        ),
+      );
+      await settings.initialize();
+      playlists = PlaylistController(storage: storage);
+      await playlists.initialize();
+      player = PlayerController(FakePlaybackEngine());
+      await player.ready;
+      addTearDown(player.dispose);
+    });
+    addTearDown(() async {
+      if (await temp.exists()) await temp.delete(recursive: true);
+    });
+    final navigation = NavigationController();
+
+    await tester.pumpWidget(
+      RilleApp(
+        library: library,
+        player: player,
+        settings: settings,
+        playlists: playlists,
+        navigation: navigation,
+      ),
+    );
+    await _settleUi(tester);
+    _expectClean(tester, 'glass home');
+    expect(AppLook.glass, isTrue);
+    expect(find.byType(BackdropFilter), findsWidgets);
+    // The text size setting scales the app text through RilleApp.
+    final scaler = MediaQuery.textScalerOf(
+      tester.element(find.byTooltip('Settings')),
+    );
+    expect(scaler.scale(10), closeTo(10 * TextSize.large.factor, 0.01));
+
+    for (final section in <AppSection>[
+      AppSection.songs,
+      AppSection.albums,
+      AppSection.discover,
+      AppSection.home,
+    ]) {
+      navigation.openSection(section);
+      await _settleUi(tester);
+      _expectClean(tester, 'glass $section');
+    }
+
+    await tester.tap(find.byTooltip('Open menu'));
+    await _settleUi(tester);
+    _expectClean(tester, 'glass drawer');
+    expect(find.byType(Sidebar), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _settleUi(tester);
+    _expectClean(tester, 'glass drawer closed');
+
+    await player.playTracks(library.tracks, startIndex: 0);
+    await _settleUi(tester);
+    _expectClean(tester, 'glass playing');
+
+    await tester.tap(find.byTooltip('Open queue'));
+    await _settleUi(tester);
+    _expectClean(tester, 'glass queue');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _settleUi(tester);
+
+    await tester.tap(find.byTooltip('Open now playing'));
+    await _settleUi(tester);
+    _expectClean(tester, 'glass now playing');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _settleUi(tester);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await _settleUi(tester);
+    _expectClean(tester, 'glass settings');
+    expect(find.byType(BackdropFilter), findsWidgets);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _settleUi(tester);
+
+    // Unmount so the shell's periodic timers are cancelled before the end.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
 }

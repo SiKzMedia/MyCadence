@@ -33,6 +33,75 @@ enum BackdropPreset {
   String get label => tr(en, de);
 }
 
+/// Overall interface design.
+enum UiDesign {
+  classic('Classic', 'Klassisch'),
+  liquidGlass('Liquid glass', 'Liquid Glass');
+
+  const UiDesign(this.en, this.de);
+
+  final String en;
+  final String de;
+
+  String get label => tr(en, de);
+}
+
+/// How strongly the glass blurs and darkens what is behind it.
+enum GlassFrost {
+  light('Light', 'Leicht', 9, 0.75),
+  medium('Medium', 'Mittel', 18, 1.0),
+  strong('Strong', 'Stark', 30, 1.25);
+
+  const GlassFrost(this.en, this.de, this.sigma, this.tint);
+
+  final String en;
+  final String de;
+
+  /// Blur radius of glass panes in logical pixels.
+  final double sigma;
+
+  /// Alpha factor glass tints and rims use: light glass is clearer, strong
+  /// glass is denser.
+  final double tint;
+
+  String get label => tr(en, de);
+}
+
+/// Global text size.
+enum TextSize {
+  small('Small', 'Klein', 0.9),
+  standard('Standard', 'Standard', 1.0),
+  large('Large', 'Groß', 1.12);
+
+  const TextSize(this.en, this.de, this.factor);
+
+  final String en;
+  final String de;
+
+  final double factor;
+
+  String get label => tr(en, de);
+}
+
+/// Spacing of track rows in lists.
+enum ListSpacing {
+  comfortable('Comfortable', 'Bequem', 58, 42),
+  compact('Compact', 'Kompakt', 46, 36);
+
+  const ListSpacing(this.en, this.de, this.rowHeight, this.coverSize);
+
+  final String en;
+  final String de;
+
+  /// Height of one track row in logical pixels.
+  final double rowHeight;
+
+  /// Size of the small cover in a track row.
+  final double coverSize;
+
+  String get label => tr(en, de);
+}
+
 /// Shape used for album, track and queue artwork.
 enum CoverShape {
   rounded('Rounded', 'Abgerundet'),
@@ -68,6 +137,11 @@ class AppSettings {
     this.language = AppLanguage.en,
     this.accent = AccentPreset.lime,
     this.backdrop = BackdropPreset.forest,
+    this.uiDesign = UiDesign.classic,
+    this.glassFrost = GlassFrost.medium,
+    this.accentGlow = false,
+    this.textSize = TextSize.standard,
+    this.listSpacing = ListSpacing.comfortable,
     this.coverShape = CoverShape.rounded,
     this.animationsEnabled = true,
     this.motionPace = MotionPace.normal,
@@ -84,6 +158,11 @@ class AppSettings {
   final AppLanguage language;
   final AccentPreset accent;
   final BackdropPreset backdrop;
+  final UiDesign uiDesign;
+  final GlassFrost glassFrost;
+  final bool accentGlow;
+  final TextSize textSize;
+  final ListSpacing listSpacing;
   final CoverShape coverShape;
   final bool animationsEnabled;
   final MotionPace motionPace;
@@ -101,6 +180,11 @@ class AppSettings {
     AppLanguage? language,
     AccentPreset? accent,
     BackdropPreset? backdrop,
+    UiDesign? uiDesign,
+    GlassFrost? glassFrost,
+    bool? accentGlow,
+    TextSize? textSize,
+    ListSpacing? listSpacing,
     CoverShape? coverShape,
     bool? animationsEnabled,
     MotionPace? motionPace,
@@ -116,6 +200,11 @@ class AppSettings {
       language: language ?? this.language,
       accent: accent ?? this.accent,
       backdrop: backdrop ?? this.backdrop,
+      uiDesign: uiDesign ?? this.uiDesign,
+      glassFrost: glassFrost ?? this.glassFrost,
+      accentGlow: accentGlow ?? this.accentGlow,
+      textSize: textSize ?? this.textSize,
+      listSpacing: listSpacing ?? this.listSpacing,
       coverShape: coverShape ?? this.coverShape,
       animationsEnabled: animationsEnabled ?? this.animationsEnabled,
       motionPace: motionPace ?? this.motionPace,
@@ -134,6 +223,11 @@ class AppSettings {
     'language': language.name,
     'accent': accent.name,
     'backdrop': backdrop.name,
+    'uiDesign': uiDesign.name,
+    'glassFrost': glassFrost.name,
+    'accentGlow': accentGlow,
+    'textSize': textSize.name,
+    'listSpacing': listSpacing.name,
     'coverShape': coverShape.name,
     'animationsEnabled': animationsEnabled,
     'motionPace': motionPace.name,
@@ -171,6 +265,27 @@ class AppSettings {
         BackdropPreset.values,
         json['backdrop'] as String?,
         defaults.backdrop,
+      ),
+      uiDesign: pick(
+        UiDesign.values,
+        json['uiDesign'] as String?,
+        defaults.uiDesign,
+      ),
+      glassFrost: pick(
+        GlassFrost.values,
+        json['glassFrost'] as String?,
+        defaults.glassFrost,
+      ),
+      accentGlow: json['accentGlow'] as bool? ?? false,
+      textSize: pick(
+        TextSize.values,
+        json['textSize'] as String?,
+        defaults.textSize,
+      ),
+      listSpacing: pick(
+        ListSpacing.values,
+        json['listSpacing'] as String?,
+        defaults.listSpacing,
       ),
       coverShape: pick(
         CoverShape.values,

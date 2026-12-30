@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
+import 'glass.dart';
 
 /// Opens the sleep timer dialog.
 Future<void> showSleepTimerDialog(BuildContext context) {
@@ -28,9 +29,15 @@ class SleepTimerDialog extends StatelessWidget {
     final atTrackEnd = player.sleepAtTrackEnd;
     final nothingActive = !atTrackEnd && remaining == null;
     final status = atTrackEnd
-        ? tr('Stops after the current track.', 'Stoppt nach dem aktuellen Titel.')
+        ? tr(
+            'Stops after the current track.',
+            'Stoppt nach dem aktuellen Titel.',
+          )
         : remaining != null
-        ? tr('${_remainingLabel(remaining)} left.', 'Noch ${_remainingLabel(remaining)}.')
+        ? tr(
+            '${_remainingLabel(remaining)} left.',
+            'Noch ${_remainingLabel(remaining)}.',
+          )
         : tr('No sleep timer active.', 'Kein Sleep-Timer aktiv.');
 
     return Dialog(
@@ -40,11 +47,11 @@ class SleepTimerDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(24, 22, 18, 22),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: AppColors.panelTop,
+            color: AppLook.glass ? Colors.transparent : AppColors.panelTop,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.line),
+            border: AppLook.glass ? null : Border.all(color: AppColors.line),
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.55),
@@ -53,131 +60,155 @@ class SleepTimerDialog extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: GlassPane(
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 22, 18, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              tr('Sleep timer', 'Sleep-Timer'),
+                              style: AppText.title,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              tr(
+                                'Stop playback automatically.',
+                                'Wiedergabe automatisch stoppen.',
+                              ),
+                              style: AppText.small,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      AppIconButton(
+                        icon: Icons.close_rounded,
+                        tooltip: tr(
+                          'Close sleep timer',
+                          'Sleep-Timer schließen',
+                        ),
+                        size: 34,
+                        iconSize: 19,
+                        background: AppColors.surface,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent.withValues(
+                        alpha: nothingActive ? 0.05 : 0.1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: nothingActive
+                            ? AppColors.lineSoft
+                            : AppColors.accent.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
                       children: <Widget>[
-                        Text(tr('Sleep timer', 'Sleep-Timer'), style: AppText.title),
-                        const SizedBox(height: 5),
-                        Text(
-                          tr(
-                            'Stop playback automatically.',
-                            'Wiedergabe automatisch stoppen.',
+                        Icon(
+                          nothingActive
+                              ? Icons.bedtime_outlined
+                              : Icons.bedtime_rounded,
+                          size: 17,
+                          color: nothingActive
+                              ? AppColors.muted
+                              : AppColors.accent,
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            status,
+                            style: AppText.smallStrong.copyWith(
+                              color: nothingActive
+                                  ? AppColors.textDim
+                                  : AppColors.accent,
+                            ),
                           ),
-                          style: AppText.small,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  AppIconButton(
-                    icon: Icons.close_rounded,
-                    tooltip: tr('Close sleep timer', 'Sleep-Timer schließen'),
-                    size: 34,
-                    iconSize: 19,
-                    background: AppColors.surface,
-                    onPressed: () => Navigator.of(context).pop(),
+                  const SizedBox(height: 16),
+                  Text(
+                    tr('After a time', 'Nach Zeit'),
+                    style: AppText.smallStrong,
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(
-                    alpha: nothingActive ? 0.05 : 0.1,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: nothingActive
-                        ? AppColors.lineSoft
-                        : AppColors.accent.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      nothingActive
-                          ? Icons.bedtime_outlined
-                          : Icons.bedtime_rounded,
-                      size: 17,
-                      color: nothingActive ? AppColors.muted : AppColors.accent,
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        status,
-                        style: AppText.smallStrong.copyWith(
-                          color: nothingActive
-                              ? AppColors.textDim
-                              : AppColors.accent,
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _SleepOption(
+                        label: tr('Off', 'Aus'),
+                        selected: nothingActive,
+                        onTap: () => _apply(
+                          context,
+                          player,
+                          minutes: null,
+                          atTrackEnd: false,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(tr('After a time', 'Nach Zeit'), style: AppText.smallStrong),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  _SleepOption(
-                    label: tr('Off', 'Aus'),
-                    selected: nothingActive,
-                    onTap: () => _apply(
-                      context,
-                      player,
-                      minutes: null,
-                      atTrackEnd: false,
-                    ),
+                      for (final minutes in minuteOptions)
+                        _SleepOption(
+                          label: tr('$minutes minutes', '$minutes Minuten'),
+                          selected:
+                              remaining != null &&
+                              remaining > Duration(minutes: minutes - 5) &&
+                              remaining <= Duration(minutes: minutes),
+                          onTap: () => _apply(
+                            context,
+                            player,
+                            minutes: minutes,
+                            atTrackEnd: false,
+                          ),
+                        ),
+                    ],
                   ),
-                  for (final minutes in minuteOptions)
-                    _SleepOption(
-                      label: tr('$minutes minutes', '$minutes Minuten'),
-                      selected:
-                          remaining != null &&
-                          remaining > Duration(minutes: minutes - 5) &&
-                          remaining <= Duration(minutes: minutes),
+                  const SizedBox(height: 16),
+                  Text(
+                    tr('After the track', 'Nach dem Titel'),
+                    style: AppText.smallStrong,
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _SleepOption(
+                      label: tr('After this track', 'Nach diesem Titel'),
+                      selected: atTrackEnd,
                       onTap: () => _apply(
                         context,
                         player,
-                        minutes: minutes,
-                        atTrackEnd: false,
+                        minutes: null,
+                        atTrackEnd: true,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr(
+                      'The timer applies to this session only.',
+                      'Der Timer gilt nur für diese Sitzung.',
+                    ),
+                    style: AppText.small.copyWith(fontSize: 11.5),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Text(tr('After the track', 'Nach dem Titel'), style: AppText.smallStrong),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _SleepOption(
-                  label: tr('After this track', 'Nach diesem Titel'),
-                  selected: atTrackEnd,
-                  onTap: () =>
-                      _apply(context, player, minutes: null, atTrackEnd: true),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tr(
-                  'The timer applies to this session only.',
-                  'Der Timer gilt nur für diese Sitzung.',
-                ),
-                style: AppText.small.copyWith(fontSize: 11.5),
-              ),
-            ],
+            ),
           ),
         ),
       ),

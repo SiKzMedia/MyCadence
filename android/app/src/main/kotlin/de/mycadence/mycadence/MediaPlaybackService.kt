@@ -33,9 +33,46 @@ data class MediaNotificationState(
     val coverPath: String?,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
-    // True while the app's interface language is German.
-    val german: Boolean = false,
+    // Interface language code of the app: en, de, cs, es, it or fr.
+    val language: String = "en",
 )
+
+/** Texts of the media notification for an interface language. */
+private data class NotificationStrings(
+    val channelName: String,
+    val channelDescription: String,
+    val previousTrack: String,
+    val play: String,
+    val pause: String,
+    val nextTrack: String,
+)
+
+private fun notificationStrings(language: String): NotificationStrings = when (language) {
+    "de" -> NotificationStrings(
+        "Wiedergabe", "Steuerung der lokalen Wiedergabe",
+        "Vorheriger Titel", "Abspielen", "Pause", "Nächster Titel"
+    )
+    "cs" -> NotificationStrings(
+        "Přehrávání", "Ovládání místního přehrávání",
+        "Předchozí skladba", "Přehrát", "Pozastavit", "Další skladba"
+    )
+    "es" -> NotificationStrings(
+        "Reproducción", "Control de la reproducción local",
+        "Pista anterior", "Reproducir", "Pausa", "Pista siguiente"
+    )
+    "it" -> NotificationStrings(
+        "Riproduzione", "Controllo della riproduzione locale",
+        "Brano precedente", "Riproduci", "Pausa", "Brano successivo"
+    )
+    "fr" -> NotificationStrings(
+        "Lecture", "Contrôle de la lecture locale",
+        "Piste précédente", "Lire", "Pause", "Piste suivante"
+    )
+    else -> NotificationStrings(
+        "Playback", "Control local playback",
+        "Previous track", "Play", "Pause", "Next track"
+    )
+}
 
 /**
  * Shared link between the Flutter side ([MainActivity]), the notification
@@ -148,7 +185,7 @@ class MediaPlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        createChannel(MediaNotificationBridge.state?.german == true)
+        createChannel(MediaNotificationBridge.state?.language ?: "en")
         session = MediaSession(this, "MyCadence").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = MediaNotificationBridge.sendCommand("play")
@@ -205,19 +242,18 @@ class MediaPlaybackService : Service() {
         super.onDestroy()
     }
 
-    private fun createChannel(german: Boolean) {
+    private fun createChannel(language: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // Creating the channel again with the same id updates its name and
         // description, so they follow the app language chosen in the settings.
+        val text = notificationStrings(language)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            if (german) "Wiedergabe" else "Playback",
+            text.channelName,
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description =
-                if (german) "Steuerung der lokalen Wiedergabe"
-                else "Control local playback"
+            description = text.channelDescription
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
@@ -226,7 +262,8 @@ class MediaPlaybackService : Service() {
 
     /** Posts the notification and keeps the service in the foreground. */
     private fun show(state: MediaNotificationState) {
-        createChannel(state.german)
+        createChannel(state.language)
+        val text = notificationStrings(state.language)
         updateFocusForState(state.playing)
         val notification = buildNotification(state)
         try {
@@ -353,7 +390,7 @@ class MediaPlaybackService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_previous,
-                    if (state.german) "Vorheriger Titel" else "Previous track",
+                    text.previousTrack,
                     actionIntent(ACTION_PREVIOUS, REQUEST_PREVIOUS)
                 ).build()
             )
@@ -361,18 +398,14 @@ class MediaPlaybackService : Service() {
                 Notification.Action.Builder(
                     if (state.playing) android.R.drawable.ic_media_pause
                     else android.R.drawable.ic_media_play,
-                    if (state.german) {
-                        if (state.playing) "Pause" else "Abspielen"
-                    } else {
-                        if (state.playing) "Pause" else "Play"
-                    },
+                    if (state.playing) text.pause else text.play,
                     actionIntent(ACTION_TOGGLE, REQUEST_TOGGLE)
                 ).build()
             )
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_next,
-                    if (state.german) "Nächster Titel" else "Next track",
+                    text.nextTrack,
                     actionIntent(ACTION_NEXT, REQUEST_NEXT)
                 ).build()
             )

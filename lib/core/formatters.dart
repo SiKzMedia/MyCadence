@@ -26,10 +26,20 @@ String formatTotalDuration(Duration value) {
   final hours = totalMinutes ~/ 60;
   final minutes = totalMinutes % 60;
   if (hours > 0) {
-    if (minutes == 0) return tr('$hours hr', '$hours Std.');
-    return tr('$hours hr $minutes min', '$hours Std. $minutes Min.');
+    if (minutes == 0) {
+      return trf('{hours} hr', '{hours} Std.', <String, Object?>{
+        'hours': hours,
+      });
+    }
+    return trf(
+      '{hours} hr {minutes} min',
+      '{hours} Std. {minutes} Min.',
+      <String, Object?>{'hours': hours, 'minutes': minutes},
+    );
   }
-  return tr('$minutes min', '$minutes Min.');
+  return trf('{minutes} min', '{minutes} Min.', <String, Object?>{
+    'minutes': minutes,
+  });
 }
 
 /// Formats a byte count with a decimal separator of the active language.
@@ -44,14 +54,18 @@ String formatBytes(int bytes) {
   }
   final digits = unit >= 3 ? 1 : 0;
   final raw = size.toStringAsFixed(digits);
-  final text = L10n.isGerman ? raw.replaceAll('.', ',') : raw;
+  final text = L10n.language == AppLanguage.en ? raw : raw.replaceAll('.', ',');
   return '$text ${units[unit]}';
 }
 
-/// Formats an integer count with a thousands separator of the active language.
+/// Formats an integer count with the thousands separator of the active language.
 String formatCount(int value) {
   final digits = value.toString();
-  final separator = L10n.isGerman ? '.' : ',';
+  final separator = switch (L10n.language) {
+    AppLanguage.en => ',',
+    AppLanguage.de || AppLanguage.es || AppLanguage.it => '.',
+    AppLanguage.cs || AppLanguage.fr => ' ',
+  };
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(separator);
@@ -64,10 +78,36 @@ String formatCount(int value) {
 String formatDateTime(DateTime value) {
   String two(int number) => number.toString().padLeft(2, '0');
   final time = '${two(value.hour)}:${two(value.minute)}';
-  if (L10n.isGerman) {
-    return '${two(value.day)}.${two(value.month)}.${value.year}, $time';
+  switch (L10n.language) {
+    case AppLanguage.en:
+      return '${value.month}/${value.day}/${value.year}, $time';
+    case AppLanguage.de:
+      return '${two(value.day)}.${two(value.month)}.${value.year}, $time';
+    case AppLanguage.cs:
+      return '${value.day}. ${value.month}. ${value.year}, $time';
+    case AppLanguage.es:
+    case AppLanguage.it:
+      return '${two(value.day)}/${two(value.month)}/${value.year}, $time';
+    case AppLanguage.fr:
+      return '${two(value.day)}/${two(value.month)}/${value.year} $time';
   }
-  return '${value.month}/${value.day}/${value.year}, $time';
+}
+
+/// Formats a date without time, for example `12/28/2026` or `28.12.2026`.
+String formatDate(DateTime value) {
+  String two(int number) => number.toString().padLeft(2, '0');
+  switch (L10n.language) {
+    case AppLanguage.en:
+      return '${value.month}/${value.day}/${value.year}';
+    case AppLanguage.de:
+      return '${two(value.day)}.${two(value.month)}.${value.year}';
+    case AppLanguage.cs:
+      return '${value.day}. ${value.month}. ${value.year}';
+    case AppLanguage.es:
+    case AppLanguage.it:
+    case AppLanguage.fr:
+      return '${two(value.day)}/${two(value.month)}/${value.year}';
+  }
 }
 
 /// A time-of-day greeting in the active language.

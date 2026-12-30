@@ -303,6 +303,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _player.queue.isNotEmpty,
       androidPositionBucket,
       _player.duration.inMilliseconds,
+      L10n.language.name,
     ].join('|');
     if (androidSignature == _androidMediaSignature) return;
     _androidMediaSignature = androidSignature;
@@ -378,9 +379,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final result = await library.addFolder(path);
         if (result == AddFolderResult.added) {
           messages.add(
-            tr(
-              'Folder “${library.folderDisplayName(path)}” added.',
-              'Ordner „${library.folderDisplayName(path)}“ eingebunden.',
+            trf(
+              'Folder “{name}” added.',
+              'Ordner „{name}“ eingebunden.',
+              <String, Object?>{'name': library.folderDisplayName(path)},
             ),
           );
         } else if (result.message != null) {
@@ -389,7 +391,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         continue;
       }
       if (type != FileSystemEntityType.file) {
-        errors.add(tr('“$raw” was not found.', '„$raw“ wurde nicht gefunden.'));
+        errors.add(
+          trf(
+            '“{name}” was not found.',
+            '„{name}“ wurde nicht gefunden.',
+            <String, Object?>{'name': raw},
+          ),
+        );
         continue;
       }
       final lower = path.toLowerCase();
@@ -418,9 +426,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           );
         } else {
           messages.add(
-            tr(
-              '“${imported.name}” imported with ${result.imported} ${result.imported == 1 ? 'track' : 'tracks'}.',
-              '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.',
+            trPlural(
+              result.imported,
+              '“{name}” imported with {count} track.',
+              '“{name}” imported with {count} tracks.',
+              '„{name}“ mit {count} Titel importiert.',
+              '„{name}“ mit {count} Titeln importiert.',
+              <String, Object?>{
+                'name': imported.name,
+                'count': result.imported,
+              },
             ),
           );
         }
@@ -428,9 +443,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       if (!kAudioExtensions.contains(p.extension(path).toLowerCase())) {
         errors.add(
-          tr(
-            '“${p.basename(path)}” is not an audio file or M3U playlist.',
-            '„${p.basename(path)}“ ist keine Audiodatei oder M3U-Liste.',
+          trf(
+            '“{name}” is not an audio file or M3U playlist.',
+            '„{name}“ ist keine Audiodatei oder M3U-Liste.',
+            <String, Object?>{'name': p.basename(path)},
           ),
         );
         continue;
@@ -447,9 +463,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         if (track == null) {
           errors.add(
             result.message ??
-                tr(
-                  '“${p.basename(path)}” could not be read.',
-                  '„${p.basename(path)}“ konnte nicht eingelesen werden.',
+                trf(
+                  '“{name}” could not be read.',
+                  '„{name}“ konnte nicht eingelesen werden.',
+                  <String, Object?>{'name': p.basename(path)},
                 ),
           );
           continue;
@@ -460,15 +477,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     if (queued.isNotEmpty) {
       messages.add(
-        queued.length == 1
-            ? tr(
-                '“${queued.first}” is now at the top of the queue.',
-                '„${queued.first}“ steht jetzt oben in der Warteschlange.',
-              )
-            : tr(
-                '${queued.length} tracks are now at the top of the queue.',
-                '${queued.length} Titel stehen jetzt oben in der Warteschlange.',
-              ),
+        trPlural(
+          queued.length,
+          '“{title}” is now at the top of the queue.',
+          '{count} tracks are now at the top of the queue.',
+          '„{title}“ steht jetzt oben in der Warteschlange.',
+          '{count} Titel stehen jetzt oben in der Warteschlange.',
+          <String, Object?>{'title': queued.first, 'count': queued.length},
+        ),
       );
     }
     if (!mounted) return;
@@ -643,6 +659,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         child: IgnorePointer(child: ClipRect(child: player.buildView())),
       ),
     );
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    super.didChangeLocales(locales);
+    if (!_bound) return;
+    context.read<SettingsController>().refreshSystemLanguage();
   }
 
   @override

@@ -477,9 +477,10 @@ String _youtubePlayerErrorText(Object? code, String? videoId) {
           ) +
           video;
     default:
-      return tr(
-            'The YouTube player reported error code $code',
-            'Der YouTube-Player meldete Fehlercode $code',
+      return trf(
+            'The YouTube player reported error code {code}',
+            'Der YouTube-Player meldete Fehlercode {code}',
+            <String, Object?>{'code': code},
           ) +
           video;
   }

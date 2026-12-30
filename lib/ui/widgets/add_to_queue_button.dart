@@ -56,23 +56,30 @@ void showQueueAddedSnack(
   bool repeatCleared = false,
 }) {
   final base = switch (result) {
-    AddToQueueResult.added => tr(
-      '“${track.title}” is now in the queue.',
-      '„${track.title}“ ist jetzt in der Warteschlange.',
+    AddToQueueResult.added => trf(
+      '“{title}” is now in the queue.',
+      '„{title}“ ist jetzt in der Warteschlange.',
+      <String, Object?>{'title': track.title},
     ),
-    AddToQueueResult.movedToTop => tr(
-      '“${track.title}” is now at the top of the queue.',
-      '„${track.title}“ steht jetzt ganz oben in der Warteschlange.',
+    AddToQueueResult.movedToTop => trf(
+      '“{title}” is now at the top of the queue.',
+      '„{title}“ steht jetzt ganz oben in der Warteschlange.',
+      <String, Object?>{'title': track.title},
     ),
-    AddToQueueResult.alreadyCurrent => tr(
-      '“${track.title}” is already the current track.',
-      '„${track.title}“ ist bereits der aktuelle Titel.',
+    AddToQueueResult.alreadyCurrent => trf(
+      '“{title}” is already the current track.',
+      '„{title}“ ist bereits der aktuelle Titel.',
+      <String, Object?>{'title': track.title},
     ),
   };
   showAppSnack(
     context,
     repeatCleared
-        ? tr('$base Repeat is off.', '$base Wiederholen ist ausgeschaltet.')
+        ? trf(
+            '{base} Repeat is off.',
+            '{base} Wiederholen ist ausgeschaltet.',
+            <String, Object?>{'base': base},
+          )
         : base,
   );
 }

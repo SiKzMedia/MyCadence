@@ -357,7 +357,7 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       charset: 'utf-8',
     );
     response.write(
-      '<!doctype html><html lang="${tr('en', 'de')}"><head><meta charset="utf-8">'
+      '<!doctype html><html lang="${L10n.language.name}"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width, initial-scale=1">'
       '<title>$title · MyCadence</title><style>'
       'body{margin:0;min-height:100vh;display:flex;align-items:center;'
@@ -667,9 +667,10 @@ class SpotifyService implements SpotifyApi {
       );
     }
     throw SpotifyException(
-      tr(
-        'Spotify cannot be reached right now (error $status).',
-        'Spotify ist gerade nicht erreichbar (Fehler $status).',
+      trf(
+        'Spotify cannot be reached right now (error {status}).',
+        'Spotify ist gerade nicht erreichbar (Fehler {status}).',
+        <String, Object?>{'status': status},
       ),
       statusCode: status,
     );

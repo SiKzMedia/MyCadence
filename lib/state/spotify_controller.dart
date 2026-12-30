@@ -387,9 +387,10 @@ class SpotifyController extends ChangeNotifier {
       _likedHasMore = liked.hasNext;
       _likedNextOffset = liked.nextOffset ?? liked.items.length;
       _loading = false;
-      _notice ??= tr(
-        'Connected to Spotify as ${profile.displayName}.',
-        'Mit Spotify verbunden als ${profile.displayName}.',
+      _notice ??= trf(
+        'Connected to Spotify as {name}.',
+        'Mit Spotify verbunden als {name}.',
+        <String, Object?>{'name': profile.displayName},
       );
       _noticeIsError = false;
       _notify();
@@ -889,13 +890,15 @@ class SpotifyController extends ChangeNotifier {
         ),
       );
       return track == null
-          ? tr(
-              '“${playlist.name}” is playing on Spotify.',
-              '„${playlist.name}“ läuft auf Spotify.',
+          ? trf(
+              '“{name}” is playing on Spotify.',
+              '„{name}“ läuft auf Spotify.',
+              <String, Object?>{'name': playlist.name},
             )
-          : tr(
-              '“${track.title}” is playing on Spotify.',
-              '„${track.title}“ läuft auf Spotify.',
+          : trf(
+              '“{title}” is playing on Spotify.',
+              '„{title}“ läuft auf Spotify.',
+              <String, Object?>{'title': track.title},
             );
     });
   }
@@ -921,13 +924,15 @@ class SpotifyController extends ChangeNotifier {
         ),
       );
       return uris.length > 1
-          ? tr(
-              '“${track.title}” and the following tracks are playing on Spotify.',
-              '„${track.title}“ und die folgenden Titel laufen auf Spotify.',
+          ? trf(
+              '“{title}” and the following tracks are playing on Spotify.',
+              '„{title}“ und die folgenden Titel laufen auf Spotify.',
+              <String, Object?>{'title': track.title},
             )
-          : tr(
-              '“${track.title}” is playing on Spotify.',
-              '„${track.title}“ läuft auf Spotify.',
+          : trf(
+              '“{title}” is playing on Spotify.',
+              '„{title}“ läuft auf Spotify.',
+              <String, Object?>{'title': track.title},
             );
     });
   }
@@ -940,9 +945,10 @@ class SpotifyController extends ChangeNotifier {
     final provider = this.provider;
     if (provider == null) return Future<void>.value();
     if (_playback == null) {
-      _notice = tr(
-        'Playback starts on “${device.name}” when you press play.',
-        'Die Wiedergabe startet auf „${device.name}“, sobald du auf Abspielen drückst.',
+      _notice = trf(
+        'Playback starts on “{device}” when you press play.',
+        'Die Wiedergabe startet auf „{device}“, sobald du auf Abspielen drückst.',
+        <String, Object?>{'device': device.name},
       );
       _noticeIsError = false;
       _notify();
@@ -950,9 +956,10 @@ class SpotifyController extends ChangeNotifier {
     }
     return _runPlay(() async {
       await _withToken((token) => provider.transfer(token, device.id));
-      return tr(
-        'Playback is now running on “${device.name}”.',
-        'Wiedergabe läuft jetzt auf „${device.name}“.',
+      return trf(
+        'Playback is now running on “{device}”.',
+        'Wiedergabe läuft jetzt auf „{device}“.',
+        <String, Object?>{'device': device.name},
       );
     });
   }

@@ -100,9 +100,10 @@ Future<String> lastfmHttpPost(Uri url, Map<String, String> form) async {
     final body = await response.transform(utf8.decoder).join();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LastfmException(
-        tr(
-          'Last.fm did not respond (${response.statusCode}).',
-          'Last.fm hat nicht geantwortet (${response.statusCode}).',
+        trf(
+          'Last.fm did not respond ({status}).',
+          'Last.fm hat nicht geantwortet ({status}).',
+          <String, Object?>{'status': response.statusCode},
         ),
       );
     }
@@ -224,9 +225,10 @@ class LastfmService {
       ),
       _ =>
         fallback == null || fallback.isEmpty
-            ? tr(
-                'Last.fm rejected the request (code $code).',
-                'Last.fm hat die Anfrage abgelehnt (Code $code).',
+            ? trf(
+                'Last.fm rejected the request (code {code}).',
+                'Last.fm hat die Anfrage abgelehnt (Code {code}).',
+                <String, Object?>{'code': code},
               )
             : 'Last.fm: $fallback',
     };

@@ -131,7 +131,7 @@ class WindowsIntegration {
   Future<void> setLanguage(String language) async {
     try {
       await _channel.invokeMethod<void>('setLanguage', <String, Object>{
-        'german': language == 'de',
+        'language': language,
       });
     } on MissingPluginException {
       // Not running on Windows or without the native runner.

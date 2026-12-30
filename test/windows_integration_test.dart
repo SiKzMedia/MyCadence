@@ -89,18 +89,24 @@ void main() {
 
     await integration.setLanguage('en');
     await integration.setLanguage('de');
+    await integration.setLanguage('fr');
 
     expect(calls.map((call) => call.method), <String>[
       'setLanguage',
       'setLanguage',
+      'setLanguage',
     ]);
     expect(
-      Map<String, Object?>.from(calls[0].arguments as Map)['german'],
-      isFalse,
+      Map<String, Object?>.from(calls[0].arguments as Map)['language'],
+      'en',
     );
     expect(
-      Map<String, Object?>.from(calls[1].arguments as Map)['german'],
-      isTrue,
+      Map<String, Object?>.from(calls[1].arguments as Map)['language'],
+      'de',
+    );
+    expect(
+      Map<String, Object?>.from(calls[2].arguments as Map)['language'],
+      'fr',
     );
   });
 

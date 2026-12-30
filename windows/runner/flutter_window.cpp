@@ -152,7 +152,7 @@ bool FlutterWindow::OnCreate() {
           result->Success();
         } else if (call.method_name() == "setLanguage") {
           const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
-          SetLanguage(args != nullptr && BoolArg(*args, "german"));
+          SetLanguage(args != nullptr ? StringArg(*args, "language") : "en");
           result->Success();
         } else {
           result->NotImplemented();
@@ -251,12 +251,29 @@ void FlutterWindow::ShowMainWindow() {
   ::SetForegroundWindow(hwnd);
 }
 
-void FlutterWindow::SetLanguage(bool german) {
-  german_ = german;
+void FlutterWindow::Localized(const wchar_t* en, const wchar_t* de,
+                              const wchar_t* cs, const wchar_t* es,
+                              const wchar_t* it, const wchar_t* fr) const {
+  if (language_ == "de") return de;
+  if (language_ == "cs") return cs;
+  if (language_ == "es") return es;
+  if (language_ == "it") return it;
+  if (language_ == "fr") return fr;
+  return en;
+}
+
+void FlutterWindow::SetLanguage(const std::string& language) {
+  language_ = language;
   HWND hwnd = GetHandle();
   if (hwnd != nullptr) {
-    ::SetWindowTextW(hwnd, german_ ? L"MyCadence - Offline-Musikplayer"
-                                   : L"MyCadence - Music player");
+    ::SetWindowTextW(
+        hwnd,
+        Localized(L"MyCadence - Music player",
+                  L"MyCadence - Offline-Musikplayer",
+                  L"MyCadence - Offline p\u0159ehr\u00e1va\u010d hudby",
+                  L"MyCadence - Reproductor de m\u00fasica sin conexi\u00f3n",
+                  L"MyCadence - Lettore musicale offline",
+                  L"MyCadence - Lecteur de musique hors ligne"));
   }
 }
 
@@ -266,15 +283,25 @@ void FlutterWindow::ShowTrayMenu() {
   HMENU menu = ::CreatePopupMenu();
   if (menu == nullptr) return;
   ::AppendMenuW(menu, MF_STRING, kTrayShow,
-                german_ ? L"MyCadence anzeigen" : L"Show MyCadence");
+                Localized(L"Show MyCadence", L"MyCadence anzeigen",
+                          L"Zobrazit MyCadence", L"Mostrar MyCadence",
+                          L"Mostra MyCadence", L"Afficher MyCadence"));
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   ::AppendMenuW(menu, MF_STRING, kTrayToggle,
-                german_ ? L"Abspielen / Pause" : L"Play / Pause");
-  ::AppendMenuW(menu, MF_STRING, kTrayNext, german_ ? L"Weiter" : L"Next");
+                Localized(L"Play / Pause", L"Abspielen / Pause",
+                          L"P\u0159ehr\u00e1t / Pozastavit",
+                          L"Reproducir / Pausa", L"Riproduci / Pausa",
+                          L"Lire / Pause"));
+  ::AppendMenuW(menu, MF_STRING, kTrayNext,
+                Localized(L"Next", L"Weiter", L"Dal\u0161\u00ed", L"Siguiente",
+                          L"Successivo", L"Suivant"));
   ::AppendMenuW(menu, MF_STRING, kTrayPrevious,
-                german_ ? L"Zur\u00fcck" : L"Previous");
+                Localized(L"Previous", L"Zur\u00fcck", L"P\u0159edchoz\u00ed",
+                          L"Anterior", L"Precedente", L"Pr\u00e9c\u00e9dent"));
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  ::AppendMenuW(menu, MF_STRING, kTrayQuit, german_ ? L"Beenden" : L"Quit");
+  ::AppendMenuW(menu, MF_STRING, kTrayQuit,
+                Localized(L"Quit", L"Beenden", L"Ukon\u010dit", L"Salir",
+                          L"Esci", L"Quitter"));
   POINT cursor = {};
   ::GetCursorPos(&cursor);
   // Required so the menu closes when the user clicks somewhere else.

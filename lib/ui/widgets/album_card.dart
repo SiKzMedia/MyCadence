@@ -46,10 +46,10 @@ class _AlbumCardState extends State<AlbumCard> {
     final album = widget.album;
     final radius = AppLook.circular(16);
     final label = widget.showArtist
-        ? tr(
-            '${album.title} by ${album.artist}',
-            '${album.title} von ${album.artist}',
-          )
+        ? trf('{title} by {artist}', '{title} von {artist}', <String, Object?>{
+            'title': album.title,
+            'artist': album.artist,
+          })
         : album.title;
     return FocusableActionDetector(
       focusNode: _focusNode,
@@ -129,9 +129,10 @@ class _AlbumCardState extends State<AlbumCard> {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip: tr(
-                                    'Play ${album.title}',
-                                    '${album.title} abspielen',
+                                  tooltip: trf(
+                                    'Play {title}',
+                                    '{title} abspielen',
+                                    <String, Object?>{'title': album.title},
                                   ),
                                   onPressed: widget.onPlay,
                                 ),

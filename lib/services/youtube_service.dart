@@ -245,9 +245,10 @@ class YoutubeService implements YoutubeProvider {
       if (response.statusCode != 200) {
         await response.drain<void>();
         throw YoutubeException(
-          tr(
-            'YouTube did not respond (${response.statusCode}).',
-            'YouTube hat nicht geantwortet (${response.statusCode}).',
+          trf(
+            'YouTube did not respond ({status}).',
+            'YouTube hat nicht geantwortet ({status}).',
+            <String, Object?>{'status': response.statusCode},
           ),
         );
       }
@@ -338,9 +339,10 @@ class YoutubeService implements YoutubeProvider {
       if (response.statusCode != 200) {
         await response.drain<void>();
         throw YoutubeException(
-          tr(
-            'YouTube did not respond (${response.statusCode}).',
-            'YouTube hat nicht geantwortet (${response.statusCode}).',
+          trf(
+            'YouTube did not respond ({status}).',
+            'YouTube hat nicht geantwortet ({status}).',
+            <String, Object?>{'status': response.statusCode},
           ),
         );
       }
@@ -826,9 +828,10 @@ class YoutubeService implements YoutubeProvider {
               'The YouTube helper is up to date.',
               'Der YouTube-Helfer ist aktuell.',
             )
-          : tr(
-              'The YouTube helper is up to date (version $version).',
-              'Der YouTube-Helfer ist aktuell (Version $version).',
+          : trf(
+              'The YouTube helper is up to date (version {version}).',
+              'Der YouTube-Helfer ist aktuell (Version {version}).',
+              <String, Object?>{'version': version},
             ),
     );
   }

@@ -111,7 +111,7 @@ class AndroidMediaNotification {
         'coverPath': state.coverPath,
         'positionMs': state.position.inMilliseconds,
         'durationMs': state.duration.inMilliseconds,
-        'german': L10n.isGerman,
+        'language': L10n.language.name,
       });
     } catch (_) {
       // The notification is optional; playback keeps working without it.

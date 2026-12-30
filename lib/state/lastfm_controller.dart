@@ -261,9 +261,10 @@ class LastfmController extends ChangeNotifier {
       await _storage?.saveLastfmSession(session.key, session.username);
       _notice = session.username.isEmpty
           ? tr('Connected to Last.fm.', 'Mit Last.fm verbunden.')
-          : tr(
-              'Connected to Last.fm as ${session.username}.',
-              'Mit Last.fm verbunden als ${session.username}.',
+          : trf(
+              'Connected to Last.fm as {name}.',
+              'Mit Last.fm verbunden als {name}.',
+              <String, Object?>{'name': session.username},
             );
     } on LastfmException catch (error) {
       _error = error.message;

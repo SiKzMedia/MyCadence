@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/formatters.dart';
 import '../../core/l10n.dart';
 import '../../services/error_log.dart';
 import '../../services/youtube_service.dart';
@@ -132,23 +133,16 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
     final checked = info.lastChecked;
     final base = version == null
         ? tr('Helper ready.', 'Helfer bereit.')
-        : tr(
-            'Helper ready · version $version',
-            'Helfer bereit · Version $version',
+        : trf(
+            'Helper ready · version {version}',
+            'Helfer bereit · Version {version}',
+            <String, Object?>{'version': version},
           );
     if (checked == null) return base;
-    return tr(
-      '$base · last checked on ${_formatDate(checked)}',
-      '$base · zuletzt geprüft am ${_formatDate(checked)}',
-    );
-  }
-
-  String _formatDate(DateTime value) {
-    final day = value.day.toString().padLeft(2, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    return tr(
-      '${value.month}/${value.day}/${value.year}',
-      '$day.$month.${value.year}',
+    return trf(
+      '{base} · last checked on {date}',
+      '{base} · zuletzt geprüft am {date}',
+      <String, Object?>{'base': base, 'date': formatDate(checked)},
     );
   }
 

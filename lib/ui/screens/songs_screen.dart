@@ -71,9 +71,16 @@ class _SongsScreenState extends State<SongsScreen> {
                   'No tracks in your library',
                   'Keine Titel in deiner Bibliothek',
                 ))
-        : tr(
-            '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(totalDuration)}',
-            '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(totalDuration)}',
+        : trPlural(
+            tracks.length,
+            '{count} track · {duration}',
+            '{count} tracks · {duration}',
+            '{count} Titel · {duration}',
+            '{count} Titel · {duration}',
+            <String, Object?>{
+              'count': tracks.length,
+              'duration': formatTotalDuration(totalDuration),
+            },
           );
 
     return LayoutBuilder(
@@ -334,7 +341,9 @@ class _SortMenu extends StatelessWidget {
             ),
             const SizedBox(width: 7),
             Text(
-              tr('Sort: ${value.label}', 'Sortieren: ${value.label}'),
+              trf('Sort: {sort}', 'Sortieren: {sort}', <String, Object?>{
+                'sort': value.label,
+              }),
               style: AppText.smallStrong.copyWith(
                 fontSize: 12.5,
                 color: AppColors.textDim,

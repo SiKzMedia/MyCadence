@@ -10,18 +10,32 @@ import '../services/app_storage.dart';
 
 /// Holds the live appearance and behaviour settings and persists every change.
 class SettingsController extends ChangeNotifier {
-  SettingsController({this.storage, AppSettings initial = const AppSettings()})
-    : _value = initial {
+  SettingsController({
+    this.storage,
+    AppSettings initial = const AppSettings(),
+    AppLanguage Function()? systemLanguage,
+  }) : _value = initial,
+       _systemLanguage = systemLanguage ?? L10n.systemLanguage {
     _apply();
   }
 
   final AppStorage? storage;
+  final AppLanguage Function() _systemLanguage;
   AppSettings _value;
   bool _disposed = false;
   Timer? _eqSaveTimer;
 
   AppSettings get value => _value;
-  AppLanguage get language => _value.language;
+
+  /// The language of the device. Used while no language is chosen.
+  AppLanguage get systemLanguage => _systemLanguage();
+
+  /// The active interface language: the chosen language, or [systemLanguage]
+  /// when the user has not picked one.
+  AppLanguage get language => _value.language ?? systemLanguage;
+
+  /// True while the interface follows the system language.
+  bool get followsSystemLanguage => _value.language == null;
   AccentPreset get accent => _value.accent;
   BackdropPreset get backdrop => _value.backdrop;
   UiDesign get uiDesign => _value.uiDesign;
@@ -54,6 +68,19 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setLanguage(AppLanguage value) =>
       _set(_value.copyWith(language: value));
+
+  /// Follows the system language again.
+  Future<void> useSystemLanguage() =>
+      _set(_value.copyWith(useSystemLanguage: true));
+
+  /// Re-reads the device language. While no language is chosen, a changed
+  /// device language applies at once; a chosen language stays.
+  void refreshSystemLanguage() {
+    if (!followsSystemLanguage) return;
+    if (systemLanguage == L10n.language) return;
+    _apply();
+    if (!_disposed) notifyListeners();
+  }
 
   Future<void> setAccent(AccentPreset value) =>
       _set(_value.copyWith(accent: value));
@@ -154,7 +181,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   void _apply() {
-    L10n.language = _value.language;
+    L10n.language = language;
     AppColors.apply(
       accentPreset: _value.accent,
       backdrop: _value.backdrop,

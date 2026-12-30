@@ -52,7 +52,12 @@ class FlutterWindow : public Win32Window {
   void ShowMainWindow();
 
   // Updates window title and tray menu to the selected app language.
-  void SetLanguage(bool german);
+  void SetLanguage(const std::string& language);
+
+  // Returns the text for the active language, with English as the fallback.
+  const wchar_t* Localized(const wchar_t* en, const wchar_t* de,
+                           const wchar_t* cs, const wchar_t* es,
+                           const wchar_t* it, const wchar_t* fr) const;
 
   // Small always-on-top mini player window and back.
   void SetMiniMode(bool enabled, double width, double height);
@@ -83,7 +88,7 @@ class FlutterWindow : public Win32Window {
   HICON tray_icon_ = nullptr;
   bool tray_icon_owned_ = false;
   bool mini_mode_ = false;
-  bool german_ = false;
+  std::string language_ = "en";
   // Saved before the window shrinks: keeps the normal rect and the maximized
   // state, unlike GetWindowRect which would report the maximized frame.
   WINDOWPLACEMENT mini_saved_placement_ = {};

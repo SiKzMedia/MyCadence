@@ -40,9 +40,13 @@ class ArtistsScreen extends StatelessWidget {
                   children: <Widget>[
                     PageHeading(
                       title: tr('Artists', 'Künstler'),
-                      subtitle: tr(
-                        '${artists.length} artists in your library',
-                        '${artists.length} Künstler in deiner Bibliothek',
+                      subtitle: trPlural(
+                        artists.length,
+                        '{count} artist in your library',
+                        '{count} artists in your library',
+                        '{count} Künstler in deiner Bibliothek',
+                        '{count} Künstler in deiner Bibliothek',
+                        <String, Object?>{'count': artists.length},
                       ),
                     ),
                     const SizedBox(height: 24),

@@ -86,7 +86,7 @@ class MainActivity : FlutterActivity() {
                             coverPath = args["coverPath"]?.toString(),
                             positionMs = (args["positionMs"] as? Number)?.toLong() ?: 0L,
                             durationMs = (args["durationMs"] as? Number)?.toLong() ?: 0L,
-                            german = args["german"] == true,
+                            language = args["language"]?.toString() ?: "en",
                         )
                         MediaPlaybackService.update(applicationContext, state)
                         result.success(null)

@@ -252,9 +252,14 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                             onChanged: (value) => unawaited(
                                               player.setPitch(value),
                                             ),
-                                            semanticValue: (value) => tr(
-                                              '${formatPitchSemitones(value)} semitones',
-                                              '${formatPitchSemitones(value)} Halbtöne',
+                                            semanticValue: (value) => trf(
+                                              '{pitch} semitones',
+                                              '{pitch} Halbtöne',
+                                              <String, Object?>{
+                                                'pitch': formatPitchSemitones(
+                                                  value,
+                                                ),
+                                              },
                                             ),
                                           ),
                                           _EffectSlider(
@@ -275,9 +280,12 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                             onChanged: (value) => unawaited(
                                               player.setTempo(value),
                                             ),
-                                            semanticValue: (value) => tr(
-                                              'BPM factor ${formatTempo(value)}',
-                                              'BPM-Faktor ${formatTempo(value)}',
+                                            semanticValue: (value) => trf(
+                                              'BPM factor {factor}',
+                                              'BPM-Faktor {factor}',
+                                              <String, Object?>{
+                                                'factor': formatTempo(value),
+                                              },
                                             ),
                                           ),
                                           _EffectSlider(
@@ -297,9 +305,12 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                             onChanged: (value) => unawaited(
                                               player.setReverb(value),
                                             ),
-                                            semanticValue: (value) => tr(
-                                              'Reverb ${formatReverb(value)}',
-                                              'Hall ${formatReverb(value)}',
+                                            semanticValue: (value) => trf(
+                                              'Reverb {amount}',
+                                              'Hall {amount}',
+                                              <String, Object?>{
+                                                'amount': formatReverb(value),
+                                              },
                                             ),
                                           ),
                                         ],

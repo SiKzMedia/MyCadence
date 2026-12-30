@@ -240,9 +240,18 @@ class _AlbumHeader extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          tr(
-            '${album.tracks.length} ${album.tracks.length == 1 ? 'track' : 'tracks'} · ${album.tracks.length == 1 ? formatDuration(album.duration) : formatTotalDuration(album.duration)}',
-            '${album.tracks.length} Titel · ${album.tracks.length == 1 ? formatDuration(album.duration) : formatTotalDuration(album.duration)}',
+          trPlural(
+            album.tracks.length,
+            '{count} track · {duration}',
+            '{count} tracks · {duration}',
+            '{count} Titel · {duration}',
+            '{count} Titel · {duration}',
+            <String, Object?>{
+              'count': album.tracks.length,
+              'duration': album.tracks.length == 1
+                  ? formatDuration(album.duration)
+                  : formatTotalDuration(album.duration),
+            },
           ),
           style: AppText.small.copyWith(fontSize: 13),
         ),

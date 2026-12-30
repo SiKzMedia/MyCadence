@@ -123,9 +123,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     }
     showAppSnack(
       context,
-      tr(
-        'MyCadence searches for “${track.searchQuery}”.',
-        'MyCadence sucht nach „${track.searchQuery}“.',
+      trf(
+        'MyCadence searches for “{query}”.',
+        'MyCadence sucht nach „{query}“.',
+        <String, Object?>{'query': track.searchQuery},
       ),
     );
   }
@@ -186,13 +187,26 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       showAppSnack(
         context,
         missing == 0
-            ? tr(
-                'Saved “$name” with ${result.matched.length} ${result.matched.length == 1 ? 'track' : 'tracks'}.',
-                '„$name“ mit ${result.matched.length} ${result.matched.length == 1 ? 'Titel' : 'Titeln'} gespeichert.',
+            ? trPlural(
+                result.matched.length,
+                'Saved “{name}” with {count} track.',
+                'Saved “{name}” with {count} tracks.',
+                '„{name}“ mit {count} Titel gespeichert.',
+                '„{name}“ mit {count} Titeln gespeichert.',
+                <String, Object?>{'name': name, 'count': result.matched.length},
               )
-            : tr(
-                'Saved “$name” with ${result.matched.length} of ${result.total} tracks. $missing ${missing == 1 ? 'track is' : 'tracks are'} missing from your library.',
-                '„$name“ mit ${result.matched.length} von ${result.total} Titeln gespeichert. $missing ${missing == 1 ? 'Titel fehlt' : 'Titel fehlen'} in deiner Bibliothek.',
+            : trPlural(
+                missing,
+                'Saved “{name}” with {matched} of {total} tracks. {count} track is missing from your library.',
+                'Saved “{name}” with {matched} of {total} tracks. {count} tracks are missing from your library.',
+                '„{name}“ mit {matched} von {total} Titeln gespeichert. {count} Titel fehlt in deiner Bibliothek.',
+                '„{name}“ mit {matched} von {total} Titeln gespeichert. {count} Titel fehlen in deiner Bibliothek.',
+                <String, Object?>{
+                  'name': name,
+                  'matched': result.matched.length,
+                  'total': result.total,
+                  'count': missing,
+                },
               ),
       );
     } catch (_) {
@@ -497,9 +511,13 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         sliver: SliverToBoxAdapter(
           child: SectionHeader(
             title: tr('Your playlists', 'Deine Playlists'),
-            subtitle: tr(
-              '${spotify.playlists.length} ${spotify.playlists.length == 1 ? 'playlist' : 'playlists'} · tap to open',
-              '${spotify.playlists.length} ${spotify.playlists.length == 1 ? 'Playlist' : 'Playlists'} · antippen zum Öffnen',
+            subtitle: trPlural(
+              spotify.playlists.length,
+              '{count} playlist · tap to open',
+              '{count} playlists · tap to open',
+              '{count} Playlist · antippen zum Öffnen',
+              '{count} Playlists · antippen zum Öffnen',
+              <String, Object?>{'count': spotify.playlists.length},
             ),
           ),
         ),
@@ -584,10 +602,23 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       spotify,
       tracks: spotify.likedTracks,
       title: tr('Your favorites', 'Deine Favoriten'),
-      subtitle: tr(
-        '${spotify.likedTracks.length} ${spotify.likedTracks.length == 1 ? 'track' : 'tracks'}${spotify.likedHasMore ? ' · more available' : ''}',
-        '${spotify.likedTracks.length} Titel${spotify.likedHasMore ? ' · weitere verfügbar' : ''}',
-      ),
+      subtitle: spotify.likedHasMore
+          ? trPlural(
+              spotify.likedTracks.length,
+              '{count} track · more available',
+              '{count} tracks · more available',
+              '{count} Titel · weitere verfügbar',
+              '{count} Titel · weitere verfügbar',
+              <String, Object?>{'count': spotify.likedTracks.length},
+            )
+          : trPlural(
+              spotify.likedTracks.length,
+              '{count} track',
+              '{count} tracks',
+              '{count} Titel',
+              '{count} Titel',
+              <String, Object?>{'count': spotify.likedTracks.length},
+            ),
       hasMore: spotify.likedHasMore,
       loadingMore: spotify.loadingMoreLiked,
       onLoadMore: () => unawaited(spotify.loadMoreLiked()),
@@ -620,9 +651,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           icon: Icons.search_rounded,
           spinner: true,
           title: tr('Searching Spotify…', 'Spotify wird durchsucht …'),
-          message: tr(
-            'Looking for “${spotify.searchQuery}”.',
-            'Die Suche nach „${spotify.searchQuery}“ läuft.',
+          message: trf(
+            'Looking for “{query}”.',
+            'Die Suche nach „{query}“ läuft.',
+            <String, Object?>{'query': spotify.searchQuery},
           ),
         ),
       );
@@ -659,9 +691,10 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
         _StatusView(
           icon: Icons.music_off_rounded,
           title: tr('No tracks found', 'Keine Titel gefunden'),
-          message: tr(
-            'Spotify returned no results for “${spotify.searchQuery}”. Try another word.',
-            'Für „${spotify.searchQuery}“ hat Spotify keine Treffer geliefert. Versuche einen anderen Begriff.',
+          message: trf(
+            'Spotify returned no results for “{query}”. Try another word.',
+            'Für „{query}“ hat Spotify keine Treffer geliefert. Versuche einen anderen Begriff.',
+            <String, Object?>{'query': spotify.searchQuery},
           ),
         ),
         fill: false,
@@ -672,9 +705,16 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       spotify,
       tracks: spotify.searchResults,
       title: tr('Results', 'Treffer'),
-      subtitle: tr(
-        '${spotify.searchResults.length} ${spotify.searchResults.length == 1 ? 'track' : 'tracks'} for “${spotify.searchQuery}”',
-        '${spotify.searchResults.length} Titel für „${spotify.searchQuery}“',
+      subtitle: trPlural(
+        spotify.searchResults.length,
+        '{count} track for “{query}”',
+        '{count} tracks for “{query}”',
+        '{count} Titel für „{query}“',
+        '{count} Titel für „{query}“',
+        <String, Object?>{
+          'count': spotify.searchResults.length,
+          'query': spotify.searchQuery,
+        },
       ),
       hasMore: spotify.searchHasMore,
       loadingMore: spotify.loadingMoreSearch,
@@ -707,7 +747,14 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     // The API total stays correct while only the first page is loaded.
     final count = playlist.trackCount > 0 ? playlist.trackCount : tracks.length;
     final meta = <String>[
-      tr('$count ${count == 1 ? 'track' : 'tracks'}', '$count Titel'),
+      trPlural(
+        count,
+        '{count} track',
+        '{count} tracks',
+        '{count} Titel',
+        '{count} Titel',
+        <String, Object?>{'count': count},
+      ),
       if (playlist.ownerName.isNotEmpty) playlist.ownerName,
     ].join(' · ');
     final coverSize = narrow ? 96.0 : 140.0;
@@ -827,13 +874,18 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             child: SectionHeader(
               title: tr('Tracks', 'Titel'),
               subtitle: spotify.playlistHasMore
-                  ? tr(
-                      '${tracks.length} loaded · more available',
-                      '${tracks.length} geladen · weitere verfügbar',
+                  ? trf(
+                      '{count} loaded · more available',
+                      '{count} geladen · weitere verfügbar',
+                      <String, Object?>{'count': tracks.length},
                     )
-                  : tr(
-                      '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'}',
-                      '${tracks.length} Titel',
+                  : trPlural(
+                      tracks.length,
+                      '{count} track',
+                      '{count} tracks',
+                      '{count} Titel',
+                      '{count} Titel',
+                      <String, Object?>{'count': tracks.length},
                     ),
             ),
           ),
@@ -1652,9 +1704,10 @@ class _AccountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  tr(
-                    'Connected as ${profile.displayName}',
-                    'Verbunden als ${profile.displayName}',
+                  trf(
+                    'Connected as {name}',
+                    'Verbunden als {name}',
+                    <String, Object?>{'name': profile.displayName},
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1909,9 +1962,13 @@ class _NowPlayingCard extends StatelessWidget {
           if (device != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
-              tr(
-                'Device: ${device.name} (${device.typeLabel})',
-                'Gerät: ${device.name} (${device.typeLabel})',
+              trf(
+                'Device: {device} ({type})',
+                'Gerät: {device} ({type})',
+                <String, Object?>{
+                  'device': device.name,
+                  'type': device.typeLabel,
+                },
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1955,19 +2012,25 @@ class _NowPlayingCard extends StatelessWidget {
                           for (final item in devices)
                             Tooltip(
                               message: item.isActive
-                                  ? tr(
-                                      '${item.typeLabel}: ${item.name} · active',
-                                      '${item.typeLabel}: ${item.name} · aktiv',
+                                  ? trf(
+                                      '{type}: {name} · active',
+                                      '{type}: {name} · aktiv',
+                                      <String, Object?>{
+                                        'type': item.typeLabel,
+                                        'name': item.name,
+                                      },
                                     )
-                                  : tr(
-                                      'Switch playback to ${item.name}',
-                                      'Wiedergabe auf ${item.name} umschalten',
+                                  : trf(
+                                      'Switch playback to {name}',
+                                      'Wiedergabe auf {name} umschalten',
+                                      <String, Object?>{'name': item.name},
                                     ),
                               child: FilterPill(
                                 label: item.isActive
-                                    ? tr(
-                                        '${item.name} · active',
-                                        '${item.name} · aktiv',
+                                    ? trf(
+                                        '{name} · active',
+                                        '{name} · aktiv',
+                                        <String, Object?>{'name': item.name},
                                       )
                                     : item.name,
                                 selected:
@@ -2015,9 +2078,10 @@ class _SpotifyPlaylistCard extends StatelessWidget {
     final radius = AppLook.circular(16);
     return Semantics(
       button: true,
-      label: tr(
-        'Open Spotify playlist ${playlist.name}',
-        'Spotify-Playlist ${playlist.name} öffnen',
+      label: trf(
+        'Open Spotify playlist {name}',
+        'Spotify-Playlist {name} öffnen',
+        <String, Object?>{'name': playlist.name},
       ),
       child: HoverBuilder(
         builder: (context, hovered) {
@@ -2081,9 +2145,10 @@ class _SpotifyPlaylistCard extends StatelessWidget {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip: tr(
-                                    'Play ${playlist.name} on Spotify',
-                                    '${playlist.name} auf Spotify abspielen',
+                                  tooltip: trf(
+                                    'Play {name} on Spotify',
+                                    '{name} auf Spotify abspielen',
+                                    <String, Object?>{'name': playlist.name},
                                   ),
                                   onPressed: playlist.trackCount == 0
                                       ? null

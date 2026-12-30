@@ -92,9 +92,13 @@ class QueuePanel extends StatelessWidget {
                     Text(
                       current == null
                           ? tr('No tracks yet', 'Noch keine Titel')
-                          : tr(
-                              '${player.queue.length} ${player.queue.length == 1 ? 'track' : 'tracks'} in the queue',
-                              '${player.queue.length} Titel in der Warteschlange',
+                          : trPlural(
+                              player.queue.length,
+                              '{count} track in the queue',
+                              '{count} tracks in the queue',
+                              '{count} Titel in der Warteschlange',
+                              '{count} Titel in der Warteschlange',
+                              <String, Object?>{'count': player.queue.length},
                             ),
                       style: AppText.small,
                     ),

@@ -116,7 +116,7 @@ enum MotionPace {
 /// User-adjustable interface, motion and online settings.
 class AppSettings {
   const AppSettings({
-    this.language = AppLanguage.en,
+    this.language,
     this.accent = AccentPreset.lime,
     this.backdrop = BackdropPreset.forest,
     this.uiDesign = UiDesign.minimal,
@@ -134,8 +134,8 @@ class AppSettings {
     this.normalizeVolume = false,
   });
 
-  /// Interface language. English is the main language.
-  final AppLanguage language;
+  /// Chosen interface language. Null follows the system language.
+  final AppLanguage? language;
   final AccentPreset accent;
   final BackdropPreset backdrop;
   final UiDesign uiDesign;
@@ -154,8 +154,11 @@ class AppSettings {
   /// Matches the loudness of tracks with ReplayGain tags.
   final bool normalizeVolume;
 
+  /// Returns a copy with the changed values. Pass [useSystemLanguage] to
+  /// follow the system language again instead of a fixed language.
   AppSettings copyWith({
     AppLanguage? language,
+    bool useSystemLanguage = false,
     AccentPreset? accent,
     BackdropPreset? backdrop,
     UiDesign? uiDesign,
@@ -173,7 +176,7 @@ class AppSettings {
     bool? normalizeVolume,
   }) {
     return AppSettings(
-      language: language ?? this.language,
+      language: useSystemLanguage ? null : (language ?? this.language),
       accent: accent ?? this.accent,
       backdrop: backdrop ?? this.backdrop,
       uiDesign: uiDesign ?? this.uiDesign,
@@ -193,8 +196,8 @@ class AppSettings {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'version': 1,
-    'language': language.name,
+    'version': 2,
+    'language': language?.name,
     'accent': accent.name,
     'backdrop': backdrop.name,
     'uiDesign': uiDesign.name,
@@ -220,14 +223,22 @@ class AppSettings {
       return fallback;
     }
 
+    // Missing or unknown language names follow the system language. Version 1
+    // always wrote 'en' as the default, so old files with 'en' follow the
+    // system language too; a fixed choice from version 2 stays.
+    final version = json['version'];
+    AppLanguage? pickLanguage(String? raw) {
+      if (raw == 'en' && version is int && version < 2) return null;
+      for (final value in AppLanguage.values) {
+        if (value.name == raw) return value;
+      }
+      return null;
+    }
+
     const defaults = AppSettings();
     final equalizerBands = normalizeEqualizerBands(json['equalizerBands']);
     return AppSettings(
-      language: pick(
-        AppLanguage.values,
-        json['language'] as String?,
-        defaults.language,
-      ),
+      language: pickLanguage(json['language'] as String?),
       accent: pick(
         AccentPreset.values,
         json['accent'] as String?,

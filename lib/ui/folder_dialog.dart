@@ -197,9 +197,16 @@ class _FolderDialogState extends State<FolderDialog> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        tr(
-                                          '${formatCount(count)} ${count == 1 ? 'track' : 'tracks'} · $folder',
-                                          '${formatCount(count)} Titel · $folder',
+                                        trPlural(
+                                          count,
+                                          '{count} track · {folder}',
+                                          '{count} tracks · {folder}',
+                                          '{count} Titel · {folder}',
+                                          '{count} Titel · {folder}',
+                                          <String, Object?>{
+                                            'count': formatCount(count),
+                                            'folder': folder,
+                                          },
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,

@@ -42,9 +42,13 @@ class _ArtistCardState extends State<ArtistCard> {
   @override
   Widget build(BuildContext context) {
     final artist = widget.artist;
-    final label = tr(
-      '${artist.name}, ${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
-      '${artist.name}, ${artist.tracks.length} Titel',
+    final label = trPlural(
+      artist.tracks.length,
+      '{name}, {count} track',
+      '{name}, {count} tracks',
+      '{name}, {count} Titel',
+      '{name}, {count} Titel',
+      <String, Object?>{'name': artist.name, 'count': artist.tracks.length},
     );
     return FocusableActionDetector(
       focusNode: _focusNode,
@@ -143,9 +147,10 @@ class _ArtistCardState extends State<ArtistCard> {
                               child: PlayCircleButton(
                                 playing: false,
                                 size: 40,
-                                tooltip: tr(
-                                  'Play ${artist.name}',
-                                  '${artist.name} abspielen',
+                                tooltip: trf(
+                                  'Play {name}',
+                                  '{name} abspielen',
+                                  <String, Object?>{'name': artist.name},
                                 ),
                                 onPressed: widget.onPlay,
                               ),
@@ -165,9 +170,13 @@ class _ArtistCardState extends State<ArtistCard> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    tr(
-                      '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
-                      '${artist.tracks.length} Titel',
+                    trPlural(
+                      artist.tracks.length,
+                      '{count} track',
+                      '{count} tracks',
+                      '{count} Titel',
+                      '{count} Titel',
+                      <String, Object?>{'count': artist.tracks.length},
                     ),
                     maxLines: 1,
                     textAlign: TextAlign.center,

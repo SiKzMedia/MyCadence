@@ -54,9 +54,19 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      tr(
-                        '${formatCount(library.tracks.length)} tracks · ${formatTotalDuration(library.totalDuration)} · ${formatBytes(library.totalSizeBytes)}',
-                        '${formatCount(library.tracks.length)} Titel · ${formatTotalDuration(library.totalDuration)} · ${formatBytes(library.totalSizeBytes)}',
+                      trPlural(
+                        library.tracks.length,
+                        '{count} track · {duration} · {size}',
+                        '{count} tracks · {duration} · {size}',
+                        '{count} Titel · {duration} · {size}',
+                        '{count} Titel · {duration} · {size}',
+                        <String, Object?>{
+                          'count': formatCount(library.tracks.length),
+                          'duration': formatTotalDuration(
+                            library.totalDuration,
+                          ),
+                          'size': formatBytes(library.totalSizeBytes),
+                        },
                       ),
                       style: AppText.body.copyWith(color: AppColors.muted),
                     ),
@@ -285,9 +295,10 @@ class _QuickPickTile extends StatelessWidget {
                           child: PlayCircleButton(
                             playing: false,
                             size: 38,
-                            tooltip: tr(
-                              'Play ${album.title}',
-                              '${album.title} abspielen',
+                            tooltip: trf(
+                              'Play {title}',
+                              '{title} abspielen',
+                              <String, Object?>{'title': album.title},
                             ),
                             onPressed: onPlay,
                           ),

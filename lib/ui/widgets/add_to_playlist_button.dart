@@ -74,13 +74,21 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Track track) async {
   showAppSnack(
     context,
     outcome.added
-        ? tr(
-            '“${track.title}” was added to “${outcome.playlistName}”.',
-            '„${track.title}“ wurde zu „${outcome.playlistName}“ hinzugefügt.',
+        ? trf(
+            '“{title}” was added to “{playlist}”.',
+            '„{title}“ wurde zu „{playlist}“ hinzugefügt.',
+            <String, Object?>{
+              'title': track.title,
+              'playlist': outcome.playlistName,
+            },
           )
-        : tr(
-            '“${track.title}” is already in “${outcome.playlistName}”.',
-            '„${track.title}“ ist schon in „${outcome.playlistName}“.',
+        : trf(
+            '“{title}” is already in “{playlist}”.',
+            '„{title}“ ist schon in „{playlist}“.',
+            <String, Object?>{
+              'title': track.title,
+              'playlist': outcome.playlistName,
+            },
           ),
   );
 }
@@ -211,9 +219,13 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
               ),
               const SizedBox(height: 6),
               Text(
-                tr(
-                  '“${widget.track.title}” · ${widget.track.artist}',
-                  '„${widget.track.title}“ · ${widget.track.artist}',
+                trf(
+                  '“{title}” · {artist}',
+                  '„{title}“ · {artist}',
+                  <String, Object?>{
+                    'title': widget.track.title,
+                    'artist': widget.track.artist,
+                  },
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -276,9 +288,13 @@ class _AddToPlaylistDialogState extends State<_AddToPlaylistDialog> {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      tr(
-                                        '$count ${count == 1 ? 'track' : 'tracks'}',
-                                        '$count ${count == 1 ? 'Titel' : 'Titel'}',
+                                      trPlural(
+                                        count,
+                                        '{count} track',
+                                        '{count} tracks',
+                                        '{count} Titel',
+                                        '{count} Titel',
+                                        <String, Object?>{'count': count},
                                       ),
                                       style: AppText.small.copyWith(
                                         fontSize: 11.5,

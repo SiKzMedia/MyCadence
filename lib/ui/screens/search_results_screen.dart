@@ -57,9 +57,13 @@ class SearchResultsScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: PageHeading(
                 title: tr('Search results', 'Suchergebnisse'),
-                subtitle: tr(
-                  '$totalMatches ${totalMatches == 1 ? 'result' : 'results'} for “$trimmed”',
-                  '$totalMatches Treffer für „$trimmed“',
+                subtitle: trPlural(
+                  totalMatches,
+                  '{count} result for “{query}”',
+                  '{count} results for “{query}”',
+                  '{count} Treffer für „{query}“',
+                  '{count} Treffer für „{query}“',
+                  <String, Object?>{'count': totalMatches, 'query': trimmed},
                 ),
               ),
             ),
@@ -98,9 +102,10 @@ class SearchResultsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          tr(
-                            'There are no results for “$trimmed”. Check the spelling or try another word.',
-                            'Für „$trimmed“ gibt es keine Treffer. Prüfe die Schreibweise oder versuche einen anderen Begriff.',
+                          trf(
+                            'There are no results for “{query}”. Check the spelling or try another word.',
+                            'Für „{query}“ gibt es keine Treffer. Prüfe die Schreibweise oder versuche einen anderen Begriff.',
+                            <String, Object?>{'query': trimmed},
                           ),
                           textAlign: TextAlign.center,
                           style: AppText.small,
@@ -131,9 +136,13 @@ class SearchResultsScreen extends StatelessWidget {
                   child: SectionHeader(
                     title: tr('Tracks', 'Titel'),
                     subtitle: allTracks.length > tracks.length
-                        ? tr(
-                            'The first ${tracks.length} of ${allTracks.length} results',
-                            'Die ersten ${tracks.length} von ${allTracks.length} Treffern',
+                        ? trf(
+                            'The first {shown} of {total} results',
+                            'Die ersten {shown} von {total} Treffern',
+                            <String, Object?>{
+                              'shown': tracks.length,
+                              'total': allTracks.length,
+                            },
                           )
                         : null,
                   ),
@@ -168,9 +177,13 @@ class SearchResultsScreen extends StatelessWidget {
                   child: SectionHeader(
                     title: tr('Albums', 'Alben'),
                     subtitle: allAlbums.length > albums.length
-                        ? tr(
-                            '${allAlbums.length} results',
-                            '${allAlbums.length} Treffer',
+                        ? trPlural(
+                            allAlbums.length,
+                            '{count} result',
+                            '{count} results',
+                            '{count} Treffer',
+                            '{count} Treffer',
+                            <String, Object?>{'count': allAlbums.length},
                           )
                         : null,
                   ),
@@ -210,9 +223,13 @@ class SearchResultsScreen extends StatelessWidget {
                   child: SectionHeader(
                     title: tr('Artists', 'Künstler'),
                     subtitle: allArtists.length > artists.length
-                        ? tr(
-                            '${allArtists.length} results',
-                            '${allArtists.length} Treffer',
+                        ? trPlural(
+                            allArtists.length,
+                            '{count} result',
+                            '{count} results',
+                            '{count} Treffer',
+                            '{count} Treffer',
+                            <String, Object?>{'count': allArtists.length},
                           )
                         : null,
                   ),

@@ -637,7 +637,9 @@ class _SpotifyDeviceButton extends StatelessWidget {
       icon: Icons.speaker_group_rounded,
       tooltip: device == null
           ? tr('Change Spotify device', 'Spotify-Gerät wechseln')
-          : tr('Device: ${device.name}', 'Gerät: ${device.name}'),
+          : trf('Device: {device}', 'Gerät: {device}', <String, Object?>{
+              'device': device.name,
+            }),
       size: 38,
       iconSize: 20,
       background: AppColors.surface,
@@ -997,9 +999,13 @@ class _NowPlayingInfo extends StatelessWidget {
                 current == null
                     ? tr('Choose a track', 'Wähle einen Titel aus')
                     : player.hasResumePosition
-                    ? tr(
-                        '${current.artist} · resumes at ${formatClock(player.position)}',
-                        '${current.artist} · weiter bei ${formatClock(player.position)}',
+                    ? trf(
+                        '{artist} · resumes at {time}',
+                        '{artist} · weiter bei {time}',
+                        <String, Object?>{
+                          'artist': current.artist,
+                          'time': formatClock(player.position),
+                        },
                       )
                     : current.artist,
                 maxLines: 1,

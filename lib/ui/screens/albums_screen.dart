@@ -41,17 +41,43 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     };
 
     final subtitle = switch (_filter) {
-      _AlbumFilter.all => tr(
-        '${albumsOnly.length} albums and ${singlesOnly.length} single tracks',
-        '${albumsOnly.length} Alben und ${singlesOnly.length} Einzeltitel',
+      _AlbumFilter.all => trf(
+        '{albums} and {singles}',
+        '{albums} und {singles}',
+        <String, Object?>{
+          'albums': trPlural(
+            albumsOnly.length,
+            '{count} album',
+            '{count} albums',
+            '{count} Album',
+            '{count} Alben',
+            <String, Object?>{'count': albumsOnly.length},
+          ),
+          'singles': trPlural(
+            singlesOnly.length,
+            '{count} single track',
+            '{count} single tracks',
+            '{count} Einzeltitel',
+            '{count} Einzeltitel',
+            <String, Object?>{'count': singlesOnly.length},
+          ),
+        },
       ),
-      _AlbumFilter.albums => tr(
-        '${albumsOnly.length} albums in your library',
-        '${albumsOnly.length} Alben in deiner Bibliothek',
+      _AlbumFilter.albums => trPlural(
+        albumsOnly.length,
+        '{count} album in your library',
+        '{count} albums in your library',
+        '{count} Album in deiner Bibliothek',
+        '{count} Alben in deiner Bibliothek',
+        <String, Object?>{'count': albumsOnly.length},
       ),
-      _AlbumFilter.singles => tr(
-        '${singlesOnly.length} single tracks in your library',
-        '${singlesOnly.length} Einzeltitel in deiner Bibliothek',
+      _AlbumFilter.singles => trPlural(
+        singlesOnly.length,
+        '{count} single track in your library',
+        '{count} single tracks in your library',
+        '{count} Einzeltitel in deiner Bibliothek',
+        '{count} Einzeltitel in deiner Bibliothek',
+        <String, Object?>{'count': singlesOnly.length},
       ),
     };
 

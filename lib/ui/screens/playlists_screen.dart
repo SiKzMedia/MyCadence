@@ -78,13 +78,21 @@ class PlaylistsScreen extends StatelessWidget {
         return;
       }
       final skippedNote = result.skipped > 0
-          ? ' ${tr('${result.skipped} ${result.skipped == 1 ? 'entry was' : 'entries were'} not in your library.', '${result.skipped} ${result.skipped == 1 ? 'Eintrag war' : 'Einträge waren'} nicht in deiner Bibliothek.')}'
+          ? ' ${trPlural(result.skipped, '{count} entry was not in your library.', '{count} entries were not in your library.', '{count} Eintrag war nicht in deiner Bibliothek.', '{count} Einträge waren nicht in deiner Bibliothek.', <String, Object?>{'count': result.skipped})}'
           : '';
       showAppSnack(
         context,
-        tr(
-          'Imported “${imported.name}” with ${result.imported} ${result.imported == 1 ? 'track' : 'tracks'}.$skippedNote',
-          '„${imported.name}“ mit ${result.imported} ${result.imported == 1 ? 'Titel' : 'Titeln'} importiert.$skippedNote',
+        trPlural(
+          result.imported,
+          'Imported “{name}” with {count} track.{skipped}',
+          'Imported “{name}” with {count} tracks.{skipped}',
+          '„{name}“ mit {count} Titel importiert.{skipped}',
+          '„{name}“ mit {count} Titeln importiert.{skipped}',
+          <String, Object?>{
+            'name': imported.name,
+            'count': result.imported,
+            'skipped': skippedNote,
+          },
         ),
       );
       navigation.openPlaylist(imported.id);
@@ -132,9 +140,27 @@ class PlaylistsScreen extends StatelessWidget {
     );
     final subtitle = playlists.isEmpty
         ? tr('No playlists yet', 'Noch keine Wiedergabelisten')
-        : tr(
-            '${playlists.length} ${playlists.length == 1 ? 'playlist' : 'playlists'} · $totalTracks ${totalTracks == 1 ? 'track' : 'tracks'}',
-            '${playlists.length} ${playlists.length == 1 ? 'Wiedergabeliste' : 'Wiedergabelisten'} · $totalTracks ${totalTracks == 1 ? 'Titel' : 'Titel'}',
+        : trf(
+            '{playlists} · {tracks}',
+            '{playlists} · {tracks}',
+            <String, Object?>{
+              'playlists': trPlural(
+                playlists.length,
+                '{count} playlist',
+                '{count} playlists',
+                '{count} Wiedergabeliste',
+                '{count} Wiedergabelisten',
+                <String, Object?>{'count': playlists.length},
+              ),
+              'tracks': trPlural(
+                totalTracks,
+                '{count} track',
+                '{count} tracks',
+                '{count} Titel',
+                '{count} Titel',
+                <String, Object?>{'count': totalTracks},
+              ),
+            },
           );
 
     final actions = Wrap(
@@ -306,20 +332,32 @@ class _PlaylistCard extends StatelessWidget {
     );
     final count = playlist.tracks.length;
     final meta = duration > Duration.zero
-        ? tr(
-            '$count ${count == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(duration)}',
-            '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}',
+        ? trPlural(
+            count,
+            '{count} track · {duration}',
+            '{count} tracks · {duration}',
+            '{count} Titel · {duration}',
+            '{count} Titel · {duration}',
+            <String, Object?>{
+              'count': count,
+              'duration': formatTotalDuration(duration),
+            },
           )
-        : tr(
-            '$count ${count == 1 ? 'track' : 'tracks'}',
-            '$count ${count == 1 ? 'Titel' : 'Titel'}',
+        : trPlural(
+            count,
+            '{count} track',
+            '{count} tracks',
+            '{count} Titel',
+            '{count} Titel',
+            <String, Object?>{'count': count},
           );
 
     return Semantics(
       button: true,
-      label: tr(
-        'Open playlist ${playlist.name}',
-        'Wiedergabeliste ${playlist.name} öffnen',
+      label: trf(
+        'Open playlist {name}',
+        'Wiedergabeliste {name} öffnen',
+        <String, Object?>{'name': playlist.name},
       ),
       child: HoverBuilder(
         builder: (context, hovered) {
@@ -382,9 +420,10 @@ class _PlaylistCard extends StatelessWidget {
                                 child: PlayCircleButton(
                                   playing: false,
                                   size: 42,
-                                  tooltip: tr(
-                                    'Play ${playlist.name}',
-                                    '${playlist.name} abspielen',
+                                  tooltip: trf(
+                                    'Play {name}',
+                                    '{name} abspielen',
+                                    <String, Object?>{'name': playlist.name},
                                   ),
                                   onPressed: playable.isEmpty ? null : onPlay,
                                 ),

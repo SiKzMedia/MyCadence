@@ -33,10 +33,9 @@ class SleepTimerDialog extends StatelessWidget {
             'Stoppt nach dem aktuellen Titel.',
           )
         : remaining != null
-        ? tr(
-            '${_remainingLabel(remaining)} left.',
-            'Noch ${_remainingLabel(remaining)}.',
-          )
+        ? trf('{time} left.', 'Noch {time}.', <String, Object?>{
+            'time': _remainingLabel(remaining),
+          })
         : tr('No sleep timer active.', 'Kein Sleep-Timer aktiv.');
 
     return Dialog(
@@ -163,7 +162,11 @@ class SleepTimerDialog extends StatelessWidget {
                     ),
                     for (final minutes in minuteOptions)
                       _SleepOption(
-                        label: tr('$minutes minutes', '$minutes Minuten'),
+                        label: trf(
+                          '{count} minutes',
+                          '{count} Minuten',
+                          <String, Object?>{'count': minutes},
+                        ),
                         selected:
                             remaining != null &&
                             remaining > Duration(minutes: minutes - 5) &&
@@ -216,12 +219,13 @@ class SleepTimerDialog extends StatelessWidget {
     final seconds = remaining.inSeconds;
     if (seconds >= 60) {
       final minutes = (seconds / 60).ceil();
-      return tr('$minutes min', '$minutes Min.');
+      return trf('{minutes} min', '{minutes} Min.', <String, Object?>{
+        'minutes': minutes,
+      });
     }
-    return tr(
-      '${seconds < 0 ? 0 : seconds} sec',
-      '${seconds < 0 ? 0 : seconds} Sek.',
-    );
+    return trf('{seconds} sec', '{seconds} Sek.', <String, Object?>{
+      'seconds': seconds < 0 ? 0 : seconds,
+    });
   }
 
   void _apply(
@@ -260,7 +264,11 @@ class _SleepOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr('Sleep timer $label', 'Sleep-Timer $label'),
+      label: trf(
+        'Sleep timer {label}',
+        'Sleep-Timer {label}',
+        <String, Object?>{'label': label},
+      ),
       excludeSemantics: true,
       child: FilterPill(label: label, selected: selected, onTap: onTap),
     );

@@ -50,7 +50,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     try {
       final base = title.trim().isEmpty
           ? tr('Discover', 'Entdecken')
-          : tr('Discover: $title', 'Entdecken: $title');
+          : trf('Discover: {title}', 'Entdecken: {title}', <String, Object?>{
+              'title': title,
+            });
       final existing = playlists.playlists
           .map((item) => item.name.toLowerCase())
           .toSet();
@@ -64,9 +66,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       if (!mounted || created == null) return;
       showAppSnack(
         context,
-        tr(
-          'Playlist “$name” saved with ${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'}.',
-          'Wiedergabeliste „$name“ mit ${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titeln'} gespeichert.',
+        trPlural(
+          tracks.length,
+          'Playlist “{name}” saved with {count} track.',
+          'Playlist “{name}” saved with {count} tracks.',
+          'Wiedergabeliste „{name}“ mit {count} Titel gespeichert.',
+          'Wiedergabeliste „{name}“ mit {count} Titeln gespeichert.',
+          <String, Object?>{'name': name, 'count': tracks.length},
         ),
       );
     } catch (_) {
@@ -143,7 +149,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             : years[selected] ?? const <Track>[];
         viewTitle = selected == null
             ? tr('Years', 'Jahre')
-            : tr('Year: $selected', 'Jahr: $selected');
+            : trf('Year: {year}', 'Jahr: {year}', <String, Object?>{
+                'year': selected,
+              });
         emptyText = selected == null
             ? tr(
                 'Pick a year to see its tracks.',
@@ -177,9 +185,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             'No tracks in your library yet',
             'Noch keine Titel in deiner Bibliothek',
           )
-        : tr(
-            '${library.tracks.length} tracks · Recently added, Most played, Never played, Genres and Years',
-            '${library.tracks.length} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre',
+        : trPlural(
+            library.tracks.length,
+            '{count} track · Recently added, Most played, Never played, Genres and Years',
+            '{count} tracks · Recently added, Most played, Never played, Genres and Years',
+            '{count} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre',
+            '{count} Titel · Zuletzt hinzugefügt, Meistgespielt, Nie gespielt, Genres und Jahre',
+            <String, Object?>{'count': library.tracks.length},
           );
 
     return LayoutBuilder(
@@ -292,9 +304,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       const SizedBox(height: 16),
                       SectionHeader(
                         title: viewTitle,
-                        subtitle: tr(
-                          '${tracks.length} ${tracks.length == 1 ? 'track' : 'tracks'} · $durationText',
-                          '${tracks.length} ${tracks.length == 1 ? 'Titel' : 'Titel'} · $durationText',
+                        subtitle: trPlural(
+                          tracks.length,
+                          '{count} track · {duration}',
+                          '{count} tracks · {duration}',
+                          '{count} Titel · {duration}',
+                          '{count} Titel · {duration}',
+                          <String, Object?>{
+                            'count': tracks.length,
+                            'duration': durationText,
+                          },
                         ),
                       ),
                     ],

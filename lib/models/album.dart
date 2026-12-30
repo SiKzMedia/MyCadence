@@ -41,7 +41,14 @@ class Album {
       kindLabel,
       if (year != null && year! > 0) '$year',
       if (tracks.length > 1)
-        tr('${tracks.length} tracks', '${tracks.length} Titel'),
+        trPlural(
+          tracks.length,
+          '{count} track',
+          '{count} tracks',
+          '{count} Titel',
+          '{count} Titel',
+          <String, Object?>{'count': tracks.length},
+        ),
     ];
     return parts.join(' · ');
   }

@@ -156,9 +156,10 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
                         'MyCadence reads the title and channel of the video.',
                         'MyCadence liest Titel und Kanal des Videos.',
                       )
-                    : tr(
-                        'Searching for “${youtube.query}”.',
-                        'Die Suche nach „${youtube.query}“ läuft.',
+                    : trf(
+                        'Searching for “{query}”.',
+                        'Die Suche nach „{query}“ läuft.',
+                        <String, Object?>{'query': youtube.query},
                       ),
               ),
             ),
@@ -196,9 +197,10 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
               child: _StatusView(
                 icon: Icons.video_library_outlined,
                 title: tr('No videos found', 'Keine Videos gefunden'),
-                message: tr(
-                  'YouTube returned no playable results for “${youtube.query}”. Try another search term.',
-                  'Für „${youtube.query}“ hat YouTube keine abspielbaren Treffer geliefert. Versuche einen anderen Begriff.',
+                message: trf(
+                  'YouTube returned no playable results for “{query}”. Try another search term.',
+                  'Für „{query}“ hat YouTube keine abspielbaren Treffer geliefert. Versuche einen anderen Begriff.',
+                  <String, Object?>{'query': youtube.query},
                 ),
                 actionLabel: tr('Clear search', 'Suche leeren'),
                 actionIcon: Icons.close_rounded,
@@ -221,13 +223,24 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
                           '1 Video · antippen zum Abspielen',
                         )
                       : narrow
-                      ? tr(
-                          '${youtube.results.length} videos · tap to play',
-                          '${youtube.results.length} Videos · antippen zum Abspielen',
+                      ? trPlural(
+                          youtube.results.length,
+                          '{count} video · tap to play',
+                          '{count} videos · tap to play',
+                          '{count} Video · antippen zum Abspielen',
+                          '{count} Videos · antippen zum Abspielen',
+                          <String, Object?>{'count': youtube.results.length},
                         )
-                      : tr(
-                          '${youtube.results.length} videos for “${youtube.query}” · tap to play',
-                          '${youtube.results.length} Videos für „${youtube.query}“ · antippen zum Abspielen',
+                      : trPlural(
+                          youtube.results.length,
+                          '{count} video for “{query}” · tap to play',
+                          '{count} videos for “{query}” · tap to play',
+                          '{count} Video für „{query}“ · antippen zum Abspielen',
+                          '{count} Videos für „{query}“ · antippen zum Abspielen',
+                          <String, Object?>{
+                            'count': youtube.results.length,
+                            'query': youtube.query,
+                          },
                         ),
                 ),
               ),

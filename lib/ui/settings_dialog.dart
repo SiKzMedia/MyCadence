@@ -346,29 +346,45 @@ class _LanguageSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final systemLabel = tr('System', 'System');
+    final systemWithName = '$systemLabel (${settings.systemLanguage.label})';
+    final followsSystem = settings.followsSystemLanguage;
     return _SectionCard(
       title: tr('Language', 'Sprache'),
       subtitle: tr(
-        'Language of the interface. Changes apply immediately.',
-        'Sprache der Oberfläche. Änderungen wirken sofort.',
+        'Language of the interface. System uses the device language. Changes apply immediately.',
+        'Sprache der Oberfläche. System nutzt die Gerätesprache. Änderungen wirken sofort.',
       ),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         children: <Widget>[
+          Semantics(
+            button: true,
+            selected: followsSystem,
+            label: trf('Language {name}', 'Sprache {name}', <String, Object?>{
+              'name': systemWithName,
+            }),
+            excludeSemantics: true,
+            child: FilterPill(
+              key: const ValueKey<String>('language-system'),
+              label: systemWithName,
+              selected: followsSystem,
+              onTap: () => unawaited(settings.useSystemLanguage()),
+            ),
+          ),
           for (final language in AppLanguage.values)
             Semantics(
               button: true,
-              selected: settings.language == language,
-              label: tr(
-                'Language ${language.label}',
-                'Sprache ${language.label}',
-              ),
+              selected: !followsSystem && settings.language == language,
+              label: trf('Language {name}', 'Sprache {name}', <String, Object?>{
+                'name': language.label,
+              }),
               excludeSemantics: true,
               child: FilterPill(
                 key: ValueKey<String>('language-${language.name}'),
                 label: language.label,
-                selected: settings.language == language,
+                selected: !followsSystem && settings.language == language,
                 onTap: () => unawaited(settings.setLanguage(language)),
               ),
             ),
@@ -467,7 +483,9 @@ class _AccentSwatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr('Accent color ${preset.label}', 'Akzentfarbe ${preset.label}'),
+      label: trf('Accent color {name}', 'Akzentfarbe {name}', <String, Object?>{
+        'name': preset.label,
+      }),
       child: Tooltip(
         message: preset.label,
         child: Material(
@@ -619,7 +637,9 @@ class _ShapeOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr('Cover shape ${shape.label}', 'Cover-Form ${shape.label}'),
+      label: trf('Cover shape {name}', 'Cover-Form {name}', <String, Object?>{
+        'name': shape.label,
+      }),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -797,7 +817,9 @@ class _DesignOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr('Design ${design.label}', 'Design ${design.label}'),
+      label: trf('Design {name}', 'Design {name}', <String, Object?>{
+        'name': design.label,
+      }),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1317,9 +1339,10 @@ class _EqualizerSection extends StatelessWidget {
                 Semantics(
                   button: true,
                   selected: enabled && preset == item,
-                  label: tr(
-                    'Sound profile ${item.label}',
-                    'Klangbild ${item.label}',
+                  label: trf(
+                    'Sound profile {name}',
+                    'Klangbild {name}',
+                    <String, Object?>{'name': item.label},
                   ),
                   onTap: () => unawaited(settings.setEqualizerPreset(item)),
                   excludeSemantics: true,
@@ -1472,9 +1495,10 @@ class _EqualizerBand extends StatelessWidget {
                   max: kEqualizerMaxGain,
                   divisions: 24,
                   onChanged: enabled ? onChanged : null,
-                  semanticFormatterCallback: (value) => tr(
-                    '${formatEqualizerGain(value)} decibels',
-                    '${formatEqualizerGain(value)} Dezibel',
+                  semanticFormatterCallback: (value) => trf(
+                    '{gain} decibels',
+                    '{gain} Dezibel',
+                    <String, Object?>{'gain': formatEqualizerGain(value)},
                   ),
                 ),
               ),
@@ -1510,9 +1534,13 @@ class _OnlineCoversSection extends StatelessWidget {
             'All albums and single tracks have a cover.',
             'Alle Alben und Einzeltitel haben ein Cover.',
           )
-        : tr(
-            '$missing ${missing == 1 ? 'entry is' : 'entries are'} still missing a cover.',
-            '$missing ${missing == 1 ? 'Eintrag hat' : 'Einträge haben'} noch kein Cover.',
+        : trPlural(
+            missing,
+            '{count} entry is still missing a cover.',
+            '{count} entries are still missing a cover.',
+            '{count} Eintrag hat noch kein Cover.',
+            '{count} Einträge haben noch kein Cover.',
+            <String, Object?>{'count': missing},
           );
     final canSearch =
         settings.onlineCovers && !library.isFetchingCovers && missing > 0;
@@ -1579,9 +1607,12 @@ class _OnlineCoversSection extends StatelessWidget {
                     Expanded(
                       child: Text(
                         library.isFetchingCovers
-                            ? tr(
-                                'Searching for covers… ${library.fetchedCoverCount} found',
-                                'Cover werden gesucht … ${library.fetchedCoverCount} gefunden',
+                            ? trf(
+                                'Searching for covers… {count} found',
+                                'Cover werden gesucht … {count} gefunden',
+                                <String, Object?>{
+                                  'count': library.fetchedCoverCount,
+                                },
                               )
                             : settings.onlineCovers
                             ? statusText
@@ -1729,9 +1760,14 @@ class _BackupSectionState extends State<_BackupSection> {
       await player.reloadStoredSettings();
       await playlists?.reload();
       _setStatus(
-        tr(
-          'Backup restored: ${result.favorites} favorites, ${result.playlists} playlists, ${result.recent} history entries.',
-          'Sicherung wiederhergestellt: ${result.favorites} Favoriten, ${result.playlists} Wiedergabelisten, ${result.recent} Verlaufseinträge.',
+        trf(
+          'Backup restored: {favorites} favorites, {playlists} playlists, {recent} history entries.',
+          'Sicherung wiederhergestellt: {favorites} Favoriten, {playlists} Wiedergabelisten, {recent} Verlaufseinträge.',
+          <String, Object?>{
+            'favorites': result.favorites,
+            'playlists': result.playlists,
+            'recent': result.recent,
+          },
         ),
       );
     } on FormatException catch (error) {
@@ -1887,9 +1923,10 @@ class _ErrorLogSectionState extends State<_ErrorLogSection> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                tr(
-                  'MyCadence keeps the last ${ErrorLog.maxEntries} problems. Copy the list to send it with a problem report. The log is not part of a backup.',
-                  'MyCadence merkt sich die letzten ${ErrorLog.maxEntries} Probleme. Kopiere die Liste, um sie mit einer Fehlermeldung zu schicken. Das Protokoll ist nicht Teil einer Sicherung.',
+                trf(
+                  'MyCadence keeps the last {count} problems. Copy the list to send it with a problem report. The log is not part of a backup.',
+                  'MyCadence merkt sich die letzten {count} Probleme. Kopiere die Liste, um sie mit einer Fehlermeldung zu schicken. Das Protokoll ist nicht Teil einer Sicherung.',
+                  <String, Object?>{'count': ErrorLog.maxEntries},
                 ),
                 style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
               ),
@@ -2131,9 +2168,17 @@ class _SyncSectionState extends State<_SyncSection> {
                 Expanded(
                   child: Text(
                     sync.configured
-                        ? tr(
-                            'Folder: ${sync.folderLabel}${last != null ? ' · last ${formatDateTime(last)}' : ''}',
-                            'Ordner: ${sync.folderLabel}${last != null ? ' · zuletzt ${formatDateTime(last)}' : ''}',
+                        ? trf(
+                            last != null
+                                ? 'Folder: {folder} · last {time}'
+                                : 'Folder: {folder}',
+                            last != null
+                                ? 'Ordner: {folder} · zuletzt {time}'
+                                : 'Ordner: {folder}',
+                            <String, Object?>{
+                              'folder': sync.folderLabel,
+                              if (last != null) 'time': formatDateTime(last),
+                            },
                           )
                         : tr(
                             'No folder chosen yet.',

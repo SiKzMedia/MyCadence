@@ -99,8 +99,19 @@ class SpotifyPlaylist {
   String get coverSeed => 'spotify-playlist:$name $ownerName';
 
   String get subtitle {
-    final count = tr('$trackCount tracks', '$trackCount Titel');
-    if (isOwn) return tr('$count · By you', '$count · Von dir');
+    final count = trPlural(
+      trackCount,
+      '{count} track',
+      '{count} tracks',
+      '{count} Titel',
+      '{count} Titel',
+      <String, Object?>{'count': trackCount},
+    );
+    if (isOwn) {
+      return trf('{count} · By you', '{count} · Von dir', <String, Object?>{
+        'count': count,
+      });
+    }
     if (ownerName.isNotEmpty) return '$count · $ownerName';
     return count;
   }

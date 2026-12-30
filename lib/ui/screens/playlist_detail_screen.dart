@@ -94,9 +94,10 @@ class PlaylistDetailScreen extends StatelessWidget {
     }
     showAppSnack(
       context,
-      tr(
-        '“${playlist.name}” was deleted.',
-        '„${playlist.name}“ wurde gelöscht.',
+      trf(
+        '“{name}” was deleted.',
+        '„{name}“ wurde gelöscht.',
+        <String, Object?>{'name': playlist.name},
       ),
     );
   }
@@ -304,13 +305,24 @@ class _PlaylistHeader extends StatelessWidget {
       (sum, track) => sum + track.duration,
     );
     final meta = duration > Duration.zero
-        ? tr(
-            '$count ${count == 1 ? 'track' : 'tracks'} · ${formatTotalDuration(duration)}',
-            '$count ${count == 1 ? 'Titel' : 'Titel'} · ${formatTotalDuration(duration)}',
+        ? trPlural(
+            count,
+            '{count} track · {duration}',
+            '{count} tracks · {duration}',
+            '{count} Titel · {duration}',
+            '{count} Titel · {duration}',
+            <String, Object?>{
+              'count': count,
+              'duration': formatTotalDuration(duration),
+            },
           )
-        : tr(
-            '$count ${count == 1 ? 'track' : 'tracks'}',
-            '$count ${count == 1 ? 'Titel' : 'Titel'}',
+        : trPlural(
+            count,
+            '{count} track',
+            '{count} tracks',
+            '{count} Titel',
+            '{count} Titel',
+            <String, Object?>{'count': count},
           );
     final canPlay = playable.isNotEmpty;
 
@@ -635,9 +647,10 @@ class _DeletePlaylistDialog extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                tr(
-                  '“$name” will be deleted permanently. The music files stay on your device.',
-                  '„$name“ wird dauerhaft gelöscht. Die Musikdateien bleiben auf deinem Gerät.',
+                trf(
+                  '“{name}” will be deleted permanently. The music files stay on your device.',
+                  '„{name}“ wird dauerhaft gelöscht. Die Musikdateien bleiben auf deinem Gerät.',
+                  <String, Object?>{'name': name},
                 ),
                 style: AppText.small.copyWith(fontSize: 13),
               ),

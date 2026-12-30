@@ -149,7 +149,9 @@ class _AndroidFolderBrowserDialogState
       return tr('Internal storage', 'Interner Speicher');
     }
     final name = p.posix.basename(root);
-    return tr('SD card · $name', 'SD-Karte · $name');
+    return trf('SD card · {name}', 'SD-Karte · {name}', <String, Object?>{
+      'name': name,
+    });
   }
 
   String _displayPath() {

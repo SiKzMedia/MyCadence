@@ -870,9 +870,16 @@ class _OfflineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = library.isScanning && library.tracks.isEmpty
         ? tr('Reading files…', 'Wird eingelesen …')
-        : tr(
-            '${formatCount(library.tracks.length)} tracks · ${formatBytes(library.totalSizeBytes)}',
-            '${formatCount(library.tracks.length)} Titel · ${formatBytes(library.totalSizeBytes)}',
+        : trPlural(
+            library.tracks.length,
+            '{count} track · {size}',
+            '{count} tracks · {size}',
+            '{count} Titel · {size}',
+            '{count} Titel · {size}',
+            <String, Object?>{
+              'count': formatCount(library.tracks.length),
+              'size': formatBytes(library.totalSizeBytes),
+            },
           );
     return Container(
       padding: const EdgeInsets.all(14),

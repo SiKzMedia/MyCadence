@@ -62,9 +62,13 @@ class ArtistDetailScreen extends StatelessWidget {
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: tr('Tracks', 'Titel'),
-                  subtitle: tr(
-                    '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'}',
-                    '${artist.tracks.length} Titel',
+                  subtitle: trPlural(
+                    artist.tracks.length,
+                    '{count} track',
+                    '{count} tracks',
+                    '{count} Titel',
+                    '{count} Titel',
+                    <String, Object?>{'count': artist.tracks.length},
                   ),
                 ),
               ),
@@ -93,9 +97,13 @@ class ArtistDetailScreen extends StatelessWidget {
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
                     title: tr('Albums', 'Alben'),
-                    subtitle: tr(
-                      '${artist.albums.length} ${artist.albums.length == 1 ? 'release' : 'releases'}',
-                      '${artist.albums.length} ${artist.albums.length == 1 ? 'Veröffentlichung' : 'Veröffentlichungen'}',
+                    subtitle: trPlural(
+                      artist.albums.length,
+                      '{count} release',
+                      '{count} releases',
+                      '{count} Veröffentlichung',
+                      '{count} Veröffentlichungen',
+                      <String, Object?>{'count': artist.albums.length},
                     ),
                   ),
                 ),
@@ -192,10 +200,24 @@ class _ArtistHeader extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          tr(
-            '${artist.tracks.length} ${artist.tracks.length == 1 ? 'track' : 'tracks'} · $albumCount ${albumCount == 1 ? 'album' : 'albums'}',
-            '${artist.tracks.length} Titel · $albumCount ${albumCount == 1 ? 'Album' : 'Alben'}',
-          ),
+          trf('{tracks} · {albums}', '{tracks} · {albums}', <String, Object?>{
+            'tracks': trPlural(
+              artist.tracks.length,
+              '{count} track',
+              '{count} tracks',
+              '{count} Titel',
+              '{count} Titel',
+              <String, Object?>{'count': artist.tracks.length},
+            ),
+            'albums': trPlural(
+              albumCount,
+              '{count} album',
+              '{count} albums',
+              '{count} Album',
+              '{count} Alben',
+              <String, Object?>{'count': albumCount},
+            ),
+          }),
           style: AppText.small.copyWith(fontSize: 13),
         ),
         const SizedBox(height: 20),

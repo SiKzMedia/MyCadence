@@ -60,6 +60,9 @@ class _FakeSpotifyApi implements SpotifyApi {
   final List<String> calls = <String>[];
   Duration? lastSeek;
 
+  /// Device id of the last play command, null when none was sent.
+  String? lastPlayDeviceId;
+
   static const Duration _length = Duration(minutes: 3);
 
   static const SpotifyTrack _track = SpotifyTrack(
@@ -210,7 +213,11 @@ class _FakeSpotifyApi implements SpotifyApi {
   }) async {
     _checkSession();
     calls.add('play');
+    lastPlayDeviceId = deviceId;
+    if (deviceId != null && deviceId.isNotEmpty) this.deviceId = deviceId;
+    // Without uris Spotify resumes the current track on the device.
     playing = true;
+    withTrack = true;
   }
 
   @override
@@ -338,6 +345,60 @@ Future<PlayerController> _pumpBar(
 Future<void> _unmount(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump();
+}
+
+/// Pumps the full app shell with a temp library and the fake Spotify API.
+Future<({SpotifyController spotify, PlayerController player, String tempPath})>
+_pumpShell(WidgetTester tester, _FakeSpotifyApi api) async {
+  late final Directory temp;
+  late final AppStorage storage;
+  late final LibraryController library;
+  late final SettingsController settings;
+  late final PlaylistController playlists;
+  late final PlayerController player;
+  late final SpotifyController spotify;
+  await tester.runAsync(() async {
+    temp = await Directory.systemTemp.createTemp('rille_bar_test_');
+    storage = AppStorage(supportDirectory: () async => temp);
+    library = LibraryController(
+      storage: storage,
+      autoFetchOnlineCovers: false,
+      autoWatch: false,
+    );
+    addTearDown(library.dispose);
+    await library.initialize();
+    // RilleApp hands settings and playlists to providers that dispose them,
+    // and the same for Spotify.
+    settings = SettingsController(storage: storage);
+    await settings.initialize();
+    playlists = PlaylistController(storage: storage);
+    await playlists.initialize();
+    player = PlayerController(FakePlaybackEngine());
+    await player.ready;
+    addTearDown(player.dispose);
+    spotify = SpotifyController(
+      provider: api,
+      authenticator: _FakeAuthenticator(),
+      storage: storage,
+    );
+    await spotify.initialize();
+  });
+  addTearDown(() async {
+    if (await temp.exists()) await temp.delete(recursive: true);
+  });
+  await tester.binding.setSurfaceSize(const Size(1280, 800));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    RilleApp(
+      library: library,
+      player: player,
+      settings: settings,
+      playlists: playlists,
+      spotify: spotify,
+    ),
+  );
+  await _settleUi(tester);
+  return (spotify: spotify, player: player, tempPath: temp.path);
 }
 
 Track _localTrack(String path) {
@@ -619,6 +680,50 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('device menu picks the device for the next play while idle', (
+      tester,
+    ) async {
+      final api = _FakeSpotifyApi(withTrack: false);
+      final spotify = await _connect(api);
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+      expect(spotify.playback, isNull);
+
+      await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        showSpotify: true,
+      );
+      // The device that play will use is marked right away.
+      expect(find.byTooltip('Device: Handy'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('spotify-bar-device')));
+      await _settleUi(tester);
+      await tester.tap(find.text('Büro-PC'));
+      await _settleUi(tester);
+
+      // Nothing is playing, so there is nothing to move: the device is only
+      // remembered and marked for the next play.
+      expect(api.calls, isNot(contains('transfer:pc-1')));
+      expect(spotify.selectedDevice!.id, 'pc-1');
+      expect(find.byTooltip('Device: Büro-PC'), findsOneWidget);
+      expect(
+        spotify.notice,
+        'Playback starts on “Büro-PC” when you press play.',
+      );
+
+      await tester.tap(find.byKey(const Key('spotify-bar-toggle')));
+      await _settleUi(tester);
+      expect(api.lastPlayDeviceId, 'pc-1');
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(spotify.playback!.device!.name, 'Büro-PC');
+      expect(find.text('Song A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
     testWidgets('rejected Spotify commands show a snackbar above the bar', (
       tester,
     ) async {
@@ -669,9 +774,49 @@ void main() {
       },
     );
 
-    testWidgets('shows a hint when nothing is playing on Spotify', (
+    testWidgets('starts Spotify from the bar while nothing is playing', (
       tester,
     ) async {
+      final api = _FakeSpotifyApi(withTrack: false);
+      final spotify = await _connect(api);
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+      expect(spotify.playback, isNull);
+
+      await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        showSpotify: true,
+      );
+
+      expect(find.text('Nothing playing on Spotify'), findsOneWidget);
+      expect(
+        find.text('Press play to start Spotify on your device.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('spotify-bar-device')), findsOneWidget);
+      final toggle = tester.widget<PlayCircleButton>(
+        find.byKey(const Key('spotify-bar-toggle')),
+      );
+      expect(toggle.onPressed, isNotNull);
+
+      // Play starts playback on the available device, without opening the
+      // Spotify app and pressing play there first.
+      await tester.tap(find.byKey(const Key('spotify-bar-toggle')));
+      await _settleUi(tester);
+      expect(api.calls, contains('play'));
+      expect(api.lastPlayDeviceId, 'phone-1');
+      expect(spotify.noticeIsError, isFalse);
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(find.text('Song A'), findsOneWidget);
+      expect(find.text('Nothing playing on Spotify'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('compact bar starts Spotify from idle too', (tester) async {
       final api = _FakeSpotifyApi(withTrack: false);
       final spotify = await _connect(api);
       addTearDown(spotify.dispose);
@@ -683,15 +828,20 @@ void main() {
         spotify: spotify,
         source: source,
         showSpotify: true,
+        size: const Size(390, 844),
       );
-
       expect(find.text('Nothing playing on Spotify'), findsOneWidget);
-      expect(find.text('Play a track in the Spotify app.'), findsOneWidget);
-      expect(find.byKey(const Key('spotify-bar-device')), findsOneWidget);
       final toggle = tester.widget<PlayCircleButton>(
         find.byKey(const Key('spotify-bar-toggle')),
       );
-      expect(toggle.onPressed, isNull);
+      expect(toggle.onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('spotify-bar-toggle')));
+      await _settleUi(tester);
+      expect(api.lastPlayDeviceId, 'phone-1');
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(find.text('Song A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
 
@@ -756,55 +906,9 @@ void main() {
       'follows Spotify and local playback automatically and routes keys',
       (tester) async {
         final api = _FakeSpotifyApi(playing: true);
-        late final Directory temp;
-        late final AppStorage storage;
-        late final LibraryController library;
-        late final SettingsController settings;
-        late final PlaylistController playlists;
-        late final PlayerController player;
-        late final SpotifyController spotify;
-        await tester.runAsync(() async {
-          temp = await Directory.systemTemp.createTemp('rille_bar_test_');
-          storage = AppStorage(supportDirectory: () async => temp);
-          library = LibraryController(
-            storage: storage,
-            autoFetchOnlineCovers: false,
-            autoWatch: false,
-          );
-          addTearDown(library.dispose);
-          await library.initialize();
-          // RilleApp hands settings and playlists to providers that dispose
-          // them, and the same for Spotify.
-          settings = SettingsController(storage: storage);
-          await settings.initialize();
-          playlists = PlaylistController(storage: storage);
-          await playlists.initialize();
-          player = PlayerController(FakePlaybackEngine());
-          await player.ready;
-          addTearDown(player.dispose);
-          spotify = SpotifyController(
-            provider: api,
-            authenticator: _FakeAuthenticator(),
-            storage: storage,
-          );
-          await spotify.initialize();
-        });
-        addTearDown(() async {
-          if (await temp.exists()) await temp.delete(recursive: true);
-        });
-        await tester.binding.setSurfaceSize(const Size(1280, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        await tester.pumpWidget(
-          RilleApp(
-            library: library,
-            player: player,
-            settings: settings,
-            playlists: playlists,
-            spotify: spotify,
-          ),
-        );
-        await _settleUi(tester);
+        final shell = await _pumpShell(tester, api);
+        final spotify = shell.spotify;
+        final player = shell.player;
         expect(tester.takeException(), isNull);
         expect(find.byKey(const Key('player-source-spotify')), findsNothing);
 
@@ -826,7 +930,7 @@ void main() {
 
         // Rille plays a local track: the bar switches to Rille's player.
         await player.playTracks(<Track>[
-          _localTrack(p.join(temp.path, 'Lied.mp3')),
+          _localTrack(p.join(shell.tempPath, 'Lied.mp3')),
         ]);
         await _settleUi(tester);
         expect(find.text('Lied'), findsOneWidget);
@@ -861,5 +965,114 @@ void main() {
         await _settle();
       },
     );
+
+    testWidgets('starts idle Spotify from the bar and with the space key', (
+      tester,
+    ) async {
+      final api = _FakeSpotifyApi(withTrack: false);
+      final shell = await _pumpShell(tester, api);
+      final spotify = shell.spotify;
+      expect(tester.takeException(), isNull);
+
+      // Connected, but nothing has played on Spotify yet.
+      await spotify.connect(clientId: _validId);
+      await _settle();
+      await _settleUi(tester);
+      expect(spotify.isConnected, isTrue);
+      expect(spotify.playback, isNull);
+      expect(find.text('Nothing playing'), findsOneWidget);
+
+      // The user picks Spotify in the bar: the play button is enabled and
+      // starts playback on the available device.
+      await tester.tap(find.byKey(const Key('player-source-spotify')));
+      await _settleUi(tester);
+      expect(find.text('Nothing playing on Spotify'), findsOneWidget);
+      expect(
+        find.text('Press play to start Spotify on your device.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<PlayCircleButton>(
+              find.byKey(const Key('spotify-bar-toggle')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+
+      await tester.tap(find.byKey(const Key('spotify-bar-toggle')));
+      await _settle();
+      await _settleUi(tester);
+      expect(api.calls, contains('play'));
+      expect(api.lastPlayDeviceId, 'phone-1');
+      expect(spotify.noticeIsError, isFalse);
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(find.text('Song A'), findsOneWidget);
+
+      // Spotify loses its playback state (for example the app restarted):
+      // the bar stays on Spotify and the space bar starts it again.
+      api.withTrack = false;
+      api.playing = false;
+      await spotify.refreshPlayback();
+      await _settle();
+      await _settleUi(tester);
+      expect(spotify.playback, isNull);
+      expect(find.text('Nothing playing on Spotify'), findsOneWidget);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      api.calls.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await _settle();
+      await _settleUi(tester);
+      expect(api.calls, contains('play'));
+      expect(api.lastPlayDeviceId, 'phone-1');
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(find.text('Song A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Unmount so the shell's periodic timers are cancelled.
+      await _unmount(tester);
+      await _settle();
+    });
+
+    testWidgets('starting Spotify from the bar pauses local playback', (
+      tester,
+    ) async {
+      final api = _FakeSpotifyApi(withTrack: false);
+      final shell = await _pumpShell(tester, api);
+      final spotify = shell.spotify;
+      final player = shell.player;
+      await spotify.connect(clientId: _validId);
+      await _settle();
+      await _settleUi(tester);
+      expect(spotify.playback, isNull);
+
+      // Rille plays local music; the bar shows Rille's player.
+      await player.playTracks(<Track>[
+        _localTrack(p.join(shell.tempPath, 'Lied.mp3')),
+      ]);
+      await _settleUi(tester);
+      expect(player.playing, isTrue);
+      expect(find.text('Lied'), findsOneWidget);
+
+      // The user switches the bar to Spotify and starts it there: Rille's
+      // own playback stops so both never play at the same time.
+      await tester.tap(find.byKey(const Key('player-source-spotify')));
+      await _settleUi(tester);
+      expect(find.text('Nothing playing on Spotify'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('spotify-bar-toggle')));
+      await _settle();
+      await _settleUi(tester);
+      expect(api.lastPlayDeviceId, 'phone-1');
+      expect(spotify.noticeIsError, isFalse);
+      expect(spotify.playback!.isPlaying, isTrue);
+      expect(player.playing, isFalse);
+      expect(find.text('Song A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await _unmount(tester);
+      await _settle();
+    });
   });
 }

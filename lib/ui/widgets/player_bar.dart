@@ -52,7 +52,7 @@ class PlayerBar extends StatelessWidget {
 
 /// Runs a Spotify command and shows a rejected command as a snackbar, so
 /// errors are visible above the bar and not only on the Spotify page.
-Future<void> _runSpotifyCommand(
+Future<void> runSpotifyCommand(
   BuildContext context,
   Future<void> Function() action,
 ) async {
@@ -375,7 +375,8 @@ class _SpotifyTransport extends StatelessWidget {
     final playing = playback?.isPlaying ?? false;
     final shuffle = playback?.shuffle ?? false;
     final repeatMode = playback?.repeatMode ?? 'off';
-    final canControl = hasTrack && !spotify.commandBusy;
+    final busy = spotify.commandBusy;
+    final canControl = hasTrack && !busy;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -387,26 +388,27 @@ class _SpotifyTransport extends StatelessWidget {
               ? tr('Turn shuffle off', 'Zufallswiedergabe ausschalten')
               : tr('Turn shuffle on', 'Zufallswiedergabe einschalten'),
           onShuffle: canControl
-              ? () => unawaited(
-                  _runSpotifyCommand(context, spotify.toggleShuffle),
-                )
+              ? () =>
+                    unawaited(runSpotifyCommand(context, spotify.toggleShuffle))
               : null,
           previousKey: const Key('spotify-bar-previous'),
           onPrevious: canControl
               ? () =>
-                    unawaited(_runSpotifyCommand(context, spotify.skipPrevious))
+                    unawaited(runSpotifyCommand(context, spotify.skipPrevious))
               : null,
           playKey: const Key('spotify-bar-toggle'),
           playing: playing,
           playTooltip: playing ? 'Pause' : tr('Play', 'Abspielen'),
-          onPlay: canControl
-              ? () => unawaited(
-                  _runSpotifyCommand(context, spotify.togglePlayback),
-                )
-              : null,
+          // Play also starts Spotify when nothing is playing yet: the command
+          // goes to the active device or the device picked in the menu.
+          onPlay: busy
+              ? null
+              : () => unawaited(
+                  runSpotifyCommand(context, spotify.togglePlayback),
+                ),
           nextKey: const Key('spotify-bar-next'),
           onNext: canControl
-              ? () => unawaited(_runSpotifyCommand(context, spotify.skipNext))
+              ? () => unawaited(runSpotifyCommand(context, spotify.skipNext))
               : null,
           repeatKey: const Key('spotify-bar-repeat'),
           repeatIcon: repeatMode == 'track'
@@ -419,8 +421,7 @@ class _SpotifyTransport extends StatelessWidget {
             _ => tr('Turn repeat on', 'Wiederholen einschalten'),
           },
           onRepeat: canControl
-              ? () =>
-                    unawaited(_runSpotifyCommand(context, spotify.cycleRepeat))
+              ? () => unawaited(runSpotifyCommand(context, spotify.cycleRepeat))
               : null,
         ),
         const SizedBox(height: 2),
@@ -433,7 +434,7 @@ class _SpotifyTransport extends StatelessWidget {
             onSeek: (value) {
               if (spotify.commandBusy) return;
               unawaited(
-                _runSpotifyCommand(context, () => spotify.seekPlayback(value)),
+                runSpotifyCommand(context, () => spotify.seekPlayback(value)),
               );
             },
           ),
@@ -591,8 +592,8 @@ class _SpotifyNowPlayingInfo extends StatelessWidget {
         : track.title;
     final subtitle = track == null
         ? tr(
-            'Play a track in the Spotify app.',
-            'Starte einen Titel in der Spotify-App.',
+            'Press play to start Spotify on your device.',
+            'Drücke Abspielen, um Spotify auf deinem Gerät zu starten.',
           )
         : track.artistLine;
 
@@ -672,7 +673,7 @@ class _SpotifyDeviceButton extends StatelessWidget {
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (button == null || overlay == null) return;
     final devices = spotify.devices;
-    final activeId = spotify.playback?.device?.id;
+    final activeId = spotify.selectedDevice?.id;
     // The list is refreshed in the background; the next open shows new
     // devices even when this request finishes after the menu opened.
     unawaited(spotify.refreshDevices());
@@ -742,12 +743,12 @@ class _SpotifyDeviceButton extends StatelessWidget {
     if (selected == null || selected.id == activeId || !context.mounted) {
       return;
     }
-    await _runSpotifyCommand(context, () => spotify.transferTo(selected));
+    await runSpotifyCommand(context, () => spotify.transferTo(selected));
   }
 
   @override
   Widget build(BuildContext context) {
-    final device = spotify.playback?.device;
+    final device = spotify.selectedDevice;
     return AppIconButton(
       key: const Key('spotify-bar-device'),
       icon: Icons.speaker_group_rounded,
@@ -866,7 +867,8 @@ class _CompactBar extends StatelessWidget {
     final spotifyShown = source.showsSpotify;
     final playback = spotify.playback;
     final hasSpotifyTrack = playback?.track != null;
-    final canControl = hasSpotifyTrack && !spotify.commandBusy;
+    final busy = spotify.commandBusy;
+    final canControl = hasSpotifyTrack && !busy;
     final hasQueue = player.queue.isNotEmpty;
     return Column(
       children: <Widget>[
@@ -894,7 +896,7 @@ class _CompactBar extends StatelessWidget {
                     color: AppColors.text,
                     onPressed: canControl
                         ? () => unawaited(
-                            _runSpotifyCommand(context, spotify.skipPrevious),
+                            runSpotifyCommand(context, spotify.skipPrevious),
                           )
                         : null,
                   ),
@@ -905,11 +907,11 @@ class _CompactBar extends StatelessWidget {
                         ? 'Pause'
                         : tr('Play', 'Abspielen'),
                     size: 42,
-                    onPressed: canControl
-                        ? () => unawaited(
-                            _runSpotifyCommand(context, spotify.togglePlayback),
-                          )
-                        : null,
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(
+                            runSpotifyCommand(context, spotify.togglePlayback),
+                          ),
                   ),
                   AppIconButton(
                     key: const Key('spotify-bar-next'),
@@ -920,7 +922,7 @@ class _CompactBar extends StatelessWidget {
                     color: AppColors.text,
                     onPressed: canControl
                         ? () => unawaited(
-                            _runSpotifyCommand(context, spotify.skipNext),
+                            runSpotifyCommand(context, spotify.skipNext),
                           )
                         : null,
                   ),

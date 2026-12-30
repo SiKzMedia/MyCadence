@@ -72,6 +72,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   String _mediaSignature = '';
   String _androidMediaSignature = '';
   bool _miniMode = false;
+  bool _spotifyWasPlaying = false;
   bool _windowVisible = true;
   bool _androidNotificationAllowed = true;
   DateTime? _lastAndroidRefresh;
@@ -127,7 +128,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// Lets the player bar follow Spotify playback changes.
   void _onSpotifyChanged() {
+    final spotify = _spotify;
+    final playback = spotify?.playback;
+    final playing =
+        spotify != null &&
+        spotify.isConnected &&
+        (playback?.isPlaying ?? false) &&
+        playback?.track != null;
+    final started = playing && !_spotifyWasPlaying;
+    _spotifyWasPlaying = playing;
     _updatePlaybackSource();
+    // Spotify started while the bar shows Spotify: stop Rille's own playback
+    // so both never play at the same time.
+    if (started && (_source?.showsSpotify ?? false) && _player.playing) {
+      unawaited(_player.togglePlay());
+    }
   }
 
   /// Tells the player bar which playback is active: Rille's own player or
@@ -534,8 +549,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final spotifyTrack = spotifyShown ? spotify.playback?.track : null;
     if (key == LogicalKeyboardKey.space ||
         key == LogicalKeyboardKey.mediaPlayPause) {
-      if (spotifyTrack != null) {
-        unawaited(spotify!.togglePlayback());
+      if (spotifyShown) {
+        // Also starts Spotify when nothing is playing yet.
+        unawaited(runSpotifyCommand(context, spotify.togglePlayback));
         return true;
       }
       if (_player.currentTrack == null) return false;

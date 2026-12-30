@@ -345,6 +345,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             _NowPlayingCard(
               playback: spotify.playback,
               devices: spotify.devices,
+              selectedDeviceId: spotify.selectedDevice?.id,
               freePlan: spotify.freePlan,
               busy: spotify.commandBusy,
               narrow: narrow,
@@ -1713,6 +1714,7 @@ class _NowPlayingCard extends StatelessWidget {
   const _NowPlayingCard({
     required this.playback,
     required this.devices,
+    required this.selectedDeviceId,
     required this.freePlan,
     required this.busy,
     required this.narrow,
@@ -1724,6 +1726,10 @@ class _NowPlayingCard extends StatelessWidget {
 
   final SpotifyPlayback? playback;
   final List<SpotifyDevice> devices;
+
+  /// Device the next play starts on: the active device or the one picked in
+  /// the device list while nothing is playing.
+  final String? selectedDeviceId;
 
   /// True when the account is known to be on Spotify Free.
   final bool freePlan;
@@ -1758,17 +1764,25 @@ class _NowPlayingCard extends StatelessWidget {
                 Text(
                   devices.isEmpty
                       ? tr(
-                          'Open Spotify on a device (phone, computer or speaker) and play a track for a moment. Then you can control playback here.',
-                          'Öffne Spotify auf einem Gerät (Handy, Computer oder Lautsprecher) und starte kurz einen Titel. Danach kannst du die Wiedergabe hier steuern.',
+                          'No Spotify device found. Open the Spotify app on your phone or computer, then press play here.',
+                          'Kein Spotify-Gerät gefunden. Öffne die Spotify-App auf deinem Handy oder Computer und drücke dann hier auf Abspielen.',
                         )
                       : tr(
-                          'Play a track in the Spotify app. Rille will show it here and can control it.',
-                          'Starte einen Titel in der Spotify-App. Rille zeigt ihn dann hier an und kann ihn steuern.',
+                          'Press play to start Spotify on your device. Rille shows the track here and can control it.',
+                          'Drücke Abspielen, um Spotify auf deinem Gerät zu starten. Rille zeigt den Titel dann hier an und kann ihn steuern.',
                         ),
                   style: AppText.small,
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 10),
+          PlayCircleButton(
+            key: const Key('spotify-toggle-button'),
+            playing: false,
+            size: 46,
+            tooltip: tr('Play', 'Abspielen'),
+            onPressed: busy ? null : onToggle,
           ),
         ],
       );
@@ -1947,7 +1961,9 @@ class _NowPlayingCard extends StatelessWidget {
                                         '${item.name} · aktiv',
                                       )
                                     : item.name,
-                                selected: item.isActive,
+                                selected:
+                                    item.isActive ||
+                                    item.id == selectedDeviceId,
                                 onTap: () {
                                   if (!busy) onTransfer(item);
                                 },

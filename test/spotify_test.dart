@@ -122,6 +122,16 @@ class _FakeBackend {
   bool shuffleState = false;
   String repeatState = 'off';
   String? playbackDeviceId = 'phone-1';
+
+  /// Devices that reject a play command, for example a stale phone entry.
+  List<String> unavailableDevices = <String>[];
+  int unavailableStatus = 404;
+
+  /// True while no Spotify app is open anywhere.
+  bool noDevices = false;
+
+  /// HTTP status of the device list endpoint; 500 simulates a failure.
+  int devicesStatus = 200;
   Completer<void>? refreshGate;
   Completer<void>? profileGate;
 
@@ -307,9 +317,30 @@ class _FakeBackend {
   SpotifyHttpResponse _handlePlay(_Req req) {
     if (playStatus >= 300) return _playerError();
     final deviceId = req.url.queryParameters['device_id'];
-    if (deviceId != null && deviceId.isNotEmpty) playbackDeviceId = deviceId;
+    if (deviceId != null && deviceId.isNotEmpty) {
+      if (unavailableDevices.contains(deviceId)) {
+        if (unavailableStatus == 403) {
+          return _json(403, <String, dynamic>{
+            'error': <String, dynamic>{
+              'status': 403,
+              'message': 'Player command failed: Restriction violated',
+              'reason': 'RESTRICTION_VIOLATED',
+            },
+          });
+        }
+        return _error(404);
+      }
+      playbackDeviceId = deviceId;
+    } else if (noDevices ||
+        playbackDeviceId == null ||
+        playbackDeviceId!.isEmpty) {
+      // Without a device id Spotify needs an active device.
+      return _error(404);
+    }
     final body = req.json;
     if (body == null || body.isEmpty) {
+      // Without a body Spotify resumes the current track.
+      playingTrackId ??= 'track-1';
       isPlaying = true;
       return _noContent;
     }
@@ -559,7 +590,10 @@ class _FakeBackend {
       }
     }
     if (method == 'GET' && path == '/v1/me/player/devices') {
-      return _json(200, <String, dynamic>{'devices': _devices});
+      if (devicesStatus >= 300) return _error(devicesStatus);
+      return _json(200, <String, dynamic>{
+        'devices': noDevices ? <Object>[] : _devices,
+      });
     }
     if (method == 'PUT' && path == '/v1/me/player/play') {
       return _handlePlay(req);
@@ -2207,7 +2241,7 @@ void main() {
         await controller.togglePlayback();
         await _settle();
         play = backend.callsTo('/v1/me/player/play').last;
-        expect(play.url.queryParameters.containsKey('device_id'), isFalse);
+        expect(play.url.queryParameters['device_id'], 'phone-1');
         expect(play.body, isNull);
         expect(controller.notice, 'Playback is running on Spotify.');
         expect(controller.playback!.isPlaying, isTrue);
@@ -2253,6 +2287,163 @@ void main() {
         await _settle();
         expect(controller.playback, isNotNull);
         expect(controller.notice, contains('Spotify rejected playback'));
+      },
+    );
+
+    test(
+      'starts Spotify from idle on an available device without opening the app',
+      () async {
+        backend.playingTrackId = null;
+        backend.playbackDeviceId = null;
+        await controller.connect(clientId: _validId);
+        await _settle();
+        expect(controller.isConnected, isTrue);
+        expect(controller.playback, isNull);
+        expect(controller.devices, hasLength(2));
+        // The device menu marks the device that play will use.
+        expect(controller.selectedDevice!.name, 'Handy');
+
+        // The play button in the player bar starts playback on the first
+        // device; nothing has to play in the Spotify app first.
+        await controller.togglePlayback();
+        await _settle();
+        final play = backend.callsTo('/v1/me/player/play').single;
+        expect(play.method, 'PUT');
+        expect(play.url.queryParameters['device_id'], 'phone-1');
+        expect(play.body, isNull);
+        expect(controller.notice, 'Playback is running on Spotify.');
+        expect(controller.noticeIsError, isFalse);
+        expect(controller.playback!.isPlaying, isTrue);
+        expect(controller.playback!.track!.title, 'Song A');
+        expect(controller.playback!.device!.name, 'Handy');
+        expect(controller.selectedDevice!.name, 'Handy');
+      },
+    );
+
+    test('remembers the device picked while Spotify is idle', () async {
+      backend.playingTrackId = null;
+      backend.playbackDeviceId = null;
+      await controller.connect(clientId: _validId);
+      await _settle();
+      expect(controller.playback, isNull);
+
+      // There is nothing to move, so the device is only remembered.
+      await controller.transferTo(controller.devices[1]);
+      await _settle();
+      expect(backend.callsTo('/v1/me/player', method: 'PUT'), isEmpty);
+      expect(
+        controller.notice,
+        'Playback starts on “Büro-PC” when you press play.',
+      );
+      expect(controller.noticeIsError, isFalse);
+      expect(controller.selectedDevice!.name, 'Büro-PC');
+
+      await controller.togglePlayback();
+      await _settle();
+      final play = backend.callsTo('/v1/me/player/play').single;
+      expect(play.url.queryParameters['device_id'], 'pc-1');
+      expect(controller.playback!.isPlaying, isTrue);
+      expect(controller.playback!.device!.name, 'Büro-PC');
+      expect(controller.selectedDevice!.name, 'Büro-PC');
+    });
+
+    test('skips a stale Spotify device and starts on the next one', () async {
+      backend.playingTrackId = null;
+      backend.playbackDeviceId = null;
+      backend.unavailableDevices = <String>['phone-1'];
+      await controller.connect(clientId: _validId);
+      await _settle();
+
+      await controller.togglePlayback();
+      await _settle();
+      final plays = backend.callsTo('/v1/me/player/play');
+      expect(
+        plays.map((call) => call.url.queryParameters['device_id']),
+        <String>['phone-1', 'pc-1'],
+      );
+      expect(controller.noticeIsError, isFalse);
+      expect(controller.notice, 'Playback is running on Spotify.');
+      expect(controller.playback!.isPlaying, isTrue);
+      expect(controller.playback!.device!.name, 'Büro-PC');
+    });
+
+    test('reports when no Spotify device accepts the play command', () async {
+      backend.playingTrackId = null;
+      backend.playbackDeviceId = null;
+      backend.unavailableDevices = <String>['phone-1', 'pc-1'];
+      backend.unavailableStatus = 403;
+      await controller.connect(clientId: _validId);
+      await _settle();
+
+      await controller.togglePlayback();
+      await _settle();
+      expect(backend.callsTo('/v1/me/player/play'), hasLength(2));
+      expect(controller.commandBusy, isFalse);
+      expect(controller.noticeIsError, isTrue);
+      expect(
+        controller.notice,
+        contains('does not allow this command right now'),
+      );
+      expect(controller.playback, isNull);
+    });
+
+    test('finds a Spotify device that appeared after Rille started', () async {
+      backend.playingTrackId = null;
+      backend.playbackDeviceId = null;
+      backend.noDevices = true;
+      await controller.connect(clientId: _validId);
+      await _settle();
+      expect(controller.devices, isEmpty);
+
+      await controller.togglePlayback();
+      await _settle();
+      // Without a device list the command goes out without a device id and
+      // Spotify answers that no device is active.
+      var plays = backend.callsTo('/v1/me/player/play');
+      expect(plays, hasLength(1));
+      expect(
+        plays.single.url.queryParameters.containsKey('device_id'),
+        isFalse,
+      );
+      expect(controller.commandBusy, isFalse);
+      expect(controller.noticeIsError, isTrue);
+      expect(controller.notice, contains('No active Spotify device found'));
+      expect(controller.playback, isNull);
+      expect(controller.selectedDevice, isNull);
+
+      // The user opens Spotify on the phone: the same button now starts it.
+      backend.noDevices = false;
+      await controller.togglePlayback();
+      await _settle();
+      plays = backend.callsTo('/v1/me/player/play');
+      expect(plays, hasLength(2));
+      expect(plays.last.url.queryParameters['device_id'], 'phone-1');
+      expect(controller.noticeIsError, isFalse);
+      expect(controller.playback!.isPlaying, isTrue);
+      expect(controller.playback!.device!.name, 'Handy');
+    });
+
+    test(
+      'plays on the active device when the device list is unavailable',
+      () async {
+        backend.playingTrackId = null;
+        backend.devicesStatus = 500;
+        await controller.connect(clientId: _validId);
+        await _settle();
+        expect(controller.playback, isNull);
+        expect(controller.devices, isEmpty);
+
+        // The device list fails, but play still reaches the active device
+        // ('phone-1' is active on Spotify's side).
+        await controller.togglePlayback();
+        await _settle();
+        final play = backend.callsTo('/v1/me/player/play').single;
+        expect(play.url.queryParameters.containsKey('device_id'), isFalse);
+        expect(play.body, isNull);
+        expect(controller.notice, 'Playback is running on Spotify.');
+        expect(controller.noticeIsError, isFalse);
+        expect(controller.playback!.isPlaying, isTrue);
+        expect(controller.playback!.device!.name, 'Handy');
       },
     );
 
@@ -2847,6 +3038,38 @@ void main() {
         await _unmount(tester, controller);
       },
     );
+
+    testWidgets('starts playback from the idle card on the available device', (
+      tester,
+    ) async {
+      final backend = _FakeBackend()
+        ..playingTrackId = null
+        ..playbackDeviceId = null;
+      final controller = _controller(backend);
+      await controller.initialize();
+      await controller.connect(clientId: _validId);
+      await _settle();
+      await _pump(tester, controller);
+
+      expect(find.text('Nothing is playing on Spotify'), findsOneWidget);
+      expect(
+        find.textContaining('Press play to start Spotify on your device'),
+        findsOneWidget,
+      );
+      expect(find.text('Handy · active'), findsNothing);
+      expect(find.byKey(const Key('spotify-toggle-button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('spotify-toggle-button')));
+      await _settleUi(tester);
+      final play = backend.callsTo('/v1/me/player/play').single;
+      expect(play.url.queryParameters['device_id'], 'phone-1');
+      expect(controller.noticeIsError, isFalse);
+      expect(find.text('PLAYING ON SPOTIFY'), findsOneWidget);
+      expect(find.text('Song A'), findsOneWidget);
+      expect(find.text('Handy · active'), findsOneWidget);
+
+      await _unmount(tester, controller);
+    });
 
     testWidgets('shows the waiting state and cancels the login', (
       tester,

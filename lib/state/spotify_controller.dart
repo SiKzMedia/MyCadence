@@ -52,6 +52,10 @@ class SpotifyController extends ChangeNotifier {
   DateTime? _playbackSyncedAt;
   List<SpotifyDevice> _devices = const <SpotifyDevice>[];
 
+  /// Device picked in the device menu while nothing was playing. The next
+  /// play command starts Spotify there.
+  String? _targetDeviceId;
+
   String _searchQuery = '';
   List<SpotifyTrack> _searchResults = const <SpotifyTrack>[];
   bool _hasSearched = false;
@@ -110,6 +114,25 @@ class SpotifyController extends ChangeNotifier {
   bool get loadingMoreLiked => _loadingMoreLiked;
   SpotifyPlayback? get playback => _playback;
   List<SpotifyDevice> get devices => _devices;
+
+  /// The device the device menu marks and the next play uses first: the
+  /// device that is playing right now, the device picked while Spotify was
+  /// idle, the active device or else the first device in the list.
+  SpotifyDevice? get selectedDevice {
+    final active = _playback?.device;
+    if (active != null && active.id.isNotEmpty) return active;
+    final target = _targetDeviceId;
+    if (target != null) {
+      for (final device in _devices) {
+        if (device.id == target) return device;
+      }
+    }
+    for (final device in _devices) {
+      if (device.isActive) return device;
+    }
+    if (_devices.isNotEmpty) return _devices.first;
+    return null;
+  }
 
   /// Playback position at [now]. While Spotify is playing, the time since the
   /// last answer from Spotify is added, so the progress in the player bar
@@ -338,6 +361,7 @@ class SpotifyController extends ChangeNotifier {
       _playback = null;
       _playbackSyncedAt = null;
       _devices = const <SpotifyDevice>[];
+      _targetDeviceId = null;
       _resetInnerViews();
     }
     _loading = true;
@@ -427,6 +451,7 @@ class SpotifyController extends ChangeNotifier {
     _playback = null;
     _playbackSyncedAt = null;
     _devices = const <SpotifyDevice>[];
+    _targetDeviceId = null;
     _commandBusy = false;
     _playbackBusy = false;
     _premiumRequired = false;
@@ -643,14 +668,75 @@ class SpotifyController extends ChangeNotifier {
     return null;
   }
 
-  String? _preferredDeviceId() {
-    final active = _playback?.device;
-    if (active != null && active.id.isNotEmpty) return active.id;
-    for (final device in _devices) {
-      if (device.isActive) return device.id;
+  /// Device ids to try for a play command, best first: the device that is
+  /// playing right now, the device picked in the device menu, the active
+  /// device and then the rest. The list is fetched again, because a Spotify
+  /// app can start or stop between the slow device refreshes.
+  Future<List<String>> _playbackDeviceIds(SpotifyApi provider) async {
+    final generation = _sessionGeneration;
+    final ordered = <String>[];
+    final seen = <String>{};
+    void add(String? id) {
+      if (id == null || id.isEmpty || !seen.add(id)) return;
+      ordered.add(id);
     }
-    if (_devices.isNotEmpty) return _devices.first.id;
-    return null;
+
+    add(_playback?.device?.id);
+    try {
+      final fresh = await _withToken((token) => provider.fetchDevices(token));
+      if (!_stale(generation)) {
+        final changed = _devicesSignature(fresh) != _devicesSignature(_devices);
+        _devices = fresh;
+        if (changed) _notify();
+      }
+    } on SpotifyException catch (error) {
+      if (error.isUnauthorized) rethrow;
+      // Keep the last known devices.
+    } catch (_) {
+      // Keep the last known devices.
+    }
+    final devices = _devices;
+    final target = _targetDeviceId;
+    if (target != null && devices.any((device) => device.id == target)) {
+      add(target);
+    }
+    for (final device in devices) {
+      if (device.isActive) add(device.id);
+    }
+    for (final device in devices) {
+      add(device.id);
+    }
+    return ordered;
+  }
+
+  /// Runs a play command on the first device that accepts it. A device that
+  /// is gone or restricted is skipped, so one stale entry does not stop
+  /// playback while another Spotify app is available.
+  Future<void> _playOnDevice(
+    SpotifyApi provider,
+    Future<void> Function(String? deviceId) command,
+  ) async {
+    final deviceIds = await _playbackDeviceIds(provider);
+    if (deviceIds.isEmpty) {
+      // No device list (no Spotify app seen yet or the request failed): let
+      // Spotify target the active device itself.
+      await command(null);
+      return;
+    }
+    SpotifyException? failure;
+    for (final deviceId in deviceIds) {
+      try {
+        await command(deviceId);
+        return;
+      } on SpotifyException catch (error) {
+        if (error.isUnauthorized || error.premiumRequired) rethrow;
+        // 404: the device is gone. 403: Spotify refuses the device (offline
+        // or restricted).
+        if (error.statusCode != 403 && error.statusCode != 404) rethrow;
+        failure = error;
+      }
+    }
+    throw failure!;
   }
 
   Future<void> _runPlay(Future<String> Function() action) async {
@@ -717,10 +803,25 @@ class SpotifyController extends ChangeNotifier {
     (api) => _withToken((token) => api.pause(token)),
   );
 
-  Future<void> resumePlayback() => _runCommand(
-    tr('Playback is running on Spotify.', 'Wiedergabe läuft auf Spotify.'),
-    (api) => _withToken((token) => api.play(token)),
-  );
+  /// Starts or resumes the Spotify playback, also when nothing has played
+  /// yet. The command goes to the active device or to the device picked in
+  /// the device menu, so the play button in the player bar works without
+  /// pressing play in the Spotify app first.
+  Future<void> resumePlayback() {
+    final provider = this.provider;
+    if (provider == null) return Future<void>.value();
+    return _runPlay(() async {
+      await _playOnDevice(
+        provider,
+        (deviceId) =>
+            _withToken((token) => provider.play(token, deviceId: deviceId)),
+      );
+      return tr(
+        'Playback is running on Spotify.',
+        'Wiedergabe läuft auf Spotify.',
+      );
+    });
+  }
 
   Future<void> togglePlayback() {
     final playing = _playback?.isPlaying ?? false;
@@ -776,13 +877,15 @@ class SpotifyController extends ChangeNotifier {
     final provider = this.provider;
     if (provider == null) return Future<void>.value();
     return _runPlay(() async {
-      final deviceId = _preferredDeviceId();
-      await _withToken(
-        (token) => provider.play(
-          token,
-          contextUri: playlist.uri,
-          offsetUri: track?.uri,
-          deviceId: deviceId,
+      await _playOnDevice(
+        provider,
+        (deviceId) => _withToken(
+          (token) => provider.play(
+            token,
+            contextUri: playlist.uri,
+            offsetUri: track?.uri,
+            deviceId: deviceId,
+          ),
         ),
       );
       return track == null
@@ -811,9 +914,11 @@ class SpotifyController extends ChangeNotifier {
       }
     }
     return _runPlay(() async {
-      final deviceId = _preferredDeviceId();
-      await _withToken(
-        (token) => provider.play(token, uris: uris, deviceId: deviceId),
+      await _playOnDevice(
+        provider,
+        (deviceId) => _withToken(
+          (token) => provider.play(token, uris: uris, deviceId: deviceId),
+        ),
       );
       return uris.length > 1
           ? tr(
@@ -827,10 +932,22 @@ class SpotifyController extends ChangeNotifier {
     });
   }
 
-  /// Moves the Spotify playback to [device] and keeps its state.
+  /// Moves the Spotify playback to [device] and keeps its state. While
+  /// nothing is playing, [device] is only remembered for the next play, so
+  /// the play button in the player bar starts Spotify there.
   Future<void> transferTo(SpotifyDevice device) {
+    _targetDeviceId = device.id;
     final provider = this.provider;
     if (provider == null) return Future<void>.value();
+    if (_playback == null) {
+      _notice = tr(
+        'Playback starts on “${device.name}” when you press play.',
+        'Die Wiedergabe startet auf „${device.name}“, sobald du auf Abspielen drückst.',
+      );
+      _noticeIsError = false;
+      _notify();
+      return Future<void>.value();
+    }
     return _runPlay(() async {
       await _withToken((token) => provider.transfer(token, device.id));
       return tr(

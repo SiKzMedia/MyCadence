@@ -626,8 +626,8 @@ class SpotifyService implements SpotifyApi {
             detail.contains('restriction')) {
           throw SpotifyException(
             tr(
-              'Spotify does not allow this command right now. Open the Spotify app on the device, play a track for a moment and check that the device is online.',
-              'Spotify erlaubt diesen Befehl gerade nicht. Öffne die Spotify-App auf dem Gerät, spiele dort kurz einen Titel und prüfe, ob das Gerät online ist.',
+              'Spotify does not allow this command right now. Check that the Spotify app is open on the device and online.',
+              'Spotify erlaubt diesen Befehl gerade nicht. Prüfe, ob die Spotify-App auf dem Gerät geöffnet und online ist.',
             ),
             statusCode: 403,
           );
@@ -651,8 +651,8 @@ class SpotifyService implements SpotifyApi {
     if (status == 404 && playerCommand) {
       throw SpotifyException(
         tr(
-          'No active Spotify device found. Open Spotify on a device and play a track for a moment.',
-          'Kein aktives Spotify-Gerät gefunden. Öffne Spotify auf einem Gerät und starte dort kurz einen Titel.',
+          'No active Spotify device found. Open the Spotify app on a device, then try again.',
+          'Kein aktives Spotify-Gerät gefunden. Öffne die Spotify-App auf einem Gerät und versuche es erneut.',
         ),
         statusCode: 404,
       );

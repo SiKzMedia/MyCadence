@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../core/formatters.dart';
 import '../core/l10n.dart';
+import '../services/android_media.dart';
 import '../state/library_controller.dart';
 import 'folder_actions.dart';
 import 'widgets/controls.dart';
@@ -249,6 +250,12 @@ class _FolderDialogState extends State<FolderDialog> {
                             ),
                           ),
                         ),
+                        if (isAndroidAudioAccessMessage(_message!))
+                          TextLink(
+                            label: tr('Open settings', 'Einstellungen öffnen'),
+                            onTap: () =>
+                                unawaited(AndroidMedia().openAppSettings()),
+                          ),
                       ],
                     ),
                   ],

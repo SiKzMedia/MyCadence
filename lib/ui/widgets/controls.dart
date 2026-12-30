@@ -477,9 +477,16 @@ class PageHeading extends StatelessWidget {
 }
 
 /// Shows a styled snackbar above the player bar.
-void showAppSnack(BuildContext context, String message, {bool error = false}) {
+void showAppSnack(
+  BuildContext context,
+  String message, {
+  bool error = false,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
+  final hasAction = actionLabel != null && onAction != null;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -487,7 +494,14 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.menu,
         elevation: 8,
-        duration: const Duration(seconds: 3),
+        duration: Duration(seconds: hasAction ? 6 : 3),
+        action: hasAction
+            ? SnackBarAction(
+                label: actionLabel,
+                textColor: AppColors.accent,
+                onPressed: onAction,
+              )
+            : null,
         margin: const EdgeInsets.fromLTRB(24, 0, 24, 106),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(

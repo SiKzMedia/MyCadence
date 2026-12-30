@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -60,6 +61,7 @@ class MainActivity : FlutterActivity() {
                         }.start()
                     }
                     "pickFolder" -> pickMusicFolder(result)
+                    "openAppSettings" -> openAppSettings(result)
                     else -> result.notImplemented()
                 }
             }
@@ -170,6 +172,23 @@ class MainActivity : FlutterActivity() {
         pendingPermissionResult = null
         pendingNotificationPermissionResult = null
         super.onDestroy()
+    }
+
+    /**
+     * Opens the system settings page of MyCadence. Used when the user denied
+     * audio access for good and the permission dialog no longer appears.
+     */
+    private fun openAppSettings(result: MethodChannel.Result) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)
+            )
+            startActivity(intent)
+            result.success(true)
+        } catch (error: Exception) {
+            result.error("settings_failed", error.message, null)
+        }
     }
 
     /** `READ_MEDIA_AUDIO` from Android 13, `READ_EXTERNAL_STORAGE` before. */

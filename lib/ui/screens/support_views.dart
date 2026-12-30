@@ -95,9 +95,11 @@ class EmptyLibraryView extends StatelessWidget {
                     )
                   : Column(
                       children: <Widget>[
-                        const _VinylIllustration(compact: true),
-                        const SizedBox(height: 24),
+                        // On phones the button comes first so it is visible
+                        // without scrolling; the illustration follows below.
                         copy,
+                        const SizedBox(height: 24),
+                        const _VinylIllustration(compact: true),
                       ],
                     ),
             ),

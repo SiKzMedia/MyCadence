@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+/// Path of the internal storage on Android.
+const String kAndroidInternalStorage = '/storage/emulated/0';
+
 /// What happened when the Android system folder picker closed.
 enum AndroidFolderPickStatus {
   /// The user picked a folder; [AndroidFolderPick.path] holds its path.
@@ -123,6 +126,82 @@ class AndroidMedia {
     } catch (_) {
       return const AndroidFolderPick(AndroidFolderPickStatus.failed);
     }
+  }
+
+  /// Opens the system settings page of MyCadence, where the user can allow
+  /// audio access again after denying it for good.
+  Future<bool> openAppSettings() async {
+    if (!_android) return false;
+    try {
+      final opened = await _channel.invokeMethod<bool>('openAppSettings');
+      return opened ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Storage roots the folder browser offers: the internal storage and any SD
+  /// card found in [knownFolders], in the environment or in `/storage`.
+  /// [exists] tells whether a root is a folder on this device; tests replace
+  /// it.
+  static Future<List<String>> storageRoots(
+    Iterable<String> knownFolders, {
+    bool Function(String path)? exists,
+  }) async {
+    bool has(String path) {
+      if (exists != null) return exists(path);
+      try {
+        return Directory(path).existsSync();
+      } catch (_) {
+        return false;
+      }
+    }
+
+    final roots = <String>[];
+    void add(String raw) {
+      final clean = _cleanRoot(raw);
+      if (clean == null || roots.contains(clean) || !has(clean)) return;
+      roots.add(clean);
+    }
+
+    for (final folder in knownFolders) {
+      final match = _rootPrefix.firstMatch(folder.trim());
+      if (match != null) add(match.group(0)!);
+    }
+    add(kAndroidInternalStorage);
+    final environment = Platform.environment['EXTERNAL_STORAGE'];
+    if (environment != null) add(environment);
+    try {
+      for (final entity in Directory('/storage').listSync(followLinks: false)) {
+        if (entity is Directory) add(entity.path);
+      }
+    } catch (_) {
+      // Listing /storage is not allowed on every Android version.
+    }
+    roots.sort((a, b) {
+      final aInternal = a == kAndroidInternalStorage ? 0 : 1;
+      final bInternal = b == kAndroidInternalStorage ? 0 : 1;
+      if (aInternal != bInternal) return aInternal - bInternal;
+      return a.toLowerCase().compareTo(b.toLowerCase());
+    });
+    return roots;
+  }
+
+  static final RegExp _rootPrefix = RegExp(r'^/storage/(?:emulated/\d+|[^/]+)');
+
+  /// Normalizes a storage root path and drops paths that are not a volume.
+  static String? _cleanRoot(String raw) {
+    var value = p.posix.normalize(raw.trim());
+    if (!value.startsWith('/')) return null;
+    while (value.length > 1 && value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+    if (value == '/storage' ||
+        value == '/storage/emulated' ||
+        value == '/storage/self') {
+      return null;
+    }
+    return value;
   }
 
   /// Keeps only topmost folders: a folder inside another listed folder is

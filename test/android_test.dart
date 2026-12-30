@@ -160,6 +160,20 @@ void main() {
       expect(pick.status, AndroidFolderPickStatus.cancelled);
       expect(calls, isEmpty);
     });
+
+    test('opens the Android app settings for denied audio access', () async {
+      mock((_) async => true);
+      final media = AndroidMedia(channel: channel, android: true);
+      expect(await media.openAppSettings(), isTrue);
+      expect(calls, <String>['openAppSettings']);
+
+      mock((_) async => throw PlatformException(code: 'settings_failed'));
+      expect(await media.openAppSettings(), isFalse);
+      expect(
+        await AndroidMedia(channel: channel, android: false).openAppSettings(),
+        isFalse,
+      );
+    });
   });
 
   group('addAndroidFolder', () {
@@ -213,6 +227,24 @@ void main() {
       expect(library.tracks.map((track) => track.path), <String>[song]);
     });
 
+    test('uses the folder picked in the in-app folder browser', () async {
+      final music = p.join(temp.path, 'Download', 'Rock');
+      Directory(music).createSync(recursive: true);
+      final song = p.join(music, 'Lied.mp3');
+      File(song).writeAsBytesSync(List<int>.filled(64, 0));
+      final media = _FakeAndroidMedia();
+      final message = await addAndroidFolder(
+        library,
+        media: media,
+        pick: () async =>
+            AndroidFolderPick(AndroidFolderPickStatus.picked, path: music),
+      );
+      expect(message, isNull);
+      expect(media.pickerOpened, isFalse);
+      expect(library.folders, <String>[music]);
+      expect(library.tracks.map((track) => track.path), <String>[song]);
+    });
+
     test('says when the picked folder is already in the library', () async {
       final music = p.join(temp.path, 'Music');
       Directory(music).createSync(recursive: true);
@@ -252,6 +284,31 @@ void main() {
       final media = _FakeAndroidMedia(access: false);
       final message = await addAndroidFolder(library, media: media);
       expect(message, contains('needs access to your audio files'));
+      expect(media.pickerOpened, isFalse);
+      expect(library.folders, isEmpty);
+    });
+
+    test('tells denied audio access apart from other messages', () {
+      expect(
+        isAndroidAudioAccessMessage(
+          'MyCadence needs access to your audio files. Allow it in the Android settings.',
+        ),
+        isTrue,
+      );
+      expect(
+        isAndroidAudioAccessMessage('The folder could not be opened.'),
+        isFalse,
+      );
+    });
+
+    test('returns a message when the folder browser fails', () async {
+      final media = _FakeAndroidMedia();
+      final message = await addAndroidFolder(
+        library,
+        media: media,
+        pick: () async => throw StateError('browser broke'),
+      );
+      expect(message, 'The folder could not be opened.');
       expect(media.pickerOpened, isFalse);
       expect(library.folders, isEmpty);
     });

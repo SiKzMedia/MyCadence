@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
 import '../../models/track.dart';
+import '../../services/android_media.dart';
 import '../../services/android_media_notification.dart';
 import '../../services/library_scanner.dart';
 import '../../services/windows_integration.dart';
@@ -589,7 +590,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
     final message = await pickFolderAndAdd(context);
     if (!mounted || message == null) return;
-    showAppSnack(context, message, error: true);
+    final missingAccess = isAndroidAudioAccessMessage(message);
+    showAppSnack(
+      context,
+      message,
+      error: true,
+      actionLabel: missingAccess
+          ? tr('Open settings', 'Einstellungen öffnen')
+          : null,
+      onAction: missingAccess
+          ? () => unawaited(AndroidMedia().openAppSettings())
+          : null,
+    );
   }
 
   void _handleNavigate(AppSection section) {

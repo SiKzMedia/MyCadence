@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/app_settings.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/navigation_controller.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/ui/folder_dialog.dart';
-import 'package:rille/ui/widgets/queue_panel.dart';
-import 'package:rille/ui/widgets/sidebar.dart';
-import 'package:rille/ui/widgets/track_row.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/app_settings.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/navigation_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/ui/folder_dialog.dart';
+import 'package:mycadence/ui/widgets/queue_panel.dart';
+import 'package:mycadence/ui/widgets/sidebar.dart';
+import 'package:mycadence/ui/widgets/track_row.dart';
 
 import 'support/fake_playback_engine.dart';
 

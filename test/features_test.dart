@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/core/l10n.dart';
-import 'package:rille/models/app_settings.dart';
-import 'package:rille/models/playlist.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/library_scanner.dart';
-import 'package:rille/state/settings_controller.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/models/app_settings.dart';
+import 'package:mycadence/models/playlist.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/library_scanner.dart';
+import 'package:mycadence/state/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Track _track(String title) {
@@ -97,7 +97,7 @@ void main() {
       expect(await fresh.loadFolders(), isEmpty);
     });
 
-    test('rejects text that is not a Rille backup', () async {
+    test('rejects text that is not a MyCadence backup', () async {
       final storage = AppStorage();
       await expectLater(
         storage.importUserBackup('kein json'),
@@ -115,17 +115,17 @@ void main() {
           isA<FormatException>().having(
             (error) => error.message,
             'message',
-            'The file is not a Rille backup.',
+            'The file is not a MyCadence backup.',
           ),
         ),
       );
       await expectLater(
-        storage.importUserBackup('{"app":"Rille","version":99}'),
+        storage.importUserBackup('{"app":"MyCadence","version":99}'),
         throwsA(
           isA<FormatException>().having(
             (error) => error.message,
             'message',
-            'This backup comes from a newer version of Rille.',
+            'This backup comes from a newer version of MyCadence.',
           ),
         ),
       );
@@ -149,10 +149,28 @@ void main() {
           isA<FormatException>().having(
             (error) => error.message,
             'message',
-            'Die Datei ist keine Rille-Sicherung.',
+            'Die Datei ist keine MyCadence-Sicherung.',
           ),
         ),
       );
+    });
+
+    test('exports the new name and still imports a Rille backup', () async {
+      final storage = AppStorage();
+      await storage.saveFavorites(<String>['C:/Musik/A.mp3']);
+      final exported = await storage.exportUserBackup();
+      expect(exported, contains('"app": "MyCadence"'));
+      final legacy = exported.replaceFirst(
+        '"app": "MyCadence"',
+        '"app": "Rille"',
+      );
+      expect(legacy, contains('"app": "Rille"'));
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final fresh = AppStorage();
+      final result = await fresh.importUserBackup(legacy);
+      expect(result.favorites, 1);
+      expect(await fresh.loadFavorites(), <String>['C:/Musik/A.mp3']);
     });
 
     test('importing an empty backup resets to empty data', () async {
@@ -269,7 +287,9 @@ void main() {
     });
 
     test('an incremental scan picks up a folder cover added later', () async {
-      final temp = await Directory.systemTemp.createTemp('rille-scan-test-');
+      final temp = await Directory.systemTemp.createTemp(
+        'mycadence-scan-test-',
+      );
       addTearDown(() async {
         if (await temp.exists()) await temp.delete(recursive: true);
       });
@@ -296,7 +316,7 @@ void main() {
       );
       expect(second.single.coverPath, isNull);
 
-      // The user adds a cover image while Rille is running.
+      // The user adds a cover image while MyCadence is running.
       File(p.join(music.path, 'cover.jpg')).writeAsBytesSync(<int>[1, 2, 3, 4]);
       final third = await scanner.scan(
         folders: <String>[music.path],

@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/services/android_media.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/ui/folder_actions.dart';
+import 'package:mycadence/services/android_media.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/ui/folder_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fake Android media access that answers the permission and picker calls.
@@ -14,7 +14,7 @@ class _FakeAndroidMedia extends AndroidMedia {
   _FakeAndroidMedia({
     this.access = true,
     this.pick = const AndroidFolderPick(AndroidFolderPickStatus.cancelled),
-  }) : super(channel: const MethodChannel('rille/android'), android: true);
+  }) : super(channel: const MethodChannel('mycadence/android'), android: true);
 
   final bool access;
   final AndroidFolderPick pick;
@@ -84,7 +84,7 @@ void main() {
   });
 
   group('AndroidMedia.pickFolder', () {
-    const channel = MethodChannel('rille/android');
+    const channel = MethodChannel('mycadence/android');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     late List<String> calls;
@@ -168,7 +168,7 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      temp = await Directory.systemTemp.createTemp('rille_android_pick_');
+      temp = await Directory.systemTemp.createTemp('mycadence_android_pick_');
       final storage = AppStorage(supportDirectory: () async => temp);
       library = LibraryController(
         storage: storage,
@@ -290,7 +290,7 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      temp = await Directory.systemTemp.createTemp('rille_android_test_');
+      temp = await Directory.systemTemp.createTemp('mycadence_android_test_');
       storage = AppStorage(supportDirectory: () async => temp);
     });
 

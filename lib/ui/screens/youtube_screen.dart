@@ -14,7 +14,7 @@ import '../widgets/controls.dart';
 import '../widgets/cover_art.dart';
 import 'layout_utils.dart';
 
-/// Search YouTube and play the audio in Rille's own player.
+/// Search YouTube and play the audio in MyCadence's own player.
 class YoutubeScreen extends StatefulWidget {
   const YoutubeScreen({super.key});
 
@@ -118,8 +118,8 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
                   PageHeading(
                     title: 'YouTube',
                     subtitle: tr(
-                      'Search YouTube, paste a YouTube link and play it right in Rille. Needs internet.',
-                      'In YouTube suchen, YouTube-Link einfügen und direkt in Rille abspielen. Benötigt Internet.',
+                      'Search YouTube, paste a YouTube link and play it right in MyCadence. Needs internet.',
+                      'In YouTube suchen, YouTube-Link einfügen und direkt in MyCadence abspielen. Benötigt Internet.',
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -153,8 +153,8 @@ class _YoutubeScreenState extends State<YoutubeScreen> {
                     : tr('Searching YouTube…', 'YouTube wird durchsucht …'),
                 message: youtube.isLink
                     ? tr(
-                        'Rille reads the title and channel of the video.',
-                        'Rille liest Titel und Kanal des Videos.',
+                        'MyCadence reads the title and channel of the video.',
+                        'MyCadence liest Titel und Kanal des Videos.',
                       )
                     : tr(
                         'Searching for “${youtube.query}”.',
@@ -436,8 +436,8 @@ class _IntroCard extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 580),
             child: Text(
               tr(
-                'Search for songs, mixes or podcasts, or paste a YouTube link. Rille fetches the audio track and plays it in your player, with queue, favorites and history.',
-                'Suche nach Songs, Mixes oder Podcasts oder füge einen YouTube-Link ein. Rille holt die Audiospur und spielt sie in deinem Player ab – mit Warteschlange, Favoriten und Verlauf.',
+                'Search for songs, mixes or podcasts, or paste a YouTube link. MyCadence fetches the audio track and plays it in your player, with queue, favorites and history.',
+                'Suche nach Songs, Mixes oder Podcasts oder füge einen YouTube-Link ein. MyCadence holt die Audiospur und spielt sie in deinem Player ab – mit Warteschlange, Favoriten und Verlauf.',
               ),
               style: AppText.body.copyWith(color: AppColors.muted, height: 1.5),
             ),
@@ -471,8 +471,8 @@ class _IntroCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   tr(
-                    'Search uses the public YouTube page and needs no account. On the first play, Rille downloads a small helper (yt-dlp) once and keeps it up to date. Live streams are not supported.',
-                    'Die Suche nutzt die öffentliche YouTube-Seite und braucht kein Konto. Beim ersten Abspielen lädt Rille einmalig einen kleinen Helfer (yt-dlp) herunter und hält ihn selbst aktuell. Live-Streams werden nicht unterstützt.',
+                    'Search uses the public YouTube page and needs no account. On the first play, MyCadence downloads a small helper (yt-dlp) once and keeps it up to date. Live streams are not supported.',
+                    'Die Suche nutzt die öffentliche YouTube-Seite und braucht kein Konto. Beim ersten Abspielen lädt MyCadence einmalig einen kleinen Helfer (yt-dlp) herunter und hält ihn selbst aktuell. Live-Streams werden nicht unterstützt.',
                   ),
                   style: AppText.small.copyWith(fontSize: 11.5),
                 ),
@@ -737,8 +737,8 @@ class _YoutubeResultTile extends StatelessWidget {
                                     )
                                   : playing
                                   ? tr(
-                                      'Playing in Rille',
-                                      'Läuft gerade in Rille',
+                                      'Playing in MyCadence',
+                                      'Läuft gerade in MyCadence',
                                     )
                                   : tr('Paused', 'Pausiert'),
                               maxLines: 1,
@@ -788,7 +788,7 @@ class _YoutubeResultTile extends StatelessWidget {
                             : Icons.play_arrow_rounded,
                         tooltip: active && playing
                             ? 'Pause'
-                            : tr('Play in Rille', 'In Rille abspielen'),
+                            : tr('Play in MyCadence', 'In MyCadence abspielen'),
                         size: 38,
                         iconSize: 21,
                         background: active

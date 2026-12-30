@@ -38,36 +38,172 @@ class AppStorage {
 
   final Future<Directory> Function() _supportDirectory;
 
-  static const _kFolders = 'rille.folders.v1';
-  static const _kFoldersConfigured = 'rille.foldersConfigured.v1';
-  static const _kFavorites = 'rille.favorites.v1';
-  static const _kRecent = 'rille.recent.v1';
-  static const _kRecentTracks = 'rille.recentTracks.v1';
-  static const _kLibraryCache = 'rille.libraryCache.v1';
-  static const _kVolume = 'rille.volume.v1';
-  static const _kShuffle = 'rille.shuffle.v1';
-  static const _kRepeat = 'rille.repeat.v1';
-  static const _kSettings = 'rille.settings.v1';
-  static const _kSession = 'rille.session.v1';
-  static const _kOnlineCovers = 'rille.onlineCovers.v1';
-  static const _kOnlineCoverMisses = 'rille.onlineCoverMisses.v1';
-  static const _kPlaylists = 'rille.playlists.v1';
-  static const _kSpotifyClientId = 'rille.spotify.clientId.v1';
-  static const _kSpotifyRefreshToken = 'rille.spotify.refreshToken.v1';
-  static const _kSpotifyAccessToken = 'rille.spotify.accessToken.v1';
-  static const _kSpotifyExpiresAt = 'rille.spotify.expiresAt.v1';
-  static const _kPlayStats = 'rille.playStats.v1';
-  static const _kSyncFolder = 'rille.syncFolder.v1';
-  static const _kSyncLastAt = 'rille.syncLastAt.v1';
-  static const _kPlaylistTombstones = 'rille.playlistTombstones.v1';
-  static const _kLastfmApiKey = 'rille.lastfm.apiKey.v1';
-  static const _kLastfmApiSecret = 'rille.lastfm.apiSecret.v1';
-  static const _kLastfmSessionKey = 'rille.lastfm.sessionKey.v1';
-  static const _kLastfmUsername = 'rille.lastfm.username.v1';
-  static const _kLastfmPending = 'rille.lastfm.pending.v1';
+  static const _kFolders = 'mycadence.folders.v1';
+  static const _kFoldersConfigured = 'mycadence.foldersConfigured.v1';
+  static const _kFavorites = 'mycadence.favorites.v1';
+  static const _kRecent = 'mycadence.recent.v1';
+  static const _kRecentTracks = 'mycadence.recentTracks.v1';
+  static const _kLibraryCache = 'mycadence.libraryCache.v1';
+  static const _kVolume = 'mycadence.volume.v1';
+  static const _kShuffle = 'mycadence.shuffle.v1';
+  static const _kRepeat = 'mycadence.repeat.v1';
+  static const _kSettings = 'mycadence.settings.v1';
+  static const _kSession = 'mycadence.session.v1';
+  static const _kOnlineCovers = 'mycadence.onlineCovers.v1';
+  static const _kOnlineCoverMisses = 'mycadence.onlineCoverMisses.v1';
+  static const _kPlaylists = 'mycadence.playlists.v1';
+  static const _kSpotifyClientId = 'mycadence.spotify.clientId.v1';
+  static const _kSpotifyRefreshToken = 'mycadence.spotify.refreshToken.v1';
+  static const _kSpotifyAccessToken = 'mycadence.spotify.accessToken.v1';
+  static const _kSpotifyExpiresAt = 'mycadence.spotify.expiresAt.v1';
+  static const _kPlayStats = 'mycadence.playStats.v1';
+  static const _kSyncFolder = 'mycadence.syncFolder.v1';
+  static const _kSyncLastAt = 'mycadence.syncLastAt.v1';
+  static const _kPlaylistTombstones = 'mycadence.playlistTombstones.v1';
+  static const _kLastfmApiKey = 'mycadence.lastfm.apiKey.v1';
+  static const _kLastfmApiSecret = 'mycadence.lastfm.apiSecret.v1';
+  static const _kLastfmSessionKey = 'mycadence.lastfm.sessionKey.v1';
+  static const _kLastfmUsername = 'mycadence.lastfm.username.v1';
+  static const _kLastfmPending = 'mycadence.lastfm.pending.v1';
 
   /// Version of the JSON layout written by [exportUserBackup].
   static const int backupVersion = 1;
+
+  /// Folder and key names used by builds that were called "Rille".
+  static const String _legacyVendorFolder = 'de.rille';
+  static const String _legacyAppFolder = 'Rille';
+  static const String _legacyKeyPrefix = 'rille.';
+  static const String _keyPrefix = 'mycadence.';
+  static const String _diskKeyPrefix = 'flutter.';
+  static const String _prefsFileName = 'shared_preferences.json';
+
+  /// Moves data from builds named "Rille" to the new name.
+  ///
+  /// Call once at startup before anything reads preferences. On Windows the
+  /// app data folder changed with the name: files that are missing under the
+  /// new name are copied from the old folder (covers, the yt-dlp helper,
+  /// `window.ini`) and stored values that are missing are taken over from the
+  /// old preferences file. Existing data under the new name wins; stored
+  /// values with the old key prefix move to the new prefix.
+  static Future<void> migrateLegacyName({
+    Future<Directory> Function()? supportDirectory,
+    Map<String, String>? environment,
+    bool? isWindows,
+  }) async {
+    File? legacyPrefs;
+    if (isWindows ?? Platform.isWindows) {
+      legacyPrefs = await _mergeLegacyFolder(
+        supportDirectory ?? getApplicationSupportDirectory,
+        environment ?? Platform.environment,
+      );
+    }
+    await _migrateLegacyPrefs(legacyPrefs);
+  }
+
+  /// Copies files of the old app data folder that are missing in the new
+  /// folder and returns the old preferences file, if there is one.
+  static Future<File?> _mergeLegacyFolder(
+    Future<Directory> Function() supportDirectory,
+    Map<String, String> environment,
+  ) async {
+    final appData = environment['APPDATA'];
+    if (appData == null || appData.isEmpty) return null;
+    final legacy = Directory(
+      p.join(appData, _legacyVendorFolder, _legacyAppFolder),
+    );
+    if (!await legacy.exists()) return null;
+    final legacyPrefs = File(p.join(legacy.path, _prefsFileName));
+    try {
+      final target = await supportDirectory();
+      await for (final entity in legacy.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        final dest = p.join(
+          target.path,
+          p.relative(entity.path, from: legacy.path),
+        );
+        if (entity is Directory) {
+          await Directory(dest).create(recursive: true);
+        } else if (entity is File) {
+          final file = File(dest);
+          if (!await file.exists()) {
+            await Directory(p.dirname(dest)).create(recursive: true);
+            await entity.copy(dest);
+          }
+        }
+      }
+    } catch (_) {
+      // A failed copy only means parts of the old data are not carried over.
+    }
+    return legacyPrefs;
+  }
+
+  static Future<void> _migrateLegacyPrefs(File? legacyPrefs) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // 1. Values already stored under the old prefix in the new data store.
+      final legacyKeys = prefs
+          .getKeys()
+          .where((key) => key.startsWith(_legacyKeyPrefix))
+          .toList(growable: false);
+      for (final key in legacyKeys) {
+        final newKey = _newKey(key);
+        if (!prefs.containsKey(newKey)) {
+          await _setPref(prefs, newKey, prefs.get(key));
+        }
+        await prefs.remove(key);
+      }
+      // 2. Values from the old preferences file that are still missing, for
+      // example when the new folder got its own preferences file first.
+      if (legacyPrefs == null || !await legacyPrefs.exists()) return;
+      final decoded = jsonDecode(await legacyPrefs.readAsString());
+      if (decoded is! Map) return;
+      for (final entry in decoded.entries) {
+        final key = entry.key;
+        if (key is! String) continue;
+        // The Windows preferences file prefixes every key with `flutter.`.
+        final dartKey = key.startsWith(_diskKeyPrefix)
+            ? key.substring(_diskKeyPrefix.length)
+            : key;
+        if (!dartKey.startsWith(_legacyKeyPrefix)) continue;
+        final newKey = _newKey(dartKey);
+        if (!prefs.containsKey(newKey)) {
+          await _setPref(prefs, newKey, entry.value);
+        }
+      }
+    } catch (_) {
+      // Unreadable stored values fall back to defaults.
+    }
+  }
+
+  static String _newKey(String legacyKey) =>
+      '$_keyPrefix${legacyKey.substring(_legacyKeyPrefix.length)}';
+
+  static Future<void> _setPref(
+    SharedPreferences prefs,
+    String key,
+    Object? value,
+  ) async {
+    if (value is String) {
+      await prefs.setString(key, value);
+    } else if (value is bool) {
+      await prefs.setBool(key, value);
+    } else if (value is int) {
+      await prefs.setInt(key, value);
+    } else if (value is double) {
+      await prefs.setDouble(key, value);
+    } else if (value is List) {
+      await prefs.setStringList(
+        key,
+        value.whereType<String>().toList(growable: false),
+      );
+    }
+  }
+
+  /// Accepts backups written under the new name and under "Rille".
+  static bool _isAppMarker(Object? value) =>
+      value == 'MyCadence' || value == _legacyAppFolder;
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -521,7 +657,7 @@ class AppStorage {
   Future<String> exportUserBackup() async {
     final prefs = await _prefs;
     final data = <String, dynamic>{
-      'app': 'Rille',
+      'app': 'MyCadence',
       'version': backupVersion,
       'exportedAt': DateTime.now().toIso8601String(),
       'favorites': prefs.getStringList(_kFavorites) ?? <String>[],
@@ -538,7 +674,7 @@ class AppStorage {
 
   /// Restores a document written by [exportUserBackup].
   ///
-  /// Throws a [FormatException] when [raw] is not a Rille backup. Parts that
+  /// Throws a [FormatException] when [raw] is not a MyCadence backup. Parts that
   /// are missing or broken are skipped; the result tells what was restored.
   Future<BackupImportResult> importUserBackup(String raw) async {
     final Object? decoded;
@@ -552,11 +688,11 @@ class AppStorage {
         ),
       );
     }
-    if (decoded is! Map || decoded['app'] != 'Rille') {
+    if (decoded is! Map || !_isAppMarker(decoded['app'])) {
       throw FormatException(
         tr(
-          'The file is not a Rille backup.',
-          'Die Datei ist keine Rille-Sicherung.',
+          'The file is not a MyCadence backup.',
+          'Die Datei ist keine MyCadence-Sicherung.',
         ),
       );
     }
@@ -564,8 +700,8 @@ class AppStorage {
     if (version is! int || version < 1 || version > backupVersion) {
       throw FormatException(
         tr(
-          'This backup comes from a newer version of Rille.',
-          'Diese Sicherung stammt aus einer neueren Version von Rille.',
+          'This backup comes from a newer version of MyCadence.',
+          'Diese Sicherung stammt aus einer neueren Version von MyCadence.',
         ),
       );
     }

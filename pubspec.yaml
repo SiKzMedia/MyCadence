@@ -1,5 +1,5 @@
-name: rille
-description: "Rille – ein ruhiger Offline-Musikplayer für lokale Musik."
+name: mycadence
+description: "MyCadence – ein ruhiger Offline-Musikplayer für lokale Musik."
 publish_to: 'none'
 version: 1.0.0+1
 

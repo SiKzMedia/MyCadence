@@ -93,7 +93,7 @@ class LastfmController extends ChangeNotifier {
   }
 
   /// Switches "now playing" updates on or off. Scrobbles are not affected;
-  /// Rille sends "now playing" only while it shows the track somewhere (in
+  /// MyCadence sends "now playing" only while it shows the track somewhere (in
   /// its window or in the Android media notification).
   void setNowPlayingEnabled(bool enabled) {
     if (_nowPlayingAllowed == enabled) return;
@@ -179,7 +179,7 @@ class LastfmController extends ChangeNotifier {
   }
 
   /// First step of the connection: gets a token and opens the browser page
-  /// where the user approves Rille.
+  /// where the user approves MyCadence.
   Future<void> connect(String rawKey, String rawSecret) async {
     if (_busy) return;
     final apiKey = rawKey.trim();
@@ -212,15 +212,15 @@ class LastfmController extends ChangeNotifier {
       if (!opened) {
         _pendingToken = null;
         _error = tr(
-          'Rille could not open the browser. Try again.',
-          'Rille konnte den Browser nicht öffnen. Versuche es erneut.',
+          'MyCadence could not open the browser. Try again.',
+          'MyCadence konnte den Browser nicht öffnen. Versuche es erneut.',
         );
         return;
       }
       _awaitingConfirm = true;
       _notice = tr(
-        'Approve Rille in the browser, then tap “Finish connection”.',
-        'Bestätige Rille im Browser und tippe danach auf „Verbindung abschließen“.'
+        'Approve MyCadence in the browser, then tap “Finish connection”.',
+        'Bestätige MyCadence im Browser und tippe danach auf „Verbindung abschließen“.',
       );
     } on LastfmException catch (error) {
       _pendingToken = null;

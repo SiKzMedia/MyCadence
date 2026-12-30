@@ -3,12 +3,12 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/core/l10n.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/lastfm_service.dart';
-import 'package:rille/state/lastfm_controller.dart';
-import 'package:rille/state/player_controller.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/lastfm_service.dart';
+import 'package:mycadence/state/lastfm_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -254,7 +254,7 @@ void main() {
         expect(error.isSessionInvalid, isTrue);
         expect(
           error.message,
-          'The Last.fm session has expired. Connect Rille again.',
+          'The Last.fm session has expired. Connect MyCadence again.',
         );
       }
 
@@ -366,7 +366,7 @@ void main() {
       expect(opened, hasLength(1));
       expect(opened.single.queryParameters['token'], 'tok1');
       expect(opened.single.queryParameters['api_key'], 'key');
-      expect(controller.notice, contains('Approve Rille in the browser'));
+      expect(controller.notice, contains('Approve MyCadence in the browser'));
       expect(controller.notice, contains('Finish connection'));
       final stored = await storage.loadLastfmCredentials();
       expect(stored?.apiKey, 'key');

@@ -73,7 +73,7 @@ class MiniPlayer extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         track == null
-                            ? 'Rille'
+                            ? 'MyCadence'
                             : track.isYouTube
                             ? '${track.artist} · YouTube'
                             : track.artist,

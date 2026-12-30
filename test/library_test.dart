@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/core/formatters.dart';
-import 'package:rille/core/l10n.dart';
-import 'package:rille/models/library_index.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/library_scanner.dart';
+import 'package:mycadence/core/formatters.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/models/library_index.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/library_scanner.dart';
 
 Track _track({
   required String path,

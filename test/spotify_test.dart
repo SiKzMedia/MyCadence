@@ -7,15 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/core/l10n.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/spotify_service.dart';
-import 'package:rille/state/search_controller.dart';
-import 'package:rille/state/spotify_controller.dart';
-import 'package:rille/ui/screens/spotify_screen.dart';
-import 'package:rille/ui/widgets/controls.dart';
-import 'package:rille/ui/widgets/now_playing_view.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/spotify_service.dart';
+import 'package:mycadence/state/search_controller.dart';
+import 'package:mycadence/state/spotify_controller.dart';
+import 'package:mycadence/ui/screens/spotify_screen.dart';
+import 'package:mycadence/ui/widgets/controls.dart';
+import 'package:mycadence/ui/widgets/now_playing_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _validId = '0123456789abcdef0123456789abcdef';
@@ -2388,41 +2388,44 @@ void main() {
       expect(controller.playback, isNull);
     });
 
-    test('finds a Spotify device that appeared after Rille started', () async {
-      backend.playingTrackId = null;
-      backend.playbackDeviceId = null;
-      backend.noDevices = true;
-      await controller.connect(clientId: _validId);
-      await _settle();
-      expect(controller.devices, isEmpty);
+    test(
+      'finds a Spotify device that appeared after MyCadence started',
+      () async {
+        backend.playingTrackId = null;
+        backend.playbackDeviceId = null;
+        backend.noDevices = true;
+        await controller.connect(clientId: _validId);
+        await _settle();
+        expect(controller.devices, isEmpty);
 
-      await controller.togglePlayback();
-      await _settle();
-      // Without a device list the command goes out without a device id and
-      // Spotify answers that no device is active.
-      var plays = backend.callsTo('/v1/me/player/play');
-      expect(plays, hasLength(1));
-      expect(
-        plays.single.url.queryParameters.containsKey('device_id'),
-        isFalse,
-      );
-      expect(controller.commandBusy, isFalse);
-      expect(controller.noticeIsError, isTrue);
-      expect(controller.notice, contains('No active Spotify device found'));
-      expect(controller.playback, isNull);
-      expect(controller.selectedDevice, isNull);
+        await controller.togglePlayback();
+        await _settle();
+        // Without a device list the command goes out without a device id and
+        // Spotify answers that no device is active.
+        var plays = backend.callsTo('/v1/me/player/play');
+        expect(plays, hasLength(1));
+        expect(
+          plays.single.url.queryParameters.containsKey('device_id'),
+          isFalse,
+        );
+        expect(controller.commandBusy, isFalse);
+        expect(controller.noticeIsError, isTrue);
+        expect(controller.notice, contains('No active Spotify device found'));
+        expect(controller.playback, isNull);
+        expect(controller.selectedDevice, isNull);
 
-      // The user opens Spotify on the phone: the same button now starts it.
-      backend.noDevices = false;
-      await controller.togglePlayback();
-      await _settle();
-      plays = backend.callsTo('/v1/me/player/play');
-      expect(plays, hasLength(2));
-      expect(plays.last.url.queryParameters['device_id'], 'phone-1');
-      expect(controller.noticeIsError, isFalse);
-      expect(controller.playback!.isPlaying, isTrue);
-      expect(controller.playback!.device!.name, 'Handy');
-    });
+        // The user opens Spotify on the phone: the same button now starts it.
+        backend.noDevices = false;
+        await controller.togglePlayback();
+        await _settle();
+        plays = backend.callsTo('/v1/me/player/play');
+        expect(plays, hasLength(2));
+        expect(plays.last.url.queryParameters['device_id'], 'phone-1');
+        expect(controller.noticeIsError, isFalse);
+        expect(controller.playback!.isPlaying, isTrue);
+        expect(controller.playback!.device!.name, 'Handy');
+      },
+    );
 
     test(
       'plays on the active device when the device list is unavailable',
@@ -2816,7 +2819,7 @@ void main() {
       },
     );
 
-    testWidgets('opens a playlist, searches in Rille and plays a track', (
+    testWidgets('opens a playlist, searches in MyCadence and plays a track', (
       tester,
     ) async {
       final backend = _FakeBackend();
@@ -2840,14 +2843,14 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(tileA),
-          matching: find.byTooltip('Search in Rille'),
+          matching: find.byTooltip('Search in MyCadence'),
         ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(search.query, 'Song A Artist A');
       expect(
-        find.text('Rille searches for “Song A Artist A”.'),
+        find.text('MyCadence searches for “Song A Artist A”.'),
         findsOneWidget,
       );
 
@@ -2925,7 +2928,7 @@ void main() {
       await _reveal(tester, find.text('Suchergebnis'));
       expect(find.text('Suchergebnis'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Search in Rille').first);
+      await tester.tap(find.byTooltip('Search in MyCadence').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(search.query, 'Suchergebnis Suchkünstler');

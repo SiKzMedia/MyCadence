@@ -111,7 +111,10 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
     final checked = info.lastChecked;
     final base = version == null
         ? tr('Helper ready.', 'Helfer bereit.')
-        : tr('Helper ready · version $version', 'Helfer bereit · Version $version');
+        : tr(
+            'Helper ready · version $version',
+            'Helfer bereit · Version $version',
+          );
     if (checked == null) return base;
     return tr(
       '$base · last checked on ${_formatDate(checked)}',
@@ -157,8 +160,8 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
           const SizedBox(height: 3),
           Text(
             tr(
-              'Search YouTube, paste links and play them right in Rille.',
-              'In YouTube suchen, Links einfügen und direkt in Rille abspielen.',
+              'Search YouTube, paste links and play them right in MyCadence.',
+              'In YouTube suchen, Links einfügen und direkt in MyCadence abspielen.',
             ),
             style: const TextStyle(
               fontFamily: AppText.family,
@@ -189,12 +192,12 @@ class _YoutubeHelperSectionState extends State<YoutubeHelperSection> {
                 child: Text(
                   android
                       ? tr(
-                          'The YouTube page uses the public YouTube page and needs internet, but no account. Rille plays videos in the embedded YouTube player; it needs the network connection and no helper. Equalizer and gapless playback apply to local tracks only.',
-                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Rille spielt Videos im eingebetteten YouTube-Player ab; er braucht die Netzwerkverbindung und braucht keinen Helfer. Equalizer und lückenlose Wiedergabe gelten nur für lokale Titel.',
+                          'The YouTube page uses the public YouTube page and needs internet, but no account. MyCadence plays videos in the embedded YouTube player; it needs the network connection and no helper. Equalizer and gapless playback apply to local tracks only.',
+                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. MyCadence spielt Videos im eingebetteten YouTube-Player ab; er braucht die Netzwerkverbindung und braucht keinen Helfer. Equalizer und lückenlose Wiedergabe gelten nur für lokale Titel.',
                         )
                       : tr(
-                          'The YouTube page uses the public YouTube page and needs internet, but no account. For the audio track, Rille downloads the yt-dlp helper once and keeps it up to date. Tracks you start there also appear under “Recently played”.',
-                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Für die Audiospur lädt Rille einmalig den Helfer yt-dlp herunter und hält ihn selbst aktuell. Titel, die du dort startest, erscheinen auch unter „Zuletzt gespielt“.',
+                          'The YouTube page uses the public YouTube page and needs internet, but no account. For the audio track, MyCadence downloads the yt-dlp helper once and keeps it up to date. Tracks you start there also appear under “Recently played”.',
+                          'Die Seite YouTube nutzt die öffentliche YouTube-Seite und braucht Internet, aber kein Konto. Für die Audiospur lädt MyCadence einmalig den Helfer yt-dlp herunter und hält ihn selbst aktuell. Titel, die du dort startest, erscheinen auch unter „Zuletzt gespielt“.',
                         ),
                   style: AppText.small.copyWith(height: 1.45),
                 ),

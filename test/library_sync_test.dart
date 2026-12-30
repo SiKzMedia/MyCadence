@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/models/play_stat.dart';
-import 'package:rille/models/playlist.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/library_sync.dart';
-import 'package:rille/state/playlist_controller.dart';
-import 'package:rille/state/sync_controller.dart';
+import 'package:mycadence/models/play_stat.dart';
+import 'package:mycadence/models/playlist.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/library_sync.dart';
+import 'package:mycadence/state/playlist_controller.dart';
+import 'package:mycadence/state/sync_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Track _track(String title) {
@@ -255,8 +255,25 @@ void main() {
     test('rejects foreign or broken documents', () {
       expect(SyncData.tryParse('kein json'), isNull);
       expect(SyncData.tryParse('{"app":"Andere","version":1}'), isNull);
-      expect(SyncData.tryParse('{"app":"Rille","version":99}'), isNull);
+      expect(SyncData.tryParse('{"app":"MyCadence","version":99}'), isNull);
       expect(SyncData.tryParse(jsonEncode(<String, Object>{})), isNull);
+    });
+
+    test('accepts a document written by a Rille build', () {
+      final data = SyncData(
+        favorites: const <String>['C:/a.mp3'],
+        recent: const <Track>[],
+        playlists: const <Playlist>[],
+        stats: const <String, PlayStat>{},
+      );
+      expect(data.encode(), contains('"app": "MyCadence"'));
+      final legacy = data.encode().replaceFirst(
+        '"app": "MyCadence"',
+        '"app": "Rille"',
+      );
+      final parsed = SyncData.tryParse(legacy);
+      expect(parsed, isNotNull);
+      expect(parsed!.favorites, <String>['C:/a.mp3']);
     });
   });
 
@@ -266,7 +283,7 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      temp = await Directory.systemTemp.createTemp('rille_sync_test_');
+      temp = await Directory.systemTemp.createTemp('mycadence_sync_test_');
       storage = AppStorage(supportDirectory: () async => temp);
     });
 
@@ -307,6 +324,37 @@ void main() {
       final remote = SyncData.tryParse(await file.readAsString())!;
       expect(remote.favorites, <String>['C:/a.mp3']);
       expect(remote.playlists.single.name, 'Liste');
+    });
+
+    test('reads and merges a sync file from a Rille build', () async {
+      final folder = Directory(p.join(temp.path, 'cloud'));
+      await folder.create();
+      await storage.saveFavorites(<String>['C:/a.mp3']);
+      final remote = SyncData(
+        favorites: const <String>['C:/b.mp3'],
+        recent: const <Track>[],
+        playlists: const <Playlist>[],
+        stats: const <String, PlayStat>{},
+      );
+      await File(p.join(folder.path, kLegacySyncFileName)).writeAsString(
+        remote.encode().replaceFirst('"app": "MyCadence"', '"app": "Rille"'),
+      );
+      final sync = SyncController(
+        storage: storage,
+        android: false,
+        pickDesktopFolder: () async => folder.path,
+        debounceDelay: Duration.zero,
+      );
+      addTearDown(sync.dispose);
+      await sync.initialize();
+      await sync.chooseFolder();
+      expect(sync.error, isNull);
+      expect((await storage.loadFavorites()).toSet(), <String>{
+        'C:/a.mp3',
+        'C:/b.mp3',
+      });
+      // From now on the merged state is written under the new file name.
+      expect(await File(p.join(folder.path, kSyncFileName)).exists(), isTrue);
     });
 
     test(
@@ -366,7 +414,7 @@ void main() {
       addTearDown(sync.dispose);
       await sync.initialize();
       await _waitForError(sync);
-      expect(sync.error, contains('not a Rille sync file'));
+      expect(sync.error, contains('not a MyCadence sync file'));
       expect(await storage.loadFavorites(), <String>['C:/a.mp3']);
     });
 
@@ -462,9 +510,9 @@ void main() {
     test('uses the Android bridge for picking and reading folders', () async {
       // Android folder addresses are content:// tree URIs.
       const tree =
-          'content://com.android.externalstorage.documents/tree/primary%3AMusic%2FRille';
+          'content://com.android.externalstorage.documents/tree/primary%3AMusic%2FMyCadence';
       await storage.saveFavorites(<String>['C:/a.mp3']);
-      const channel = MethodChannel('rille/sync_test');
+      const channel = MethodChannel('mycadence/sync_test');
       final sync = SyncController(
         storage: storage,
         android: true,
@@ -499,7 +547,7 @@ void main() {
       });
       await sync.initialize();
       await sync.chooseFolder();
-      expect(sync.folderLabel, 'Rille');
+      expect(sync.folderLabel, 'MyCadence');
       expect(sync.error, isNull);
       expect((await storage.loadFavorites()).toSet(), <String>{
         'C:/a.mp3',

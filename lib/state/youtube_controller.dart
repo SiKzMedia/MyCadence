@@ -59,7 +59,7 @@ class YoutubeController extends ChangeNotifier {
           _results = const <Track>[];
           _searching = false;
           _error = tr(
-            'Rille could not read this YouTube link.',
+            'MyCadence could not read this YouTube link.',
             'Diesen YouTube-Link konnte ich nicht lesen.',
           );
           _notify();

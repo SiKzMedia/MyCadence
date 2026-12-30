@@ -1,4 +1,4 @@
-package de.rille.rille
+package de.mycadence.mycadence
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -94,8 +94,8 @@ class _FolderDialogState extends State<FolderDialog> {
                               const SizedBox(height: 6),
                               Text(
                                 tr(
-                                  'Rille only reads from your device. Your files stay unchanged.',
-                                  'Rille liest nur von deinem Gerät. Deine Dateien bleiben unverändert.',
+                                  'MyCadence only reads from your device. Your files stay unchanged.',
+                                  'MyCadence liest nur von deinem Gerät. Deine Dateien bleiben unverändert.',
                                 ),
                                 style: AppText.small,
                               ),

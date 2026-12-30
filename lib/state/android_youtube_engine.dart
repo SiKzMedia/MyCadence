@@ -10,7 +10,7 @@ import '../core/l10n.dart';
 import 'playback_engine.dart';
 
 /// Prefix of the pseudo URL that sends YouTube tracks to the embedded player.
-const String kYoutubePseudoUrlPrefix = 'rille-youtube:';
+const String kYoutubePseudoUrlPrefix = 'mycadence-youtube:';
 
 /// Resolver used on Android: the embedded YouTube player loads the video id
 /// itself, so no stream URL has to be extracted.
@@ -241,7 +241,7 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       )
-      ..addJavaScriptChannel('RilleYT', onMessageReceived: _onMessage)
+      ..addJavaScriptChannel('MyCadenceYT', onMessageReceived: _onMessage)
       ..loadHtmlString(_playerHtml, baseUrl: 'https://www.youtube.com');
     unawaited(_configurePlatform());
   }
@@ -343,8 +343,8 @@ class WebViewYoutubePlayer implements YoutubeWebPlayer {
       _setPlaying(false);
       final text = (code == 101 || code == 150 || code == 100)
           ? tr(
-              'This YouTube video cannot play in Rille.',
-              'Dieses YouTube-Video lässt sich nicht in Rille abspielen.',
+              'This YouTube video cannot play in MyCadence.',
+              'Dieses YouTube-Video lässt sich nicht in MyCadence abspielen.',
             )
           : tr(
               'This YouTube video could not be played.',
@@ -434,7 +434,7 @@ var tick = null;
 var current = null;
 var wantPlay = false;
 function send(obj) {
-  try { RilleYT.postMessage(JSON.stringify(obj)); } catch (e) {}
+  try { MyCadenceYT.postMessage(JSON.stringify(obj)); } catch (e) {}
 }
 function now() {
   try { return player && player.getCurrentTime ? player.getCurrentTime() : 0; } catch (e) { return 0; }

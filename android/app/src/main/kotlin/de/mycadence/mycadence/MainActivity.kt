@@ -1,4 +1,4 @@
-package de.rille.rille
+package de.mycadence.mycadence
 
 import android.Manifest
 import android.app.Activity
@@ -19,9 +19,9 @@ import java.io.File
 import java.io.IOException
 
 class MainActivity : FlutterActivity() {
-    private val channelName = "rille/android"
-    private val mediaChannelName = "rille/media_notification"
-    private val syncChannelName = "rille/sync"
+    private val channelName = "mycadence/android"
+    private val mediaChannelName = "mycadence/media_notification"
+    private val syncChannelName = "mycadence/sync"
 
     /** Answers `ensureAudioAccess` once the system permission dialog closes. */
     private var pendingPermissionResult: MethodChannel.Result? = null
@@ -77,7 +77,7 @@ class MainActivity : FlutterActivity() {
                     } else {
                         val state = MediaNotificationState(
                             title = args["title"]?.toString()?.takeIf { it.isNotBlank() }
-                                ?: "Rille",
+                                ?: "MyCadence",
                             artist = args["artist"]?.toString() ?: "",
                             album = args["album"]?.toString() ?: "",
                             playing = args["playing"] == true,
@@ -181,18 +181,18 @@ class MainActivity : FlutterActivity() {
         }
 
     private fun imagesPermissionAsked(): Boolean =
-        getSharedPreferences("rille", Context.MODE_PRIVATE)
+        getSharedPreferences("mycadence", Context.MODE_PRIVATE)
             .getBoolean("imagesPermissionAsked", false)
 
     private fun markImagesPermissionAsked() {
-        getSharedPreferences("rille", Context.MODE_PRIVATE)
+        getSharedPreferences("mycadence", Context.MODE_PRIVATE)
             .edit()
             .putBoolean("imagesPermissionAsked", true)
             .apply()
     }
 
     /**
-     * Answers whether Rille may read audio files. Shows the system permission
+     * Answers whether MyCadence may read audio files. Shows the system permission
      * dialog when needed; a denied dialog answers `false`, and the next call
      * asks again (or succeeds right away after the user allowed it in the
      * system settings). On Android 13 and newer the image permission is
@@ -429,8 +429,8 @@ class MainActivity : FlutterActivity() {
         result.success(uri.toString())
     }
 
-    /** Finds `rille-abgleich.json` inside the chosen sync folder, if present. */
-    private fun findSyncDocument(treeUri: Uri): Uri? {
+    /** Finds a named document inside the chosen sync folder, if present. */
+    private fun findSyncDocument(treeUri: Uri, fileName: String): Uri? {
         val resolver = contentResolver
         val parentId = DocumentsContract.getTreeDocumentId(treeUri)
         val childrenUri =
@@ -442,7 +442,7 @@ class MainActivity : FlutterActivity() {
         resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(1)
-                if (name == SYNC_FILE_NAME) {
+                if (name == fileName) {
                     return DocumentsContract.buildDocumentUriUsingTree(
                         treeUri,
                         cursor.getString(0)
@@ -455,7 +455,9 @@ class MainActivity : FlutterActivity() {
 
     private fun readSyncFile(folder: String): String? {
         val treeUri = Uri.parse(folder)
-        val document = findSyncDocument(treeUri) ?: return null
+        // Builds named Rille wrote the sync document under the old file name.
+        val document = findSyncDocument(treeUri, SYNC_FILE_NAME)
+            ?: findSyncDocument(treeUri, LEGACY_SYNC_FILE_NAME) ?: return null
         return contentResolver.openInputStream(document)?.use { stream ->
             stream.readBytes().toString(Charsets.UTF_8)
         }
@@ -464,7 +466,7 @@ class MainActivity : FlutterActivity() {
     private fun writeSyncFile(folder: String, content: String) {
         val resolver: ContentResolver = contentResolver
         val treeUri = Uri.parse(folder)
-        var document = findSyncDocument(treeUri)
+        var document = findSyncDocument(treeUri, SYNC_FILE_NAME)
         if (document == null) {
             val parentId = DocumentsContract.getTreeDocumentId(treeUri)
             val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
@@ -485,7 +487,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Folder paths of every music file in Android's media database. Rille scans
+     * Folder paths of every music file in Android's media database. MyCadence scans
      * these folders itself with the audio permission the user granted.
      */
     private fun audioFolders(): List<String> {
@@ -517,6 +519,7 @@ class MainActivity : FlutterActivity() {
         private const val IMAGES_PERMISSION_REQUEST = 43830
         private const val SYNC_FOLDER_REQUEST = 43831
         private const val MUSIC_FOLDER_REQUEST = 43832
-        private const val SYNC_FILE_NAME = "rille-abgleich.json"
+        private const val SYNC_FILE_NAME = "mycadence-abgleich.json"
+        private const val LEGACY_SYNC_FILE_NAME = "rille-abgleich.json"
     }
 }

@@ -7,7 +7,9 @@
 
 namespace window_state {
 
-std::wstring StateFilePath() {
+namespace {
+
+std::wstring AppDataFolder() {
   std::wstring base;
   PWSTR raw = nullptr;
   if (SUCCEEDED(::SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr,
@@ -20,9 +22,24 @@ std::wstring StateFilePath() {
     const DWORD length = ::GetEnvironmentVariableW(L"APPDATA", buffer, MAX_PATH);
     if (length > 0 && length < MAX_PATH) base.assign(buffer, length);
   }
+  return base;
+}
+
+// State file written by builds named "Rille"; read when the new file does not
+// exist yet so the window keeps its size and position after the rename.
+std::wstring LegacyStateFilePath() {
+  const std::wstring base = AppDataFolder();
   if (base.empty()) return std::wstring();
-  const std::wstring vendor_folder = base + L"\\de.rille";
-  const std::wstring folder = vendor_folder + L"\\Rille";
+  return base + L"\\de.rille\\Rille\\window.ini";
+}
+
+}  // namespace
+
+std::wstring StateFilePath() {
+  const std::wstring base = AppDataFolder();
+  if (base.empty()) return std::wstring();
+  const std::wstring vendor_folder = base + L"\\de.mycadence";
+  const std::wstring folder = vendor_folder + L"\\MyCadence";
   ::CreateDirectoryW(vendor_folder.c_str(), nullptr);
   ::CreateDirectoryW(folder.c_str(), nullptr);
   return folder + L"\\window.ini";
@@ -32,7 +49,13 @@ SavedPlacement Load() {
   SavedPlacement saved;
   const std::wstring path = StateFilePath();
   if (path.empty()) return saved;
-  std::wifstream file(path);
+  std::wifstream file;
+  file.open(path);
+  if (!file.is_open()) {
+    file.clear();
+    const std::wstring legacy = LegacyStateFilePath();
+    if (!legacy.empty()) file.open(legacy);
+  }
   if (!file.is_open()) return saved;
 
   bool has_left = false;

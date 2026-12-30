@@ -661,8 +661,8 @@ class SpotifyController extends ChangeNotifier {
   String? _premiumProblem() {
     if (freePlan) {
       return tr(
-        'Playback through Spotify requires Spotify Premium. You can still view playlists and search for tracks in Rille.',
-        'Wiedergabe über Spotify braucht Spotify Premium. Du kannst Playlists ansehen und Titel in Rille suchen.',
+        'Playback through Spotify requires Spotify Premium. You can still view playlists and search for tracks in MyCadence.',
+        'Wiedergabe über Spotify braucht Spotify Premium. Du kannst Playlists ansehen und Titel in MyCadence suchen.',
       );
     }
     return null;
@@ -858,7 +858,7 @@ class SpotifyController extends ChangeNotifier {
     );
   }
 
-  /// Cycles the repeat mode like Rille's own player: off, all, one.
+  /// Cycles the repeat mode like MyCadence's own player: off, all, one.
   Future<void> cycleRepeat() {
     final next = switch (_playback?.repeatMode ?? 'off') {
       'context' => 'track',

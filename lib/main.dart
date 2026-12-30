@@ -26,6 +26,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   if (Platform.isAndroid) _configureAndroidSystemBars();
+  await AppStorage.migrateLegacyName();
 
   final storage = AppStorage();
   final settings = SettingsController(storage: storage);
@@ -78,7 +79,7 @@ Future<void> main() async {
   unawaited(lastfm.initialize(player: player));
 
   runApp(
-    RilleApp(
+    MyCadenceApp(
       library: library,
       player: player,
       settings: settings,
@@ -91,7 +92,7 @@ Future<void> main() async {
   );
 }
 
-/// Draws Rille behind the transparent system bars and keeps their icons light.
+/// Draws MyCadence behind the transparent system bars and keeps their icons light.
 void _configureAndroidSystemBars() {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(

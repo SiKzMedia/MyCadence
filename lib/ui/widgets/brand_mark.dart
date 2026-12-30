@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 
-/// Rille's compact record-groove mark.
+/// MyCadence's compact record-groove mark.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 30});
 

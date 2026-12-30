@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Rille's dark canvas, shown while the Flutter UI starts. -->
-    <color name="rille_canvas">#FF080B09</color>
+    <!-- MyCadence's dark canvas, shown while the Flutter UI starts. -->
+    <color name="mycadence_canvas">#FF080B09</color>
 </resources>

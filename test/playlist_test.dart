@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/models/playlist.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/m3u_service.dart';
-import 'package:rille/state/playlist_controller.dart';
+import 'package:mycadence/models/playlist.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/m3u_service.dart';
+import 'package:mycadence/state/playlist_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Track _track(
@@ -245,7 +245,7 @@ void main() {
         expect(controller.playlists, hasLength(2));
 
         // Import from a real file with a relative entry.
-        final temp = await Directory.systemTemp.createTemp('rille_m3u');
+        final temp = await Directory.systemTemp.createTemp('mycadence_m3u');
         addTearDown(() => temp.delete(recursive: true));
         final betaPath = p.join(temp.path, 'Unterordner', 'Beta.mp3');
         final betaInTemp = _track('Beta', path: betaPath);
@@ -273,7 +273,9 @@ void main() {
       await controller.initialize();
       final alpha = _track('Alpha', artist: 'Ada');
       final youtube = _track('Clip', youtube: true);
-      final temp = await Directory.systemTemp.createTemp('rille_m3u_export');
+      final temp = await Directory.systemTemp.createTemp(
+        'mycadence_m3u_export',
+      );
       addTearDown(() => temp.delete(recursive: true));
 
       final mixed = await controller.create(

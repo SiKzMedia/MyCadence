@@ -5,18 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/cover_lookup_service.dart';
-import 'package:rille/services/library_scanner.dart';
-import 'package:rille/services/lyrics_service.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/state/playlist_controller.dart';
-import 'package:rille/ui/screens/discover_screen.dart';
-import 'package:rille/ui/widgets/lyrics_panel.dart';
-import 'package:rille/ui/widgets/mini_player.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/cover_lookup_service.dart';
+import 'package:mycadence/services/library_scanner.dart';
+import 'package:mycadence/services/lyrics_service.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/playlist_controller.dart';
+import 'package:mycadence/ui/screens/discover_screen.dart';
+import 'package:mycadence/ui/widgets/lyrics_panel.dart';
+import 'package:mycadence/ui/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -88,7 +88,9 @@ void main() {
       late final LibraryController library;
       late final List<Track> tracks;
       await tester.runAsync(() async {
-        temp = await Directory.systemTemp.createTemp('rille_discover_test_');
+        temp = await Directory.systemTemp.createTemp(
+          'mycadence_discover_test_',
+        );
         tracks = <Track>[
           _track(temp.path, 'Pop Lied', genre: 'Pop', year: 2024),
           _track(temp.path, 'Rock Lied', genre: 'Rock', year: 2023),

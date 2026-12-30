@@ -4,15 +4,15 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/core/l10n.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/youtube_service.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/state/youtube_controller.dart';
-import 'package:rille/ui/screens/youtube_screen.dart';
-import 'package:rille/ui/widgets/controls.dart';
-import 'package:rille/ui/widgets/youtube_helper_section.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/youtube_service.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/youtube_controller.dart';
+import 'package:mycadence/ui/screens/youtube_screen.dart';
+import 'package:mycadence/ui/widgets/controls.dart';
+import 'package:mycadence/ui/widgets/youtube_helper_section.dart';
 
 import 'support/fake_playback_engine.dart';
 
@@ -333,10 +333,7 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(
-      find.text('What do you want to hear on YouTube?'),
-      findsOneWidget,
-    );
+    expect(find.text('What do you want to hear on YouTube?'), findsOneWidget);
     expect(find.text('Lofi Beats'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'nujabes feather');
@@ -363,7 +360,7 @@ void main() {
     expect(engine.openedUrls, hasLength(1));
     expect(engine.openedUrls.single.url, 'https://audio.example/vid1');
     expect(engine.openedUrls.single.play, isTrue);
-    expect(find.text('Playing in Rille'), findsOneWidget);
+    expect(find.text('Playing in MyCadence'), findsOneWidget);
   });
 
   testWidgets('YouTube page adds results to the top of the queue', (
@@ -415,10 +412,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(player.currentTrack?.title, 'Läuft schon');
     expect(player.upNext.map((t) => t.title), <String>['Zweites Lied']);
-    expect(
-      find.text('“Zweites Lied” is now in the queue.'),
-      findsOneWidget,
-    );
+    expect(find.text('“Zweites Lied” is now in the queue.'), findsOneWidget);
 
     await tester.tap(addButtons.first);
     await tester.pump();
@@ -594,7 +588,7 @@ void main() {
       addTearDown(controller.dispose);
 
       await controller.search('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-      expect(controller.error, 'Rille could not read this YouTube link.');
+      expect(controller.error, 'MyCadence could not read this YouTube link.');
       expect(controller.results, isEmpty);
       expect(controller.searching, isFalse);
 
@@ -715,10 +709,7 @@ void main() {
         find.textContaining('Helper ready · version 2026.12.21'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('last checked on 12/28/2026'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('last checked on 12/28/2026'), findsOneWidget);
 
       provider.helperInfoValue = YoutubeHelperInfo(
         ready: true,
@@ -773,10 +764,7 @@ void main() {
         find.text('The helper is loaded on the first play.'),
         findsOneWidget,
       );
-      expect(
-        find.widgetWithText(PillButton, 'Update now'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(PillButton, 'Update now'), findsOneWidget);
     });
 
     testWidgets('shows the helper status in German after switching', (

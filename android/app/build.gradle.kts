@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "de.rille.rille"
+    namespace = "de.mycadence.mycadence"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.rille.rille"
+        applicationId = "de.mycadence.mycadence"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

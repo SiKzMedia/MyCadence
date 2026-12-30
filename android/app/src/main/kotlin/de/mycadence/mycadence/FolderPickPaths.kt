@@ -1,4 +1,4 @@
-package de.rille.rille
+package de.mycadence.mycadence
 
 /**
  * Maps a folder picked in Android's system folder picker to a readable folder
@@ -10,7 +10,7 @@ internal object FolderPickPaths {
     private const val RAW_PREFIX = "raw:"
 
     sealed interface Result {
-        /** A folder Rille can scan. */
+        /** A folder MyCadence can scan. */
         data class Folder(val path: String) : Result
 
         /** The top of the internal storage or an SD card. */

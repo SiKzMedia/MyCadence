@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/models/spotify.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/local_playlist_builder.dart';
+import 'package:mycadence/models/spotify.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/local_playlist_builder.dart';
 
 SpotifyTrack _spotify(String title, List<String> artists) {
   return SpotifyTrack(

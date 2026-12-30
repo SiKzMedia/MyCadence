@@ -19,7 +19,7 @@ class YoutubeException implements Exception {
   String toString() => message;
 }
 
-/// What Rille knows about the local yt-dlp helper.
+/// What MyCadence knows about the local yt-dlp helper.
 class YoutubeHelperInfo {
   const YoutubeHelperInfo({
     required this.ready,
@@ -297,7 +297,9 @@ class YoutubeService implements YoutubeProvider {
     final id = videoId.trim();
     if (!_bareVideoIdPattern.hasMatch(id)) return null;
     if (_disposed) {
-      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
+      throw YoutubeException(
+        tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'),
+      );
     }
     final watch = Uri.https('www.youtube.com', '/watch', <String, String>{
       'v': id,
@@ -346,7 +348,7 @@ class YoutubeService implements YoutubeProvider {
       if (track == null) {
         throw YoutubeException(
           tr(
-            'Rille could not read this YouTube link.',
+            'MyCadence could not read this YouTube link.',
             'Diesen YouTube-Link konnte ich nicht lesen.',
           ),
         );
@@ -385,7 +387,7 @@ class YoutubeService implements YoutubeProvider {
     } catch (_) {
       throw YoutubeException(
         tr(
-          'Rille could not read this YouTube link.',
+          'MyCadence could not read this YouTube link.',
           'Diesen YouTube-Link konnte ich nicht lesen.',
         ),
       );
@@ -444,7 +446,9 @@ class YoutubeService implements YoutubeProvider {
   @override
   Future<String> resolveAudioUrl(String videoId, {bool refresh = false}) async {
     if (_disposed) {
-      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
+      throw YoutubeException(
+        tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'),
+      );
     }
     final cached = _streamCache[videoId];
     if (!refresh &&
@@ -488,7 +492,9 @@ class YoutubeService implements YoutubeProvider {
   Future<String> _extractWithHelper(String videoId) async {
     final helper = await _ensureHelper();
     if (_disposed) {
-      throw YoutubeException(tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'));
+      throw YoutubeException(
+        tr('YouTube is not available.', 'YouTube ist nicht verfügbar.'),
+      );
     }
     final watchUrl = 'https://www.youtube.com/watch?v=$videoId';
     try {
@@ -693,7 +699,7 @@ class YoutubeService implements YoutubeProvider {
       await _stampFile(executable)
           .writeAsString(helperDayStamp(DateTime.now()), flush: true);
     } catch (_) {
-      // A missing stamp only means Rille checks again on the next start.
+      // A missing stamp only means MyCadence checks again on the next start.
     }
   }
 

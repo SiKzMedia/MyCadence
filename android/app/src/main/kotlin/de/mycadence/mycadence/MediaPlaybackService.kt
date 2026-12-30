@@ -1,4 +1,4 @@
-package de.rille.rille
+package de.mycadence.mycadence
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -73,7 +73,7 @@ object MediaNotificationBridge {
  * Foreground service that keeps local playback alive in the background and
  * shows the media notification with previous, play/pause and next. It also
  * handles the phone's audio rules: calls, navigation and other apps pause or
- * duck Rille, and unplugging headphones pauses playback.
+ * duck MyCadence, and unplugging headphones pauses playback.
  */
 class MediaPlaybackService : Service() {
     private lateinit var session: MediaSession
@@ -104,7 +104,7 @@ class MediaPlaybackService : Service() {
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 // A call or another short interruption: pause and resume later.
-                // Only while playing; an idle Rille just ignores the event.
+                // Only while playing; an idle MyCadence just ignores the event.
                 if (MediaNotificationBridge.state?.playing == true) {
                     focusLostTransient = true
                     resumeOnFocusGain = true
@@ -112,7 +112,7 @@ class MediaPlaybackService : Service() {
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                // Navigation prompts and short sounds: just turn Rille down.
+                // Navigation prompts and short sounds: just turn MyCadence down.
                 if (MediaNotificationBridge.state?.playing == true && !ducked) {
                     ducked = true
                     MediaNotificationBridge.sendCommand("duck")
@@ -149,7 +149,7 @@ class MediaPlaybackService : Service() {
         super.onCreate()
         instance = this
         createChannel(MediaNotificationBridge.state?.german == true)
-        session = MediaSession(this, "Rille").apply {
+        session = MediaSession(this, "MyCadence").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = MediaNotificationBridge.sendCommand("play")
                 override fun onPause() = MediaNotificationBridge.sendCommand("pause")
@@ -334,7 +334,7 @@ class MediaPlaybackService : Service() {
             Notification.Builder(this)
         }
         builder
-            .setSmallIcon(R.drawable.ic_stat_rille)
+            .setSmallIcon(R.drawable.ic_stat_mycadence)
             .setContentTitle(state.title)
             .setContentText(state.artist)
             .setSubText(state.album.takeIf { it.isNotEmpty() && it != state.artist })
@@ -466,17 +466,17 @@ class MediaPlaybackService : Service() {
     }
 
     companion object {
-        const val CHANNEL_ID = "rille_playback"
+        const val CHANNEL_ID = "mycadence_playback"
         const val NOTIFICATION_ID = 43828
 
-        const val ACTION_UPDATE = "de.rille.rille.action.UPDATE"
-        const val ACTION_TOGGLE = "de.rille.rille.action.TOGGLE"
-        const val ACTION_PLAY = "de.rille.rille.action.PLAY"
-        const val ACTION_PAUSE = "de.rille.rille.action.PAUSE"
-        const val ACTION_NEXT = "de.rille.rille.action.NEXT"
-        const val ACTION_PREVIOUS = "de.rille.rille.action.PREVIOUS"
-        const val ACTION_STOP = "de.rille.rille.action.STOP"
-        const val ACTION_DISMISS = "de.rille.rille.action.DISMISS"
+        const val ACTION_UPDATE = "de.mycadence.mycadence.action.UPDATE"
+        const val ACTION_TOGGLE = "de.mycadence.mycadence.action.TOGGLE"
+        const val ACTION_PLAY = "de.mycadence.mycadence.action.PLAY"
+        const val ACTION_PAUSE = "de.mycadence.mycadence.action.PAUSE"
+        const val ACTION_NEXT = "de.mycadence.mycadence.action.NEXT"
+        const val ACTION_PREVIOUS = "de.mycadence.mycadence.action.PREVIOUS"
+        const val ACTION_STOP = "de.mycadence.mycadence.action.STOP"
+        const val ACTION_DISMISS = "de.mycadence.mycadence.action.DISMISS"
 
         private const val REQUEST_PREVIOUS = 1
         private const val REQUEST_TOGGLE = 2

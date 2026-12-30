@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/state/android_youtube_engine.dart';
+import 'package:mycadence/state/android_youtube_engine.dart';
 
 import 'support/fake_playback_engine.dart';
 
@@ -97,11 +97,11 @@ void main() {
   test('resolver returns a pseudo URL for the embedded player', () async {
     expect(
       await androidYoutubeResolver('abc123XYZ'),
-      'rille-youtube:abc123XYZ',
+      'mycadence-youtube:abc123XYZ',
     );
     expect(
       await androidYoutubeResolver('abc123XYZ', refresh: true),
-      'rille-youtube:abc123XYZ',
+      'mycadence-youtube:abc123XYZ',
     );
   });
 

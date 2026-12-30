@@ -37,7 +37,7 @@ class AndroidMediaNotificationState {
 /// is passed explicitly.
 class AndroidMediaNotification {
   AndroidMediaNotification({MethodChannel? channel, bool? enabled})
-    : _channel = channel ?? const MethodChannel('rille/media_notification'),
+    : _channel = channel ?? const MethodChannel('mycadence/media_notification'),
       _enabled = enabled ?? Platform.isAndroid;
 
   final MethodChannel _channel;
@@ -81,7 +81,7 @@ class AndroidMediaNotification {
   }
 
   /// Shows or updates the notification. The first time playback starts on
-  /// Android 13 and newer, Rille also asks for the notification permission.
+  /// Android 13 and newer, MyCadence also asks for the notification permission.
   Future<void> update(AndroidMediaNotificationState state) async {
     if (!_enabled) return;
     if (state.playing && !_askedNotificationPermission) {

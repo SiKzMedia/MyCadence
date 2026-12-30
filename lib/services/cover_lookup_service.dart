@@ -53,7 +53,7 @@ class CoverLookupService {
     _client = null;
   }
 
-  static const String _userAgent = 'Rille/1.0 (local music player)';
+  static const String _userAgent = 'MyCadence/1.0 (local music player)';
 
   /// Returns the cover image bytes or `null` when no plausible match exists.
   ///

@@ -277,7 +277,7 @@ class Sidebar extends StatelessWidget {
         const SizedBox(width: 10),
         const Expanded(
           child: Text(
-            'Rille',
+            'MyCadence',
             style: TextStyle(
               fontFamily: AppText.family,
               fontSize: 24,

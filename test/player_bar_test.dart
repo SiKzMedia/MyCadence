@@ -5,22 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
-import 'package:rille/app.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/spotify.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/spotify_service.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/navigation_controller.dart';
-import 'package:rille/state/playback_source_controller.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/state/playlist_controller.dart';
-import 'package:rille/state/settings_controller.dart';
-import 'package:rille/state/spotify_controller.dart';
-import 'package:rille/ui/widgets/controls.dart';
-import 'package:rille/ui/widgets/now_playing_view.dart';
-import 'package:rille/ui/widgets/player_bar.dart';
+import 'package:mycadence/app.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/spotify.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/spotify_service.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/navigation_controller.dart';
+import 'package:mycadence/state/playback_source_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/playlist_controller.dart';
+import 'package:mycadence/state/settings_controller.dart';
+import 'package:mycadence/state/spotify_controller.dart';
+import 'package:mycadence/ui/widgets/controls.dart';
+import 'package:mycadence/ui/widgets/now_playing_view.dart';
+import 'package:mycadence/ui/widgets/player_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -371,7 +371,7 @@ _pumpShell(WidgetTester tester, _FakeSpotifyApi api) async {
   late final PlayerController player;
   late final SpotifyController spotify;
   await tester.runAsync(() async {
-    temp = await Directory.systemTemp.createTemp('rille_bar_test_');
+    temp = await Directory.systemTemp.createTemp('mycadence_bar_test_');
     storage = AppStorage(supportDirectory: () async => temp);
     library = LibraryController(
       storage: storage,
@@ -380,7 +380,7 @@ _pumpShell(WidgetTester tester, _FakeSpotifyApi api) async {
     );
     addTearDown(library.dispose);
     await library.initialize();
-    // RilleApp hands settings and playlists to providers that dispose them,
+    // MyCadenceApp hands settings and playlists to providers that dispose them,
     // and the same for Spotify.
     settings = SettingsController(storage: storage);
     await settings.initialize();
@@ -402,7 +402,7 @@ _pumpShell(WidgetTester tester, _FakeSpotifyApi api) async {
   await tester.binding.setSurfaceSize(const Size(1280, 800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    RilleApp(
+    MyCadenceApp(
       library: library,
       player: player,
       settings: settings,
@@ -459,7 +459,7 @@ void main() {
       expect(source.showsSpotify, isFalse);
       expect(notifications, 0);
 
-      // Spotify starts while Rille is idle: the bar follows Spotify.
+      // Spotify starts while MyCadence is idle: the bar follows Spotify.
       source.update(
         spotifyConnected: true,
         spotifyPlaying: true,
@@ -468,7 +468,7 @@ void main() {
       expect(source.showsSpotify, isTrue);
       expect(notifications, 1);
 
-      // Local playback starts: the bar goes back to Rille.
+      // Local playback starts: the bar goes back to MyCadence.
       source.update(
         spotifyConnected: true,
         spotifyPlaying: true,
@@ -477,7 +477,7 @@ void main() {
       expect(source.source, PlaybackSource.local);
       expect(source.showsSpotify, isFalse);
 
-      // Spotify starting again does not steal the bar while Rille plays.
+      // Spotify starting again does not steal the bar while MyCadence plays.
       source.update(
         spotifyConnected: true,
         spotifyPlaying: false,
@@ -490,7 +490,7 @@ void main() {
       );
       expect(source.showsSpotify, isFalse);
 
-      // Rille stops and Spotify starts: the bar follows Spotify again.
+      // MyCadence stops and Spotify starts: the bar follows Spotify again.
       source.update(
         spotifyConnected: true,
         spotifyPlaying: false,
@@ -503,8 +503,8 @@ void main() {
       );
       expect(source.showsSpotify, isTrue);
 
-      // When Spotify playback disappears and Rille has a track, the bar
-      // returns to Rille. An empty Spotify pane picked by hand stays.
+      // When Spotify playback disappears and MyCadence has a track, the bar
+      // returns to MyCadence. An empty Spotify pane picked by hand stays.
       source.update(
         spotifyConnected: true,
         spotifyPlaying: false,
@@ -531,7 +531,7 @@ void main() {
         );
       expect(source.showsSpotify, isTrue);
 
-      // Disconnecting Spotify returns the bar to Rille.
+      // Disconnecting Spotify returns the bar to MyCadence.
       source.update(
         spotifyConnected: false,
         spotifyPlaying: false,
@@ -650,7 +650,7 @@ void main() {
       await _settleUi(tester);
       expect(api.lastSeek, const Duration(milliseconds: 90000));
 
-      // Back to Rille's own player.
+      // Back to MyCadence's own player.
       await tester.tap(find.byKey(const Key('player-source-local')));
       await _settleUi(tester);
       expect(source.showsSpotify, isFalse);
@@ -891,7 +891,7 @@ void main() {
       expect(spotify.playback!.isPlaying, isFalse);
       expect(tester.takeException(), isNull);
 
-      // Back to Rille's own player, then to Spotify again.
+      // Back to MyCadence's own player, then to Spotify again.
       await tester.tap(find.byKey(const Key('player-source-toggle')));
       await _settleUi(tester);
       expect(source.showsSpotify, isFalse);
@@ -941,7 +941,7 @@ void main() {
         await _settleUi(tester);
         expect(find.text('Song A'), findsOneWidget);
 
-        // Rille plays a local track: the bar switches to Rille's player.
+        // MyCadence plays a local track: the bar switches to MyCadence's player.
         await player.playTracks(<Track>[
           _localTrack(p.join(shell.tempPath, 'Lied.mp3')),
         ]);
@@ -950,7 +950,7 @@ void main() {
         expect(find.text('Song A'), findsNothing);
         expect(find.byTooltip('Open queue'), findsOneWidget);
 
-        // Rille pauses: the bar stays with Rille's player.
+        // MyCadence pauses: the bar stays with MyCadence's player.
         await player.togglePlay();
         await _settleUi(tester);
         expect(find.text('Lied'), findsOneWidget);
@@ -1061,7 +1061,7 @@ void main() {
       await _settleUi(tester);
       expect(spotify.playback, isNull);
 
-      // Rille plays local music; the bar shows Rille's player.
+      // MyCadence plays local music; the bar shows MyCadence's player.
       await player.playTracks(<Track>[
         _localTrack(p.join(shell.tempPath, 'Lied.mp3')),
       ]);
@@ -1069,7 +1069,7 @@ void main() {
       expect(player.playing, isTrue);
       expect(find.text('Lied'), findsOneWidget);
 
-      // The user switches the bar to Spotify and starts it there: Rille's
+      // The user switches the bar to Spotify and starts it there: MyCadence's
       // own playback stops so both never play at the same time.
       await tester.tap(find.byKey(const Key('player-source-spotify')));
       await _settleUi(tester);
@@ -1455,7 +1455,7 @@ void main() {
     });
 
     testWidgets(
-      'the local cover keeps showing Rille\'s playback while Spotify is connected',
+      'the local cover keeps showing MyCadence\'s playback while Spotify is connected',
       (tester) async {
         final api = _FakeSpotifyApi();
         final spotify = await _connect(api);

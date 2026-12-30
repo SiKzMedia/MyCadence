@@ -3,13 +3,13 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/album.dart';
-import 'package:rille/models/artist.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/ui/widgets/album_card.dart';
-import 'package:rille/ui/widgets/artist_card.dart';
-import 'package:rille/ui/widgets/seek_row.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/album.dart';
+import 'package:mycadence/models/artist.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/ui/widgets/album_card.dart';
+import 'package:mycadence/ui/widgets/artist_card.dart';
+import 'package:mycadence/ui/widgets/seek_row.dart';
 
 Track _track(String title) {
   final slug = title.toLowerCase();

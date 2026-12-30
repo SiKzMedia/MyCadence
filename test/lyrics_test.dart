@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/services/lyrics_service.dart';
+import 'package:mycadence/services/lyrics_service.dart';
 
 void main() {
   group('parseLyrics', () {
@@ -59,7 +59,7 @@ void main() {
 
   group('LyricsService', () {
     test('loads a sidecar .lrc file next to the audio file', () async {
-      final dir = await Directory.systemTemp.createTemp('rille_lyrics_');
+      final dir = await Directory.systemTemp.createTemp('mycadence_lyrics_');
       addTearDown(() => dir.delete(recursive: true));
       final audio = File(p.join(dir.path, 'song.mp3'));
       await audio.writeAsBytes(<int>[0, 1, 2, 3]);
@@ -76,7 +76,7 @@ void main() {
     });
 
     test('falls back to a .txt sidecar for plain lyrics', () async {
-      final dir = await Directory.systemTemp.createTemp('rille_lyrics_');
+      final dir = await Directory.systemTemp.createTemp('mycadence_lyrics_');
       addTearDown(() => dir.delete(recursive: true));
       final audio = File(p.join(dir.path, 'song.mp3'));
       await audio.writeAsBytes(<int>[0, 1, 2]);
@@ -90,7 +90,7 @@ void main() {
     });
 
     test('returns null when no lyrics exist', () async {
-      final dir = await Directory.systemTemp.createTemp('rille_lyrics_');
+      final dir = await Directory.systemTemp.createTemp('mycadence_lyrics_');
       addTearDown(() => dir.delete(recursive: true));
       final audio = File(p.join(dir.path, 'song.mp3'));
       await audio.writeAsBytes(<int>[0, 1, 2]);

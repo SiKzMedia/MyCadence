@@ -22,7 +22,7 @@ import 'layout_utils.dart';
 
 /// Native Spotify page: playlists, favourites, search and remote control.
 ///
-/// Rille cannot play Spotify audio itself (Spotify streams are protected), so
+/// MyCadence cannot play Spotify audio itself (Spotify streams are protected), so
 /// this page controls the playback in the Spotify app on a Connect device.
 class SpotifyScreen extends StatefulWidget {
   const SpotifyScreen({super.key});
@@ -115,7 +115,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     _searchFocus.requestFocus();
   }
 
-  void _searchInRille(SpotifyTrack track) {
+  void _searchInMyCadence(SpotifyTrack track) {
     try {
       context.read<LibrarySearchController>().update(track.searchQuery);
     } catch (_) {
@@ -124,15 +124,15 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
     showAppSnack(
       context,
       tr(
-        'Rille searches for “${track.searchQuery}”.',
-        'Rille sucht nach „${track.searchQuery}“.',
+        'MyCadence searches for “${track.searchQuery}”.',
+        'MyCadence sucht nach „${track.searchQuery}“.',
       ),
     );
   }
 
   /// Finds the tracks of [playlist] in the local library and saves them as a
-  /// Rille playlist. Tracks that are missing are named in the message.
-  Future<void> _saveAsRillePlaylist(
+  /// MyCadence playlist. Tracks that are missing are named in the message.
+  Future<void> _saveAsMyCadencePlaylist(
     SpotifyController spotify,
     SpotifyPlaylist playlist,
   ) async {
@@ -227,8 +227,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       );
     }
     return tr(
-      'Connect your own Spotify account and use playlists, favorites and search directly in Rille.',
-      'Eigenes Spotify-Konto verbinden und Playlists, Favoriten und Suche direkt in Rille nutzen.',
+      'Connect your own Spotify account and use playlists, favorites and search directly in MyCadence.',
+      'Eigenes Spotify-Konto verbinden und Playlists, Favoriten und Suche direkt in MyCadence nutzen.',
     );
   }
 
@@ -289,8 +289,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
                 'Warte auf die Anmeldung im Browser …',
               ),
               message: tr(
-                'Sign in to Spotify in the browser window that opened. Rille signs you in automatically afterwards.',
-                'Melde dich im geöffneten Browserfenster bei Spotify an. Rille meldet dich danach automatisch an.',
+                'Sign in to Spotify in the browser window that opened. MyCadence signs you in automatically afterwards.',
+                'Melde dich im geöffneten Browserfenster bei Spotify an. MyCadence meldet dich danach automatisch an.',
               ),
               actionLabel: tr('Cancel', 'Abbrechen'),
               actionIcon: Icons.close_rounded,
@@ -327,8 +327,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
             addBox(
               _NoticeBanner(
                 text: tr(
-                  'Spotify Free: you can view playlists, search and look up tracks in Rille. Playback control requires Spotify Premium.',
-                  'Spotify Free: Du kannst Playlists ansehen, suchen und Titel in Rille suchen. Für die Wiedergabe-Steuerung brauchst du Spotify Premium.',
+                  'Spotify Free: you can view playlists, search and look up tracks in MyCadence. Playback control requires Spotify Premium.',
+                  'Spotify Free: Du kannst Playlists ansehen, suchen und Titel in MyCadence suchen. Für die Wiedergabe-Steuerung brauchst du Spotify Premium.',
                 ),
                 isError: false,
               ),
@@ -436,8 +436,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
                 'Spotify-Konto wird geladen …',
               ),
               message: tr(
-                'Rille fetches your profile, playlists and favorites.',
-                'Rille holt dein Profil, deine Playlists und deine Favoriten.',
+                'MyCadence fetches your profile, playlists and favorites.',
+                'MyCadence holt dein Profil, deine Playlists und deine Favoriten.',
               ),
             ),
           );
@@ -479,8 +479,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           icon: Icons.queue_music_rounded,
           title: tr('No playlists found', 'Keine Playlists gefunden'),
           message: tr(
-            'Your Spotify account has no playlists that Rille can read. Create a playlist in Spotify or follow one.',
-            'In deinem Spotify-Konto gibt es keine Playlists, die Rille lesen darf. Lege in Spotify eine Playlist an oder folge einer anderen.',
+            'Your Spotify account has no playlists that MyCadence can read. Create a playlist in Spotify or follow one.',
+            'In deinem Spotify-Konto gibt es keine Playlists, die MyCadence lesen darf. Lege in Spotify eine Playlist an oder folge einer anderen.',
           ),
           actionLabel: tr('Refresh', 'Aktualisieren'),
           actionIcon: Icons.refresh_rounded,
@@ -646,8 +646,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           icon: Icons.search_rounded,
           title: tr('Search Spotify for tracks', 'Titel auf Spotify suchen'),
           message: tr(
-            'Search for songs, artists or albums. You can play every result on Spotify or look it up in your Rille library.',
-            'Suche nach Songs, Künstlern oder Alben. Jeden Treffer kannst du auf Spotify abspielen oder in deiner Rille-Bibliothek suchen.',
+            'Search for songs, artists or albums. You can play every result on Spotify or look it up in your MyCadence library.',
+            'Suche nach Songs, Künstlern oder Alben. Jeden Treffer kannst du auf Spotify abspielen oder in deiner MyCadence-Bibliothek suchen.',
           ),
         ),
         fill: false,
@@ -786,8 +786,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
               spinner: true,
               title: tr('Loading tracks…', 'Titel werden geladen …'),
               message: tr(
-                'Rille fetches the tracks of this playlist from Spotify.',
-                'Rille holt die Titel dieser Playlist von Spotify.',
+                'MyCadence fetches the tracks of this playlist from Spotify.',
+                'MyCadence holt die Titel dieser Playlist von Spotify.',
               ),
             ),
           ),
@@ -812,8 +812,8 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
               icon: Icons.music_off_rounded,
               title: tr('No playable tracks', 'Keine abspielbaren Titel'),
               message: tr(
-                'This playlist has no tracks that Rille can show or play. Local files and podcast episodes are skipped.',
-                'Diese Playlist enthält keine Titel, die Rille anzeigen oder abspielen kann. Lokale Dateien und Podcast-Folgen werden übersprungen.',
+                'This playlist has no tracks that MyCadence can show or play. Local files and podcast episodes are skipped.',
+                'Diese Playlist enthält keine Titel, die MyCadence anzeigen oder abspielen kann. Lokale Dateien und Podcast-Folgen werden übersprungen.',
               ),
             ),
           ),
@@ -940,11 +940,11 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
               : () => unawaited(spotify.playPlaylist(playlist)),
         ),
         PillButton(
-          label: tr('Search in Rille', 'In Rille suchen'),
+          label: tr('Search in MyCadence', 'In MyCadence suchen'),
           icon: Icons.search_rounded,
           dense: true,
           primary: false,
-          onPressed: () => _searchInRille(
+          onPressed: () => _searchInMyCadence(
             SpotifyTrack(
               id: playlist.id,
               uri: playlist.uri,
@@ -961,13 +961,16 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           key: const ValueKey<String>('spotify-save-local'),
           label: _savingPlaylist
               ? tr('Saving…', 'Speichert …')
-              : tr('Save as Rille playlist', 'Als Rille-Liste speichern'),
+              : tr(
+                  'Save as MyCadence playlist',
+                  'Als MyCadence-Liste speichern',
+                ),
           icon: Icons.playlist_add_rounded,
           dense: true,
           primary: false,
           onPressed: _savingPlaylist || spotify.playlistLoading || empty
               ? null
-              : () => unawaited(_saveAsRillePlaylist(spotify, playlist)),
+              : () => unawaited(_saveAsMyCadencePlaylist(spotify, playlist)),
         ),
       ],
     );
@@ -1055,7 +1058,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
       busy: spotify.commandBusy,
       onPlay: () => unawaited(spotify.playTrack(track, queue: queue)),
       onPause: () => unawaited(spotify.pausePlayback()),
-      onSearch: () => _searchInRille(track),
+      onSearch: () => _searchInMyCadence(track),
     );
   }
 }
@@ -1173,8 +1176,8 @@ class _SetupCard extends StatelessWidget {
             number: 3,
             child: Text(
               tr(
-                'Copy the Client ID from the app settings and paste it here. Rille does not need a client secret.',
-                'Kopiere die Client-ID aus den App-Einstellungen und füge sie hier ein. Ein Client-Secret braucht Rille nicht.',
+                'Copy the Client ID from the app settings and paste it here. MyCadence does not need a client secret.',
+                'Kopiere die Client-ID aus den App-Einstellungen und füge sie hier ein. Ein Client-Secret braucht MyCadence nicht.',
               ),
               style: AppText.body.copyWith(fontSize: 13.5),
             ),
@@ -1270,8 +1273,8 @@ class _SetupFootnote extends StatelessWidget {
         Expanded(
           child: Text(
             tr(
-              'Rille uses the official Spotify Web API with your own free developer access. Sign-in runs in your browser via accounts.spotify.com; Rille stores only the Client ID and sign-in token on this computer. The app stays in Development Mode – there you can allow the Spotify accounts under “User Management” that may use Rille.',
-              'Rille nutzt die offizielle Spotify-Web-API mit deinem eigenen kostenlosen Entwickler-Zugang. Deine Anmeldung läuft im Browser über accounts.spotify.com; Rille speichert nur Client-ID und Anmelde-Token auf diesem Computer. Die App bleibt im Entwicklungsmodus – dort kannst du unter „User Management“ die Spotify-Konten freigeben, die Rille nutzen dürfen.',
+              'MyCadence uses the official Spotify Web API with your own free developer access. Sign-in runs in your browser via accounts.spotify.com; MyCadence stores only the Client ID and sign-in token on this computer. The app stays in Development Mode – there you can allow the Spotify accounts under “User Management” that may use MyCadence.',
+              'MyCadence nutzt die offizielle Spotify-Web-API mit deinem eigenen kostenlosen Entwickler-Zugang. Deine Anmeldung läuft im Browser über accounts.spotify.com; MyCadence speichert nur Client-ID und Anmelde-Token auf diesem Computer. Die App bleibt im Entwicklungsmodus – dort kannst du unter „User Management“ die Spotify-Konten freigeben, die MyCadence nutzen dürfen.',
             ),
             style: AppText.small.copyWith(fontSize: 11.5),
           ),
@@ -1325,8 +1328,8 @@ class _ConnectCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       tr(
-                        'Rille shows your playlists, favorites and search and controls playback in the Spotify app on your device.',
-                        'Rille zeigt deine Playlists, Favoriten und die Suche und steuert die Wiedergabe in der Spotify-App auf deinem Gerät.',
+                        'MyCadence shows your playlists, favorites and search and controls playback in the Spotify app on your device.',
+                        'MyCadence zeigt deine Playlists, Favoriten und die Suche und steuert die Wiedergabe in der Spotify-App auf deinem Gerät.',
                       ),
                       style: AppText.small,
                     ),
@@ -1442,8 +1445,8 @@ class _ConnectCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   tr(
-                    'Rille does not play Spotify tracks itself. The controls below use the active Spotify app on your phone, computer or speaker and require Spotify Premium; playlists, favorites and search also work with Spotify Free.',
-                    'Rille spielt Spotify-Titel nicht selbst ab. Die Steuerung unten nutzt die aktive Spotify-App auf Handy, Computer oder Lautsprecher und braucht Spotify Premium; Playlists, Favoriten und Suche funktionieren auch mit Spotify Free.',
+                    'MyCadence does not play Spotify tracks itself. The controls below use the active Spotify app on your phone, computer or speaker and require Spotify Premium; playlists, favorites and search also work with Spotify Free.',
+                    'MyCadence spielt Spotify-Titel nicht selbst ab. Die Steuerung unten nutzt die aktive Spotify-App auf Handy, Computer oder Lautsprecher und braucht Spotify Premium; Playlists, Favoriten und Suche funktionieren auch mit Spotify Free.',
                   ),
                   style: AppText.small.copyWith(fontSize: 11.5),
                 ),
@@ -1776,8 +1779,8 @@ class _NowPlayingCard extends StatelessWidget {
                           'Kein Spotify-Gerät gefunden. Öffne die Spotify-App auf deinem Handy oder Computer und drücke dann hier auf Abspielen.',
                         )
                       : tr(
-                          'Press play to start Spotify on your device. Rille shows the track here and can control it.',
-                          'Drücke Abspielen, um Spotify auf deinem Gerät zu starten. Rille zeigt den Titel dann hier an und kann ihn steuern.',
+                          'Press play to start Spotify on your device. MyCadence shows the track here and can control it.',
+                          'Drücke Abspielen, um Spotify auf deinem Gerät zu starten. MyCadence zeigt den Titel dann hier an und kann ihn steuern.',
                         ),
                   style: AppText.small,
                 ),
@@ -2260,7 +2263,7 @@ class _SpotifyTrackTile extends StatelessWidget {
                     const SizedBox(width: 4),
                     AppIconButton(
                       icon: Icons.search_rounded,
-                      tooltip: tr('Search in Rille', 'In Rille suchen'),
+                      tooltip: tr('Search in MyCadence', 'In MyCadence suchen'),
                       size: 36,
                       iconSize: 18,
                       onPressed: onSearch,

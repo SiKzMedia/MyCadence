@@ -22,7 +22,7 @@ Future<void> runSpotifyCommand(
     return;
   }
   // An expired sign-in ends the session without a notice: say why the
-  // command failed and the bar went back to Rille's player.
+  // command failed and the bar went back to MyCadence's player.
   final error = spotify.error;
   if (!spotify.isConnected && error != null) {
     showAppSnack(context, error, error: true);

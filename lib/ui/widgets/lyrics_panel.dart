@@ -234,8 +234,8 @@ class _LyricsPanelState extends State<LyricsPanel> {
             Text(
               isYouTube
                   ? tr(
-                      'Rille shows lyrics for local music with an .lrc file or a lyrics tag.',
-                      'Liedtexte zeigt Rille für lokale Musik mit .lrc-Datei oder Liedtext-Tag.',
+                      'MyCadence shows lyrics for local music with an .lrc file or a lyrics tag.',
+                      'Liedtexte zeigt MyCadence für lokale Musik mit .lrc-Datei oder Liedtext-Tag.',
                     )
                   : tr(
                       'Place an .lrc file with the same name next to the audio file, or store the text in the lyrics tag of the track.',

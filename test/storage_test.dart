@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/models/app_settings.dart';
-import 'package:rille/models/playback_session.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:mycadence/models/app_settings.dart';
+import 'package:mycadence/models/playback_session.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Track _track(String title, {String? youtubeId}) {
@@ -25,6 +29,26 @@ Track _track(String title, {String? youtubeId}) {
     imageUrl: youtubeId == null
         ? null
         : 'https://i.ytimg.com/vi/$youtubeId/hqdefault.jpg',
+  );
+}
+
+typedef _LegacyFolders = ({
+  Directory appData,
+  Directory legacy,
+  Directory target,
+});
+
+/// APPDATA tree with the old Rille folder and the new target folder path.
+Future<_LegacyFolders> _legacyFolders() async {
+  final root = await Directory.systemTemp.createTemp('mycadence_mig_');
+  addTearDown(() async {
+    if (await root.exists()) await root.delete(recursive: true);
+  });
+  final appData = Directory(p.join(root.path, 'AppData'))..createSync();
+  return (
+    appData: appData,
+    legacy: Directory(p.join(appData.path, 'de.rille', 'Rille')),
+    target: Directory(p.join(appData.path, 'de.mycadence', 'MyCadence')),
   );
 }
 
@@ -97,7 +121,7 @@ void main() {
 
       // Unknown enum names and broken JSON fall back to defaults/null.
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.rille.settings.v1':
+        'flutter.mycadence.settings.v1':
             '{"accent":"neon","coverShape":"oval","animationsEnabled":false}',
       });
       final fallback = await AppStorage().loadAppSettings();
@@ -106,7 +130,7 @@ void main() {
       expect(fallback.animationsEnabled, isFalse);
 
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.rille.settings.v1': 'kein json',
+        'flutter.mycadence.settings.v1': 'kein json',
       });
       expect(await AppStorage().loadAppSettings(), isNull);
     },
@@ -153,7 +177,7 @@ void main() {
     expect(await storage.loadSession(), isNull);
 
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'flutter.rille.session.v1': '{"version":9,"queue":[]}',
+      'flutter.mycadence.session.v1': '{"version":9,"queue":[]}',
     });
     expect(await AppStorage().loadSession(), isNull);
   });
@@ -176,7 +200,7 @@ void main() {
     expect(await storage.loadRecentTracks(), isEmpty);
 
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'flutter.rille.recentTracks.v1': 'kaputt',
+      'flutter.mycadence.recentTracks.v1': 'kaputt',
     });
     expect(await AppStorage().loadRecentTracks(), isEmpty);
   });
@@ -197,5 +221,139 @@ void main() {
       'tag:album|artist': 'C:/covers/online_abc.jpg',
     });
     expect(await storage.loadOnlineCoverMisses(), <String>['tag:ohne|niemand']);
+  });
+
+  group('name change from Rille', () {
+    test('copies the old Windows data folder to the new one', () async {
+      final layout = await _legacyFolders();
+      layout.legacy.createSync(recursive: true);
+      File(p.join(layout.legacy.path, 'shared_preferences.json'))
+          .writeAsStringSync('{"flutter.rille.volume.v1":0.3}');
+      Directory(p.join(layout.legacy.path, 'covers')).createSync();
+      File(p.join(layout.legacy.path, 'covers', 'a.jpg'))
+          .writeAsStringSync('cover');
+
+      await AppStorage.migrateLegacyName(
+        supportDirectory: () async => layout.target,
+        environment: <String, String>{'APPDATA': layout.appData.path},
+        isWindows: true,
+      );
+
+      expect(
+        File(p.join(layout.target.path, 'shared_preferences.json'))
+            .readAsStringSync(),
+        '{"flutter.rille.volume.v1":0.3}',
+      );
+      expect(
+        File(p.join(layout.target.path, 'covers', 'a.jpg')).readAsStringSync(),
+        'cover',
+      );
+      // The old folder stays untouched.
+      expect(await layout.legacy.exists(), isTrue);
+    });
+
+    test('merges old data when the new folder already exists', () async {
+      final layout = await _legacyFolders();
+      layout.legacy.createSync(recursive: true);
+      // A start with the new name came first: the new folder has its own
+      // preferences file, the old folder has more data.
+      File(p.join(layout.legacy.path, 'shared_preferences.json'))
+          .writeAsStringSync(
+            jsonEncode(<String, Object>{
+              'flutter.rille.folders.v1': <String>['C:/Musik'],
+              'flutter.rille.favorites.v1': <String>['C:/Musik/A.mp3'],
+              'flutter.rille.volume.v1': 0.4,
+              'flutter.rille.repeat.v1': 2,
+              'flutter.rille.onlineCovers.v1': '{"a":"b"}',
+            }),
+          );
+      Directory(p.join(layout.legacy.path, 'covers')).createSync();
+      File(p.join(layout.legacy.path, 'covers', 'a.jpg'))
+          .writeAsStringSync('cover');
+      File(p.join(layout.legacy.path, 'window.ini')).writeAsStringSync('old');
+      layout.target.createSync(recursive: true);
+      final newPrefs = File(
+        p.join(layout.target.path, 'shared_preferences.json'),
+      );
+      final newPrefsRaw = jsonEncode(<String, Object>{
+        'flutter.rille.folders.v1': <String>['C:/Neu'],
+      });
+      newPrefs.writeAsStringSync(newPrefsRaw);
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.rille.folders.v1': <String>['C:/Neu'],
+      });
+
+      await AppStorage.migrateLegacyName(
+        supportDirectory: () async => layout.target,
+        environment: <String, String>{'APPDATA': layout.appData.path},
+        isWindows: true,
+      );
+
+      final storage = AppStorage();
+      // The value stored before under the new name wins.
+      expect(await storage.loadFolders(), <String>['C:/Neu']);
+      // Missing values and files of the old folder are taken over.
+      expect(await storage.loadFavorites(), <String>['C:/Musik/A.mp3']);
+      expect(await storage.loadVolume(), closeTo(0.4, 0.0001));
+      expect(await storage.loadRepeatIndex(), 2);
+      expect(await storage.loadOnlineCovers(), <String, String>{'a': 'b'});
+      expect(
+        File(p.join(layout.target.path, 'covers', 'a.jpg')).readAsStringSync(),
+        'cover',
+      );
+      expect(
+        File(p.join(layout.target.path, 'window.ini')).readAsStringSync(),
+        'old',
+      );
+      // The existing preferences file is not overwritten.
+      expect(newPrefs.readAsStringSync(), newPrefsRaw);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().where((key) => key.startsWith('rille.')), isEmpty);
+
+      // A second start changes nothing.
+      await AppStorage.migrateLegacyName(
+        supportDirectory: () async => layout.target,
+        environment: <String, String>{'APPDATA': layout.appData.path},
+        isWindows: true,
+      );
+      expect(await storage.loadFavorites(), <String>['C:/Musik/A.mp3']);
+    });
+
+    test('ignores a missing APPDATA variable', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.rille.volume.v1': 0.3,
+      });
+      await AppStorage.migrateLegacyName(
+        environment: const <String, String>{},
+        isWindows: true,
+      );
+      expect(await AppStorage().loadVolume(), closeTo(0.3, 0.0001));
+    });
+
+    test('moves stored values to the new key prefix', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.rille.volume.v1': 0.3,
+        'flutter.rille.shuffle.v1': true,
+        'flutter.rille.folders.v1': <String>['C:/Musik'],
+        'flutter.rille.repeat.v1': 2,
+        'flutter.rille.settings.v1': '{"accent":"mint"}',
+        'flutter.mycadence.repeat.v1': 1,
+        'flutter.other.key': 'stay',
+      });
+
+      await AppStorage.migrateLegacyName(isWindows: false);
+      // A second start finds nothing left to move.
+      await AppStorage.migrateLegacyName(isWindows: false);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getDouble('mycadence.volume.v1'), 0.3);
+      expect(prefs.getBool('mycadence.shuffle.v1'), isTrue);
+      expect(prefs.getStringList('mycadence.folders.v1'), <String>['C:/Musik']);
+      expect(prefs.getString('mycadence.settings.v1'), '{"accent":"mint"}');
+      // A value that already exists under the new name wins.
+      expect(prefs.getInt('mycadence.repeat.v1'), 1);
+      expect(prefs.getKeys().where((key) => key.startsWith('rille.')), isEmpty);
+      expect(prefs.getString('other.key'), 'stay');
+    });
   });
 }

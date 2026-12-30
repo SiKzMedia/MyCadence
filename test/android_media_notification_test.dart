@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/services/android_media_notification.dart';
+import 'package:mycadence/services/android_media_notification.dart';
 
-const MethodChannel _channel = MethodChannel('rille/media_notification');
+const MethodChannel _channel = MethodChannel('mycadence/media_notification');
 
 AndroidMediaNotificationState _state({
   String title = 'Song A',

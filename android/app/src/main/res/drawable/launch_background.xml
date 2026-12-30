@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark launch screen that matches Rille's canvas colour. -->
+<!-- Dark launch screen that matches MyCadence's canvas colour. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/rille_canvas" />
+    <item android:drawable="@color/mycadence_canvas" />
 </layer-list>

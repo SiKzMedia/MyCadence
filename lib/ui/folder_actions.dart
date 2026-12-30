@@ -11,7 +11,7 @@ import '../state/library_controller.dart';
 /// Opens the native folder picker and adds the chosen folder to the library.
 /// Returns a message when the folder could not be added, otherwise `null`.
 ///
-/// On Android the system picker hands out `content://` addresses. Rille turns
+/// On Android the system picker hands out `content://` addresses. MyCadence turns
 /// the picked folder into a normal path there and reads the music with the
 /// audio permission the user granted.
 Future<String?> pickFolderAndAdd(BuildContext context) async {
@@ -48,8 +48,8 @@ Future<String?> addAndroidFolder(
   final android = media ?? AndroidMedia();
   if (!await android.ensureAccess()) {
     return tr(
-      'Rille needs access to your audio files. Allow it in the Android settings.',
-      'Rille braucht Zugriff auf deine Audiodateien. Erlaube ihn in den Android-Einstellungen.',
+      'MyCadence needs access to your audio files. Allow it in the Android settings.',
+      'MyCadence braucht Zugriff auf deine Audiodateien. Erlaube ihn in den Android-Einstellungen.',
     );
   }
   final pick = await android.pickFolder();
@@ -58,8 +58,8 @@ Future<String?> addAndroidFolder(
       return null;
     case AndroidFolderPickStatus.unsupported:
       return tr(
-        'Rille can only read folders in the internal storage or on the SD card. Pick a folder there.',
-        'Rille kann nur Ordner im internen Speicher oder auf der SD-Karte lesen. Wähle dort einen Ordner.',
+        'MyCadence can only read folders in the internal storage or on the SD card. Pick a folder there.',
+        'MyCadence kann nur Ordner im internen Speicher oder auf der SD-Karte lesen. Wähle dort einen Ordner.',
       );
     case AndroidFolderPickStatus.root:
       return tr(

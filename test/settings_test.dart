@@ -4,17 +4,17 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/app_settings.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/cover_lookup_service.dart';
-import 'package:rille/services/library_scanner.dart';
-import 'package:rille/state/lastfm_controller.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/settings_controller.dart';
-import 'package:rille/ui/settings_dialog.dart';
-import 'package:rille/ui/widgets/glass.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/app_settings.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/cover_lookup_service.dart';
+import 'package:mycadence/services/library_scanner.dart';
+import 'package:mycadence/state/lastfm_controller.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/settings_controller.dart';
+import 'package:mycadence/ui/settings_dialog.dart';
+import 'package:mycadence/ui/widgets/glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -761,12 +761,14 @@ void main() {
       'clearing the history removes the migrated legacy list for good',
       () async {
         SharedPreferences.setMockInitialValues(<String, Object>{
-          'flutter.rille.recent.v1': <String>[
+          'flutter.mycadence.recent.v1': <String>[
             'C:/Musik/Alt.mp3',
             'C:/Musik/Alt2.mp3',
           ],
         });
-        final temp = await Directory.systemTemp.createTemp('rille_legacy_test');
+        final temp = await Directory.systemTemp.createTemp(
+          'mycadence_legacy_test',
+        );
         addTearDown(() => temp.delete(recursive: true));
         final storage = AppStorage(supportDirectory: () async => temp);
         await storage.saveFolders(<String>[temp.path]);
@@ -789,12 +791,12 @@ void main() {
           containsAll(<String>['Alt', 'Alt2']),
         );
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getStringList('rille.recent.v1'), isNull);
+        expect(prefs.getStringList('mycadence.recent.v1'), isNull);
 
         library.clearRecent();
         await pumpEventQueue();
         expect(library.recentTracks, isEmpty);
-        expect(prefs.getStringList('rille.recent.v1'), isNull);
+        expect(prefs.getStringList('mycadence.recent.v1'), isNull);
 
         // A fresh controller must not bring the old entries back.
         final restored = LibraryController(
@@ -807,14 +809,16 @@ void main() {
         await restored.initialize();
         await pumpEventQueue();
         expect(restored.recentTracks, isEmpty);
-        expect(prefs.getStringList('rille.recent.v1'), isNull);
+        expect(prefs.getStringList('mycadence.recent.v1'), isNull);
       },
     );
   });
 
   group('Online cover fetching', () {
     test('stores covers but does not cache network failures as misses', () async {
-      final temp = await Directory.systemTemp.createTemp('rille_cover_test');
+      final temp = await Directory.systemTemp.createTemp(
+        'mycadence_cover_test',
+      );
       addTearDown(() => temp.delete(recursive: true));
       final storage = AppStorage(supportDirectory: () async => temp);
       await storage.saveFolders(<String>[temp.path]);

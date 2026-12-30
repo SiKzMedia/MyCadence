@@ -19,7 +19,7 @@ namespace {
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
 /// Dark title bars use attribute 20 on current Windows builds and attribute 19
-/// on early Windows 10 builds. Rille is always dark, so the frame is too.
+/// on early Windows 10 builds. MyCadence is always dark, so the frame is too.
 constexpr DWORD kDwmwaUseImmersiveDarkModeLegacy = 19;
 
 // The number of Win32Window objects that currently exist.

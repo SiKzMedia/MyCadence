@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/youtube_service.dart';
-import 'package:rille/state/player_controller.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/youtube_service.dart';
+import 'package:mycadence/state/player_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -207,10 +207,7 @@ void main() {
       engine.emitError('decoder failed');
       expect(player.currentTrack?.title, 'A');
       expect(player.playing, isFalse);
-      expect(
-        player.takeError(),
-        'This track could not be played.',
-      );
+      expect(player.takeError(), 'This track could not be played.');
 
       await Future<void>.delayed(const Duration(milliseconds: 60));
       expect(player.currentTrack?.title, 'B');

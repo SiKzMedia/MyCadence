@@ -45,7 +45,7 @@ Future<void> showNowPlaying(BuildContext context, {PlaybackSource? source}) {
   );
 }
 
-/// Full-window now playing view. Rille's own playback (local files and
+/// Full-window now playing view. MyCadence's own playback (local files and
 /// YouTube) and the Spotify playback share the same layout and shortcuts.
 class NowPlayingView extends StatelessWidget {
   const NowPlayingView({super.key, this.source});
@@ -65,7 +65,7 @@ class NowPlayingView extends StatelessWidget {
   }
 }
 
-/// Rille's own playback: local files and YouTube tracks.
+/// MyCadence's own playback: local files and YouTube tracks.
 class _LocalNowPlaying extends StatelessWidget {
   const _LocalNowPlaying();
 
@@ -120,7 +120,7 @@ class _LocalNowPlaying extends StatelessWidget {
   }
 }
 
-/// Artwork, ambient backdrop, top bar and the details column. Rille's own
+/// Artwork, ambient backdrop, top bar and the details column. MyCadence's own
 /// playback and Spotify bring their own details.
 class _NowPlayingLayout extends StatelessWidget {
   const _NowPlayingLayout({
@@ -392,7 +392,7 @@ class _TopRow extends StatelessWidget {
             const BrandMark(size: 26),
             const SizedBox(width: 10),
             const Text(
-              'Rille',
+              'MyCadence',
               style: TextStyle(
                 fontFamily: AppText.family,
                 fontSize: 21,
@@ -872,7 +872,7 @@ class _NoTrackView extends StatelessWidget {
 }
 
 /// Spotify playback in the full-window now playing view: the same layout as
-/// Rille's own playback, with Spotify's transport and device switch.
+/// MyCadence's own playback, with Spotify's transport and device switch.
 class _SpotifyNowPlaying extends StatefulWidget {
   const _SpotifyNowPlaying();
 

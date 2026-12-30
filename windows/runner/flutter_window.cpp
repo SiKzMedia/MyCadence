@@ -130,7 +130,7 @@ bool FlutterWindow::OnCreate() {
 
   channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          flutter_controller_->engine()->messenger(), "rille/windows",
+          flutter_controller_->engine()->messenger(), "mycadence/windows",
           &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -217,7 +217,7 @@ void FlutterWindow::InitTrayIcon() {
     tray_icon_ = ::LoadIconW(nullptr, IDI_APPLICATION);
   }
   data.hIcon = tray_icon_;
-  ::lstrcpynW(data.szTip, L"Rille", ARRAYSIZE(data.szTip));
+  ::lstrcpynW(data.szTip, L"MyCadence", ARRAYSIZE(data.szTip));
   tray_added_ = ::Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
 }
 
@@ -255,8 +255,8 @@ void FlutterWindow::SetLanguage(bool german) {
   german_ = german;
   HWND hwnd = GetHandle();
   if (hwnd != nullptr) {
-    ::SetWindowTextW(hwnd, german_ ? L"Rille - Offline-Musikplayer"
-                                   : L"Rille - Music player");
+    ::SetWindowTextW(hwnd, german_ ? L"MyCadence - Offline-Musikplayer"
+                                   : L"MyCadence - Music player");
   }
 }
 
@@ -266,7 +266,7 @@ void FlutterWindow::ShowTrayMenu() {
   HMENU menu = ::CreatePopupMenu();
   if (menu == nullptr) return;
   ::AppendMenuW(menu, MF_STRING, kTrayShow,
-                german_ ? L"Rille anzeigen" : L"Show Rille");
+                german_ ? L"MyCadence anzeigen" : L"Show MyCadence");
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   ::AppendMenuW(menu, MF_STRING, kTrayToggle,
                 german_ ? L"Abspielen / Pause" : L"Play / Pause");

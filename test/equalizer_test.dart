@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/equalizer.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/state/settings_bindings.dart';
-import 'package:rille/state/settings_controller.dart';
-import 'package:rille/ui/settings_dialog.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/equalizer.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/settings_bindings.dart';
+import 'package:mycadence/state/settings_controller.dart';
+import 'package:mycadence/ui/settings_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -173,7 +173,7 @@ void main() {
 
     test('old or broken setting files fall back safely', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.rille.settings.v1': '{"accent":"mint"}',
+        'flutter.mycadence.settings.v1': '{"accent":"mint"}',
       });
       final old = await AppStorage().loadAppSettings();
       expect(old!.equalizerEnabled, isFalse);
@@ -181,7 +181,7 @@ void main() {
       expect(old.equalizerPreset, EqualizerPreset.neutral);
 
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.rille.settings.v1':
+        'flutter.mycadence.settings.v1':
             '{"equalizerEnabled":true,"equalizerBands":"kaputt"}',
       });
       final broken = await AppStorage().loadAppSettings();
@@ -189,7 +189,7 @@ void main() {
       expect(broken.equalizerBands, kFlatEqualizerBands);
 
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.rille.settings.v1':
+        'flutter.mycadence.settings.v1':
             '{"equalizerBands":[3,"x",99,-99,null,1.5]}',
       });
       final partial = await AppStorage().loadAppSettings();

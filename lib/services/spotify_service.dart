@@ -63,7 +63,7 @@ const int kSpotifyLoopbackPort = 43827;
 /// path once a loopback redirect URI is registered for the app.
 const String kSpotifyCallbackPath = '/callback';
 
-/// Permissions Rille asks for when connecting to Spotify.
+/// Permissions MyCadence asks for when connecting to Spotify.
 const List<String> kSpotifyScopes = <String>[
   'user-read-private',
   'playlist-read-private',
@@ -126,7 +126,7 @@ typedef SpotifyUrlOpener = Future<bool> Function(Uri url);
 Future<bool> openSpotifyUrlExternally(Uri url) async {
   try {
     if (Platform.isAndroid || Platform.isIOS) {
-      // Opens the phone's browser; it returns to Rille's loopback server.
+      // Opens the phone's browser; it returns to MyCadence's loopback server.
       return await launchUrl(url, mode: LaunchMode.externalApplication);
     }
     if (Platform.isWindows) {
@@ -148,7 +148,7 @@ Future<bool> openSpotifyUrlExternally(Uri url) async {
 }
 
 /// Login flow with a local loopback listener. The browser sends the user
-/// back to a small local page that Rille answers itself.
+/// back to a small local page that MyCadence answers itself.
 abstract class SpotifyAuthenticator {
   Future<SpotifyAuthResult> authorize({
     required String clientId,
@@ -195,8 +195,8 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       } catch (_) {
         throw SpotifyException(
           tr(
-            'Rille could not open a local sign-in port. Check your firewall and try again.',
-            'Rille konnte keinen lokalen Anmelde-Port öffnen. Prüfe deine Firewall und versuche es erneut.',
+            'MyCadence could not open a local sign-in port. Check your firewall and try again.',
+            'MyCadence konnte keinen lokalen Anmelde-Port öffnen. Prüfe deine Firewall und versuche es erneut.',
           ),
         );
       }
@@ -225,8 +225,8 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
           status: HttpStatus.badRequest,
           title: tr('Sign-in not recognized', 'Anmeldung nicht erkannt'),
           message: tr(
-            'This response does not belong to your sign-in attempt. Start the sign-in in Rille again.',
-            'Diese Antwort gehört nicht zu deinem Anmeldeversuch. Bitte starte die Anmeldung in Rille erneut.',
+            'This response does not belong to your sign-in attempt. Start the sign-in in MyCadence again.',
+            'Diese Antwort gehört nicht zu deinem Anmeldeversuch. Bitte starte die Anmeldung in MyCadence erneut.',
           ),
         );
         return;
@@ -247,8 +247,8 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
                   'Du hast die Spotify-Anmeldung abgebrochen. Du kannst dieses Fenster schließen.',
                 )
               : tr(
-                  'Spotify did not deliver a sign-in. You can close this window and try again in Rille.',
-                  'Spotify hat keine Anmeldung geliefert. Du kannst dieses Fenster schließen und es in Rille erneut versuchen.',
+                  'Spotify did not deliver a sign-in. You can close this window and try again in MyCadence.',
+                  'Spotify hat keine Anmeldung geliefert. Du kannst dieses Fenster schließen und es in MyCadence erneut versuchen.',
                 ),
         );
         if (!completer.isCompleted) {
@@ -273,8 +273,8 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
         status: HttpStatus.ok,
         title: tr('Connected to Spotify', 'Mit Spotify verbunden'),
         message: tr(
-          'Rille signs you in now. You can close this browser window.',
-          'Rille meldet dich jetzt an. Du kannst dieses Browser-Fenster schließen.',
+          'MyCadence signs you in now. You can close this browser window.',
+          'MyCadence meldet dich jetzt an. Du kannst dieses Browser-Fenster schließen.',
         ),
       );
       if (!completer.isCompleted) completer.complete(code);
@@ -290,8 +290,8 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
       _cancelPending();
       throw SpotifyException(
         tr(
-          'Rille could not open the browser. Try again.',
-          'Rille konnte den Browser nicht öffnen. Versuche es erneut.',
+          'MyCadence could not open the browser. Try again.',
+          'MyCadence konnte den Browser nicht öffnen. Versuche es erneut.',
         ),
       );
     }
@@ -359,7 +359,7 @@ class LoopbackSpotifyAuthenticator implements SpotifyAuthenticator {
     response.write(
       '<!doctype html><html lang="${tr('en', 'de')}"><head><meta charset="utf-8">'
       '<meta name="viewport" content="width=device-width, initial-scale=1">'
-      '<title>$title · Rille</title><style>'
+      '<title>$title · MyCadence</title><style>'
       'body{margin:0;min-height:100vh;display:flex;align-items:center;'
       'justify-content:center;background:#12140f;color:#f4f1e8;'
       'font-family:Segoe UI,Arial,sans-serif}'
@@ -1026,7 +1026,9 @@ class SpotifyService implements SpotifyApi {
 Map<String, dynamic> _decodeMap(String body) {
   final trimmed = body.trim();
   if (trimmed.isEmpty) {
-    throw FormatException(tr('Empty Spotify response.', 'Leere Spotify-Antwort.'));
+    throw FormatException(
+      tr('Empty Spotify response.', 'Leere Spotify-Antwort.'),
+    );
   }
   final Object? decoded;
   try {
@@ -1082,9 +1084,7 @@ SpotifyProfile parseSpotifyProfile(String body) {
   final product = (map['product']?.toString() ?? '').trim().toLowerCase();
   return SpotifyProfile(
     id: id,
-    displayName: name.isEmpty
-        ? tr('Spotify user', 'Spotify-Nutzer')
-        : name,
+    displayName: name.isEmpty ? tr('Spotify user', 'Spotify-Nutzer') : name,
     // Development Mode apps get no `product` since February 2026: keep the
     // plan unknown instead of assuming Spotify Free.
     product: product.isEmpty ? null : product,
@@ -1254,9 +1254,7 @@ SpotifyPage<SpotifyTrack> parseSpotifySearchTracks(String body) {
   final map = _decodeMap(body);
   final tracks = _mapField(map['tracks']);
   if (tracks == null) {
-    throw FormatException(
-      tr('Search result missing.', 'Suchergebnis fehlt.'),
-    );
+    throw FormatException(tr('Search result missing.', 'Suchergebnis fehlt.'));
   }
   return _trackPage(
     rawItems: tracks['items'],

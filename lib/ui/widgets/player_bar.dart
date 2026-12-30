@@ -21,8 +21,8 @@ import 'spotify_controls.dart';
 
 /// Persistent player dock at the bottom of the window.
 ///
-/// It shows Rille's own playback, or the Spotify playback on a connected
-/// device. The switch on the right picks the source; playback in Rille or
+/// It shows MyCadence's own playback, or the Spotify playback on a connected
+/// device. The switch on the right picks the source; playback in MyCadence or
 /// Spotify also takes the bar over automatically.
 class PlayerBar extends StatelessWidget {
   const PlayerBar({super.key});
@@ -114,7 +114,7 @@ class _FullBar extends StatelessWidget {
   }
 }
 
-/// Shuffle, previous, play, next and repeat in one row. Rille's own player
+/// Shuffle, previous, play, next and repeat in one row. MyCadence's own player
 /// and Spotify share the layout; only icons, labels and callbacks differ.
 class _TransportRow extends StatelessWidget {
   const _TransportRow({
@@ -221,7 +221,7 @@ class _TransportRow extends StatelessWidget {
   }
 }
 
-/// Transport buttons and seek bar for Rille's own playback.
+/// Transport buttons and seek bar for MyCadence's own playback.
 class _LocalTransport extends StatelessWidget {
   const _LocalTransport({required this.player});
 
@@ -280,7 +280,7 @@ class _LocalTransport extends StatelessWidget {
   }
 }
 
-/// Volume slider and queue button for Rille's own playback.
+/// Volume slider and queue button for MyCadence's own playback.
 class _LocalSideControls extends StatelessWidget {
   const _LocalSideControls({required this.player});
 
@@ -650,7 +650,7 @@ class _SpotifyDeviceButton extends StatelessWidget {
   }
 }
 
-/// Two-part switch between Rille's own playback and Spotify, shown while
+/// Two-part switch between MyCadence's own playback and Spotify, shown while
 /// Spotify is connected.
 class _SourceSwitch extends StatelessWidget {
   const _SourceSwitch({required this.source, required this.spotifyShown});
@@ -674,7 +674,10 @@ class _SourceSwitch extends StatelessWidget {
           _SourceSegment(
             key: const Key('player-source-local'),
             icon: Icons.library_music_rounded,
-            tooltip: tr('Show Rille playback', 'Wiedergabe in Rille anzeigen'),
+            tooltip: tr(
+              'Show MyCadence playback',
+              'Wiedergabe in MyCadence anzeigen',
+            ),
             selected: !spotifyShown,
             onTap: () => source.select(PlaybackSource.local),
           ),
@@ -862,8 +865,8 @@ class _CompactBar extends StatelessWidget {
                         : Icons.headphones_rounded,
                     tooltip: spotifyShown
                         ? tr(
-                            'Show Rille playback',
-                            'Wiedergabe in Rille anzeigen',
+                            'Show MyCadence playback',
+                            'Wiedergabe in MyCadence anzeigen',
                           )
                         : tr(
                             'Show Spotify playback',

@@ -5,7 +5,10 @@ import '../models/playlist.dart';
 import '../models/track.dart';
 
 /// File name of the shared sync document inside the sync folder.
-const String kSyncFileName = 'rille-abgleich.json';
+const String kSyncFileName = 'mycadence-abgleich.json';
+
+/// File name used by builds called "Rille"; still read when no new file exists.
+const String kLegacySyncFileName = 'rille-abgleich.json';
 
 /// Newest history entries kept in the sync document (same cap as local).
 const int kSyncRecentLimit = 24;
@@ -40,7 +43,7 @@ class SyncData {
       removedPlaylists.isEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'app': 'Rille',
+    'app': 'MyCadence',
     'version': 1,
     'favorites': favorites,
     'recentTracks': jsonEncode(
@@ -61,12 +64,15 @@ class SyncData {
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  /// Reads a sync document. Returns null when [raw] is not Rille sync data.
+  /// Reads a sync document. Returns null when [raw] is not MyCadence sync data.
+  /// Documents written by builds named "Rille" are accepted as well.
   static SyncData? tryParse(String raw) {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
-      if (decoded['app'] != 'Rille') return null;
+      if (decoded['app'] != 'MyCadence' && decoded['app'] != 'Rille') {
+        return null;
+      }
       final version = decoded['version'];
       if (version is! int || version < 1 || version > 1) return null;
       return SyncData.fromJson(decoded.cast<String, dynamic>());

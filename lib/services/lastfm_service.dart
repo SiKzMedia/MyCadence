@@ -22,7 +22,7 @@ class LastfmException implements Exception {
   String toString() => message;
 }
 
-/// A Last.fm session created after the user approved Rille in the browser.
+/// A Last.fm session created after the user approved MyCadence in the browser.
 class LastfmSession {
   const LastfmSession({required this.key, required this.username});
 
@@ -170,12 +170,18 @@ class LastfmService {
       decoded = jsonDecode(body);
     } catch (_) {
       throw LastfmException(
-        tr('Unexpected response from Last.fm.', 'Unerwartete Antwort von Last.fm.'),
+        tr(
+          'Unexpected response from Last.fm.',
+          'Unerwartete Antwort von Last.fm.',
+        ),
       );
     }
     if (decoded is! Map) {
       throw LastfmException(
-        tr('Unexpected response from Last.fm.', 'Unerwartete Antwort von Last.fm.'),
+        tr(
+          'Unexpected response from Last.fm.',
+          'Unerwartete Antwort von Last.fm.',
+        ),
       );
     }
     final error = decoded['error'];
@@ -200,8 +206,8 @@ class LastfmService {
         'Der Bestätigungscode ist ungültig. Starte die Verbindung neu.',
       ),
       9 => tr(
-        'The Last.fm session has expired. Connect Rille again.',
-        'Die Last.fm-Sitzung ist abgelaufen. Verbinde Rille neu.',
+        'The Last.fm session has expired. Connect MyCadence again.',
+        'Die Last.fm-Sitzung ist abgelaufen. Verbinde MyCadence neu.',
       ),
       10 => tr('The API key is invalid.', 'Der API-Schlüssel ist ungültig.'),
       13 => tr(
@@ -212,7 +218,10 @@ class LastfmService {
         'Approve the sign-in in the browser first.',
         'Bestätige die Anmeldung zuerst im Browser.',
       ),
-      26 => tr('This API key is blocked.', 'Dieser API-Schlüssel ist gesperrt.'),
+      26 => tr(
+        'This API key is blocked.',
+        'Dieser API-Schlüssel ist gesperrt.',
+      ),
       _ =>
         fallback == null || fallback.isEmpty
             ? tr(
@@ -244,7 +253,7 @@ class LastfmService {
     return token;
   }
 
-  /// Page where the user approves Rille for [token].
+  /// Page where the user approves MyCadence for [token].
   Uri authUri({required String apiKey, required String token}) {
     return Uri.parse(
       '$authUrl?api_key=${Uri.encodeQueryComponent(apiKey)}'

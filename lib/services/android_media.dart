@@ -38,17 +38,17 @@ class AndroidFolderPick {
 /// Android does not let apps scan arbitrary folders without asking. This class
 /// asks for the audio permission, opens Android's system folder picker, and
 /// reads the music folders from Android's media database (MediaStore) through
-/// the app's native side (`rille/android` in `MainActivity.kt`).
+/// the app's native side (`mycadence/android` in `MainActivity.kt`).
 class AndroidMedia {
   AndroidMedia({MethodChannel? channel, bool? android})
-    : _channel = channel ?? const MethodChannel('rille/android'),
+    : _channel = channel ?? const MethodChannel('mycadence/android'),
       _android = android ?? Platform.isAndroid;
 
   final MethodChannel _channel;
   final bool _android;
 
   /// Folder names directly under shared storage that never hold user music
-  /// that Rille may read.
+  /// that MyCadence may read.
   static const String _privateSegment = '/android/';
 
   /// Top of the internal storage or an SD card, for example
@@ -58,7 +58,7 @@ class AndroidMedia {
     r'^/storage/(?:emulated/\d+|[^/]+)$',
   );
 
-  /// True when Rille may read audio files. Asks for the permission if needed:
+  /// True when MyCadence may read audio files. Asks for the permission if needed:
   /// `READ_MEDIA_AUDIO` on Android 13 and newer, `READ_EXTERNAL_STORAGE`
   /// before that.
   Future<bool> ensureAccess() async {
@@ -97,7 +97,7 @@ class AndroidMedia {
   /// internal storage or on an SD card; the picker answers with the folder's
   /// path. Cloud folders and the top of a storage volume are reported as
   /// [AndroidFolderPickStatus.unsupported] and [AndroidFolderPickStatus.root]
-  /// because Rille cannot scan them as a folder.
+  /// because MyCadence cannot scan them as a folder.
   Future<AndroidFolderPick> pickFolder() async {
     if (!_android) {
       return const AndroidFolderPick(AndroidFolderPickStatus.cancelled);

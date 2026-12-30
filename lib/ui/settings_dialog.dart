@@ -428,7 +428,7 @@ class _LivePreview extends StatelessWidget {
             width: 54,
             height: 54,
             child: CoverArt(
-              seed: 'Rille:Vorschau',
+              seed: 'MyCadence:Vorschau',
               borderRadius: BorderRadius.circular(14),
             ),
           ),
@@ -1506,8 +1506,8 @@ class _OnlineCoversSection extends StatelessWidget {
               'Fehlende Cover online suchen',
             ),
             subtitle: tr(
-              'Rille asks iTunes and Deezer for matching covers, downloads them and stores them in the app folder. This needs an internet connection.',
-              'Rille fragt iTunes und Deezer nach passenden Covern, lädt sie herunter und speichert sie im App-Ordner. Dafür braucht Rille Internet.',
+              'MyCadence asks iTunes and Deezer for matching covers, downloads them and stores them in the app folder. This needs an internet connection.',
+              'MyCadence fragt iTunes und Deezer nach passenden Covern, lädt sie herunter und speichert sie im App-Ordner. Dafür braucht MyCadence Internet.',
             ),
             trailing: _Toggle(
               label: tr(
@@ -1640,7 +1640,7 @@ class _BackupSectionState extends State<_BackupSection> {
     try {
       final raw = await AppStorage().exportUserBackup();
       final uri = await FilePicker.saveFile(
-        fileName: tr('rille-backup.json', 'rille-sicherung.json'),
+        fileName: tr('mycadence-backup.json', 'mycadence-sicherung.json'),
         bytes: utf8.encoder.convert(raw),
         mimeType: 'application/json',
         dialogTitle: tr('Save backup', 'Sicherung speichern'),
@@ -1877,8 +1877,8 @@ class _SyncSectionState extends State<_SyncSection> {
         children: <Widget>[
           Text(
             tr(
-              'Choose the same folder on both devices, for example a cloud or Syncthing folder. Rille merges both sides there (file rille-abgleich.json) and replaces nothing.',
-              'Wähle auf beiden Geräten denselben Ordner, zum Beispiel einen Cloud- oder Syncthing-Ordner. Rille führt dort beide Stände zusammen (Datei rille-abgleich.json) und ersetzt nichts.',
+              'Choose the same folder on both devices, for example a cloud or Syncthing folder. MyCadence merges both sides there (file mycadence-abgleich.json) and replaces nothing.',
+              'Wähle auf beiden Geräten denselben Ordner, zum Beispiel einen Cloud- oder Syncthing-Ordner. MyCadence führt dort beide Stände zusammen (Datei mycadence-abgleich.json) und ersetzt nichts.',
             ),
             style: AppText.small.copyWith(fontSize: 11.5, height: 1.45),
           ),

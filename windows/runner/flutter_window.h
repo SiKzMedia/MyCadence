@@ -63,7 +63,7 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Channel to the Dart side ("rille/windows").
+  // Channel to the Dart side ("mycadence/windows").
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 
   bool start_maximized_ = false;

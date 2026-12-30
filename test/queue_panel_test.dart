@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/ui/widgets/queue_panel.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/ui/widgets/queue_panel.dart';
 
 import 'support/fake_playback_engine.dart';
 

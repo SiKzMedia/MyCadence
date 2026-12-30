@@ -134,7 +134,7 @@ class SpotifyTrack {
 
   String get coverSeed => 'spotify:$title $artistLine';
 
-  /// Text for Rille's own library search.
+  /// Text for MyCadence's own library search.
   String get searchQuery => '$title $artistLine';
 }
 

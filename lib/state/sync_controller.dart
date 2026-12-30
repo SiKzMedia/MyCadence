@@ -24,11 +24,11 @@ class SyncException implements Exception {
 }
 
 /// Keeps favourites, playlists, history and play counts in step with another
-/// Rille device through one shared folder (for example a cloud drive folder).
+/// MyCadence device through one shared folder (for example a cloud drive folder).
 ///
 /// On desktop the folder is a normal path. On Android it is a folder chosen
 /// with the system picker; the native side reads and writes the sync file
-/// there (`rille/sync` in `MainActivity.kt`).
+/// there (`mycadence/sync` in `MainActivity.kt`).
 class SyncController extends ChangeNotifier {
   SyncController({
     AppStorage? storage,
@@ -40,7 +40,7 @@ class SyncController extends ChangeNotifier {
     this.debounceDelay = const Duration(seconds: 6),
   }) : _storage = storage ?? AppStorage(),
        _android = android ?? Platform.isAndroid,
-       _channel = channel ?? const MethodChannel('rille/sync'),
+       _channel = channel ?? const MethodChannel('mycadence/sync'),
        _pickDesktopFolder = pickDesktopFolder ?? _defaultPickDesktopFolder;
 
   final AppStorage _storage;
@@ -69,7 +69,7 @@ class SyncController extends ChangeNotifier {
   bool get busy => _busy;
   DateTime? get lastSyncAt => _lastSyncAt;
 
-  /// Short display name of the chosen folder, for example `Rille`.
+  /// Short display name of the chosen folder, for example `MyCadence`.
   String get folderLabel {
     final folder = _folder;
     if (folder == null || folder.isEmpty) return '';
@@ -215,8 +215,8 @@ class SyncController extends ChangeNotifier {
         if (remote == null) {
           throw SyncException(
             tr(
-              'The file in the sync folder is not a Rille sync file.',
-              'Die Datei im Abgleich-Ordner ist keine Rille-Abgleichdatei.',
+              'The file in the sync folder is not a MyCadence sync file.',
+              'Die Datei im Abgleich-Ordner ist keine MyCadence-Abgleichdatei.',
             ),
           );
         }
@@ -295,8 +295,12 @@ class SyncController extends ChangeNotifier {
       }
     }
     try {
-      final file = File(p.join(folder, kSyncFileName));
-      if (!await file.exists()) return null;
+      var file = File(p.join(folder, kSyncFileName));
+      if (!await file.exists()) {
+        // Builds named Rille wrote the sync document under the old file name.
+        file = File(p.join(folder, kLegacySyncFileName));
+        if (!await file.exists()) return null;
+      }
       return await file.readAsString();
     } on FormatException {
       throw SyncException(

@@ -3,11 +3,11 @@ import 'package:flutter/foundation.dart';
 /// Which playback the bottom player bar shows and controls.
 enum PlaybackSource { local, spotify }
 
-/// Keeps the bottom player bar in step with what is playing: Rille's own
+/// Keeps the bottom player bar in step with what is playing: MyCadence's own
 /// player or the Spotify playback on a connected device.
 ///
-/// Local playback in Rille takes over the bar when it starts. Spotify takes
-/// over when it starts while Rille is idle. The source switch in the bar can
+/// Local playback in MyCadence takes over the bar when it starts. Spotify takes
+/// over when it starts while MyCadence is idle. The source switch in the bar can
 /// pick either source at any time.
 class PlaybackSourceController extends ChangeNotifier {
   PlaybackSource _source = PlaybackSource.local;
@@ -20,7 +20,7 @@ class PlaybackSourceController extends ChangeNotifier {
   PlaybackSource get source => _source;
 
   /// True when the bar shows and controls Spotify playback. Falls back to
-  /// Rille's own player while Spotify is not connected.
+  /// MyCadence's own player while Spotify is not connected.
   bool get showsSpotify => _connected && _source == PlaybackSource.spotify;
 
   /// User picks a source in the bar. Spotify can only be picked while it is
@@ -34,10 +34,10 @@ class PlaybackSourceController extends ChangeNotifier {
 
   /// Feeds the current state into the automatic switch.
   ///
-  /// [localPlaying] is true while Rille plays or prepares a track, and
+  /// [localPlaying] is true while MyCadence plays or prepares a track, and
   /// [spotifyPlaying] is true while Spotify plays a track on the connected
   /// account. When Spotify playback disappears completely (no track any
-  /// more) and Rille still has a track loaded, the bar returns to Rille.
+  /// more) and MyCadence still has a track loaded, the bar returns to MyCadence.
   void update({
     required bool spotifyConnected,
     required bool spotifyPlaying,

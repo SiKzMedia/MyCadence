@@ -44,8 +44,8 @@ class LibraryLoadingView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               tr(
-                'Rille scans your folders for tracks, albums and covers.',
-                'Rille durchsucht deine Ordner nach Titeln, Alben und Covern.',
+                'MyCadence scans your folders for tracks, albums and covers.',
+                'MyCadence durchsucht deine Ordner nach Titeln, Alben und Covern.',
               ),
               textAlign: TextAlign.center,
               style: AppText.small.copyWith(fontSize: 13.5),
@@ -126,12 +126,12 @@ class _EmptyCopy extends StatelessWidget {
         : tr('Your music belongs to you.', 'Deine Musik gehört dir.');
     final body = hasFolders
         ? tr(
-            'Your folders contain no audio files that Rille can play. Choose another folder or add your music.',
-            'In deinen Ordnern liegen keine Audiodateien, die Rille abspielen kann. Wähle einen anderen Ordner oder füge deine Musik hinzu.',
+            'Your folders contain no audio files that MyCadence can play. Choose another folder or add your music.',
+            'In deinen Ordnern liegen keine Audiodateien, die MyCadence abspielen kann. Wähle einen anderen Ordner oder füge deine Musik hinzu.',
           )
         : tr(
-            'Choose a folder with your songs. Rille reads tracks, albums and covers directly from your device – no account and no internet.',
-            'Wähle einen Ordner mit deinen Songs. Rille liest Titel, Alben und Cover direkt von deinem Gerät – ohne Konto und ohne Internet.',
+            'Choose a folder with your songs. MyCadence reads tracks, albums and covers directly from your device – no account and no internet.',
+            'Wähle einen Ordner mit deinen Songs. MyCadence liest Titel, Alben und Cover direkt von deinem Gerät – ohne Konto und ohne Internet.',
           );
 
     return Column(
@@ -347,7 +347,7 @@ class _VinylIllustration extends StatelessWidget {
                       ],
                     ),
                     child: CoverArt(
-                      seed: 'Rille:Offline:Vinyl',
+                      seed: 'MyCadence:Offline:Vinyl',
                       borderRadius: BorderRadius.circular(999),
                       adaptShape: false,
                     ),

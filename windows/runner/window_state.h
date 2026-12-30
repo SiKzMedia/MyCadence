@@ -16,8 +16,10 @@ struct SavedPlacement {
   bool maximized = false;
 };
 
-// Reads `%APPDATA%\de.rille\Rille\window.ini`. The result is invalid when the
-// file is missing, broken or the saved rectangle is off every monitor.
+// Reads `%APPDATA%\de.mycadence\MyCadence\window.ini`, or the file of builds
+// named "Rille" (`%APPDATA%\de.rille\Rille\window.ini`) when the new file is
+// missing. The result is invalid when the file is missing, broken or the saved
+// rectangle is off every monitor.
 SavedPlacement Load();
 
 // Writes the current placement. A minimized window keeps its old entry.

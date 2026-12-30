@@ -139,14 +139,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final started = playing && !_spotifyWasPlaying;
     _spotifyWasPlaying = playing;
     _updatePlaybackSource();
-    // Spotify started while the bar shows Spotify: stop Rille's own playback
+    // Spotify started while the bar shows Spotify: stop MyCadence's own playback
     // so both never play at the same time.
     if (started && (_source?.showsSpotify ?? false) && _player.playing) {
       unawaited(_player.togglePlay());
     }
   }
 
-  /// Tells the player bar which playback is active: Rille's own player or
+  /// Tells the player bar which playback is active: MyCadence's own player or
   /// Spotify on a connected device.
   void _updatePlaybackSource() {
     final source = _source;
@@ -166,7 +166,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
-  /// Last.fm "now playing" only goes out while Rille shows the track (or on
+  /// Last.fm "now playing" only goes out while MyCadence shows the track (or on
   /// Android when the media notification is allowed to show it).
   void _updateNowPlayingVisibility() {
     _lastfm?.setNowPlayingEnabled(
@@ -193,7 +193,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   /// Returning to the app: sync with the other device and, on Android, pick
-  /// up music that was added to the library folders while Rille was in the
+  /// up music that was added to the library folders while MyCadence was in the
   /// background. Folders the user removed stay removed.
   Future<void> _onAppResumed() async {
     if (!mounted) return;

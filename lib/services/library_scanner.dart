@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import '../core/l10n.dart';
 import '../models/track.dart';
 
-/// Extensions Rille lists in the library. Video containers are left out.
+/// Extensions MyCadence lists in the library. Video containers are left out.
 const Set<String> kAudioExtensions = <String>{
   '.mp3',
   '.flac',
@@ -95,7 +95,7 @@ class LibraryScanner {
     return false;
   }
 
-  /// Image files that Rille accepts as cover next to the music.
+  /// Image files that MyCadence accepts as cover next to the music.
   static const Set<String> coverImageExtensions = <String>{
     '.jpg',
     '.jpeg',
@@ -464,7 +464,7 @@ bool _cachedCoverAvailable(Object? coverPath) {
 
 /// True when the folder now holds a cover image that fits the track. A cached
 /// track without cover is then read again, for example after the user added
-/// `cover.jpg` while Rille was running.
+/// `cover.jpg` while MyCadence was running.
 bool _folderCoverAppeared(
   Map<String, String> images,
   Object? albumTag,

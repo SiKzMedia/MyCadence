@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rille/services/windows_integration.dart';
+import 'package:mycadence/services/windows_integration.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('rille/test_windows');
+  const channel = MethodChannel('mycadence/test_windows');
 
   Future<void> receive(String method, Object? arguments) async {
     final message = const StandardMethodCodec().encodeMethodCall(

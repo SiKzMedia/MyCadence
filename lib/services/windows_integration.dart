@@ -30,7 +30,7 @@ class MediaControlsState {
 /// On other systems and in tests every outbound call is a quiet no-op.
 class WindowsIntegration {
   WindowsIntegration({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel('rille/windows');
+    : _channel = channel ?? const MethodChannel('mycadence/windows');
 
   final MethodChannel _channel;
   bool _started = false;
@@ -94,7 +94,7 @@ class WindowsIntegration {
     }
   }
 
-  /// Removes Rille's entry from the Windows media controls.
+  /// Removes MyCadence's entry from the Windows media controls.
   Future<void> clearMediaControls() async {
     try {
       await _channel.invokeMethod<void>('clearMediaControls');

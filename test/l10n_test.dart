@@ -4,23 +4,23 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:rille/app.dart';
-import 'package:rille/core/app_theme.dart';
-import 'package:rille/core/formatters.dart';
-import 'package:rille/core/l10n.dart';
-import 'package:rille/models/album.dart';
-import 'package:rille/models/app_settings.dart';
-import 'package:rille/models/equalizer.dart';
-import 'package:rille/models/track.dart';
-import 'package:rille/services/app_storage.dart';
-import 'package:rille/services/cover_lookup_service.dart';
-import 'package:rille/services/library_scanner.dart';
-import 'package:rille/state/library_controller.dart';
-import 'package:rille/state/navigation_controller.dart';
-import 'package:rille/state/player_controller.dart';
-import 'package:rille/state/playlist_controller.dart';
-import 'package:rille/state/settings_controller.dart';
-import 'package:rille/ui/widgets/sidebar.dart';
+import 'package:mycadence/app.dart';
+import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/core/formatters.dart';
+import 'package:mycadence/core/l10n.dart';
+import 'package:mycadence/models/album.dart';
+import 'package:mycadence/models/app_settings.dart';
+import 'package:mycadence/models/equalizer.dart';
+import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
+import 'package:mycadence/services/cover_lookup_service.dart';
+import 'package:mycadence/services/library_scanner.dart';
+import 'package:mycadence/state/library_controller.dart';
+import 'package:mycadence/state/navigation_controller.dart';
+import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/playlist_controller.dart';
+import 'package:mycadence/state/settings_controller.dart';
+import 'package:mycadence/ui/widgets/sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
@@ -228,7 +228,7 @@ void main() {
       late final PlaylistController playlists;
       late final PlayerController player;
       await tester.runAsync(() async {
-        temp = await Directory.systemTemp.createTemp('rille_l10n_test_');
+        temp = await Directory.systemTemp.createTemp('mycadence_l10n_test_');
         final track = Track(
           path: p.join(temp.path, 'song.mp3'),
           title: 'Song',
@@ -270,7 +270,7 @@ void main() {
       final navigation = NavigationController();
 
       await tester.pumpWidget(
-        RilleApp(
+        MyCadenceApp(
           library: library,
           player: player,
           settings: settings,

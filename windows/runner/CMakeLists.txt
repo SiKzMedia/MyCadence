@@ -34,21 +34,21 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # The system media controls use C++/WinRT, which needs C++ exceptions. The
 # standard settings above switch them off for a smaller binary; remove that
 # definition for the runner target only.
-get_target_property(_rille_definitions ${BINARY_NAME} COMPILE_DEFINITIONS)
-if(_rille_definitions)
-  list(FILTER _rille_definitions EXCLUDE REGEX "^_HAS_EXCEPTIONS=")
-  set_target_properties(${BINARY_NAME} PROPERTIES COMPILE_DEFINITIONS "${_rille_definitions}")
+get_target_property(_mycadence_definitions ${BINARY_NAME} COMPILE_DEFINITIONS)
+if(_mycadence_definitions)
+  list(FILTER _mycadence_definitions EXCLUDE REGEX "^_HAS_EXCEPTIONS=")
+  set_target_properties(${BINARY_NAME} PROPERTIES COMPILE_DEFINITIONS "${_mycadence_definitions}")
 endif()
 target_compile_definitions(${BINARY_NAME} PRIVATE "_HAS_EXCEPTIONS=1")
 
 # C++/WinRT projection headers ship with the Windows SDK in the separate
 # "cppwinrt" include folder, which is not part of the default include path.
 if(CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION)
-  set(_rille_cppwinrt_candidates
+  set(_mycadence_cppwinrt_candidates
     "$ENV{WindowsSdkDir}Include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/cppwinrt"
     "C:/Program Files (x86)/Windows Kits/10/Include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/cppwinrt"
   )
-  foreach(_candidate ${_rille_cppwinrt_candidates})
+  foreach(_candidate ${_mycadence_cppwinrt_candidates})
     if(EXISTS "${_candidate}/winrt/windows.media.h")
       target_include_directories(${BINARY_NAME} PRIVATE "${_candidate}")
       break()

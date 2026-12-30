@@ -17,8 +17,8 @@ import 'state/youtube_controller.dart';
 import 'ui/shell/app_shell.dart';
 
 /// Root widget with the app's controllers and theme.
-class RilleApp extends StatelessWidget {
-  const RilleApp({
+class MyCadenceApp extends StatelessWidget {
+  const MyCadenceApp({
     super.key,
     required this.library,
     required this.player,
@@ -82,7 +82,7 @@ class RilleApp extends StatelessWidget {
         builder: (context, settings, _) {
           final animationsOn = settings.animationsEnabled;
           return MaterialApp(
-            title: 'Rille',
+            title: 'MyCadence',
             debugShowCheckedModeBanner: false,
             theme: buildAppTheme(),
             darkTheme: buildAppTheme(),

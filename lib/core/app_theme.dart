@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
 
-/// Colour tokens for Rille's quiet, dark interface.
+/// Colour tokens for MyCadence's quiet, dark interface.
 ///
 /// Accent and backdrop tokens are mutable so the appearance settings can
 /// repaint the whole app without rebuilding every widget manually. Text

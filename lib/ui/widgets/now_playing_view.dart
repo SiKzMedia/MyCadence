@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/l10n.dart';
+import '../../models/app_settings.dart';
 import '../../models/spotify.dart';
 import '../../models/track.dart';
 import '../../state/library_controller.dart';
@@ -75,6 +76,9 @@ class _LocalNowPlaying extends StatelessWidget {
     final track = context.select<PlayerController, Track?>(
       (controller) => controller.currentTrack,
     );
+    final playing = context.select<PlayerController, bool>(
+      (controller) => controller.playing,
+    );
 
     void togglePlayback() {
       final controller = context.read<PlayerController>();
@@ -110,6 +114,7 @@ class _LocalNowPlaying extends StatelessWidget {
                   seed: track.coverSeed,
                   imagePath: track.coverPath,
                   imageUrl: track.imageUrl,
+                  playing: playing,
                   detailsBuilder: (large) =>
                       _Details(track: track, large: large),
                 ),
@@ -126,12 +131,14 @@ class _NowPlayingLayout extends StatelessWidget {
     required this.seed,
     this.imagePath,
     this.imageUrl,
+    required this.playing,
     required this.detailsBuilder,
   });
 
   final String seed;
   final String? imagePath;
   final String? imageUrl;
+  final bool playing;
 
   /// Builds the text and controls column; [large] is true in the wide layout.
   final Widget Function(bool large) detailsBuilder;
@@ -175,6 +182,7 @@ class _NowPlayingLayout extends StatelessWidget {
                                     seed: seed,
                                     imagePath: imagePath,
                                     imageUrl: imageUrl,
+                                    playing: playing,
                                     size: size,
                                   ),
                                 );
@@ -205,6 +213,7 @@ class _NowPlayingLayout extends StatelessWidget {
                       seed: seed,
                       imagePath: imagePath,
                       imageUrl: imageUrl,
+                      playing: playing,
                       size: math.max(
                         200,
                         math.min(constraints.maxWidth - 72, 380),
@@ -334,19 +343,21 @@ class _Artwork extends StatelessWidget {
     required this.seed,
     this.imagePath,
     this.imageUrl,
+    required this.playing,
     required this.size,
   });
 
   final String seed;
   final String? imagePath;
   final String? imageUrl;
+  final bool playing;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     // Flat artwork with very round corners and no glow around it.
     final radius = AppLook.circular(30);
-    return SizedBox(
+    final artwork = SizedBox(
       width: size,
       height: size,
       child: CoverArt(
@@ -355,6 +366,81 @@ class _Artwork extends StatelessWidget {
         imageUrl: imageUrl,
         borderRadius: radius,
       ),
+    );
+    // Only the round cover shape turns like a record on a turntable.
+    if (AppLook.coverShape != CoverShape.circle) return artwork;
+    return _SpinningArtwork(playing: playing, child: artwork);
+  }
+}
+
+/// Slowly turns its child while [playing] is true and motion is allowed.
+///
+/// The angle is kept when playback pauses, so the cover resumes from the same
+/// position. Disabling animations shows the cover upright and still.
+class _SpinningArtwork extends StatefulWidget {
+  const _SpinningArtwork({required this.playing, required this.child});
+
+  final bool playing;
+  final Widget child;
+
+  @override
+  State<_SpinningArtwork> createState() => _SpinningArtworkState();
+}
+
+class _SpinningArtworkState extends State<_SpinningArtwork>
+    with SingleTickerProviderStateMixin {
+  static const Duration _fullTurn = Duration(seconds: 20);
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _fullTurn,
+  );
+  bool _reduceMotion = false;
+
+  bool get _shouldSpin => widget.playing && !_reduceMotion;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion =
+        !AppMotion.enabled ||
+        (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (_reduceMotion) _controller.value = 0;
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SpinningArtwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.playing != widget.playing) _sync();
+  }
+
+  void _sync() {
+    if (!_shouldSpin) {
+      _controller.stop();
+      return;
+    }
+    _controller.duration = Duration(
+      milliseconds: math.max(
+        1,
+        (_fullTurn.inMilliseconds * AppMotion.pace).round(),
+      ),
+    );
+    if (!_controller.isAnimating) _controller.repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      key: const ValueKey<String>('now-playing-cover-rotation'),
+      turns: _controller,
+      child: RepaintBoundary(child: widget.child),
     );
   }
 }
@@ -768,6 +854,7 @@ class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying> {
               : _NowPlayingLayout(
                   seed: track.coverSeed,
                   imageUrl: track.coverUrl,
+                  playing: current.isPlaying,
                   detailsBuilder: (large) => _SpotifyDetails(
                     spotify: spotify,
                     playback: current,

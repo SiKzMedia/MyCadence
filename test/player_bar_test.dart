@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:mycadence/app.dart';
 import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/app_settings.dart';
 import 'package:mycadence/models/spotify.dart';
 import 'package:mycadence/models/track.dart';
 import 'package:mycadence/services/app_storage.dart';
@@ -1098,6 +1099,8 @@ void main() {
         addTearDown(spotify.dispose);
         final source = PlaybackSourceController();
         addTearDown(source.dispose);
+        AppLook.coverShape = CoverShape.circle;
+        addTearDown(() => AppLook.coverShape = CoverShape.rounded);
 
         await _pumpBar(
           tester,
@@ -1120,15 +1123,32 @@ void main() {
         expect(inFullscreen(find.text('Spotify')), findsOneWidget);
         expect(inFullscreen(find.text('Album A')), findsOneWidget);
 
+        // The round cover turns while Spotify plays.
+        final rotation = inFullscreen(
+          find.byKey(const Key('now-playing-cover-rotation')),
+        );
+        expect(rotation, findsOneWidget);
+        double turns() =>
+            tester.widget<RotationTransition>(rotation).turns.value;
+        final before = turns();
+        await tester.pump(const Duration(seconds: 2));
+        expect(turns(), greaterThan(before));
+
         // Pause and resume.
         await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
         await _settleUi(tester);
         expect(api.calls, contains('pause'));
         expect(spotify.playback!.isPlaying, isFalse);
+        final paused = turns();
+        await tester.pump(const Duration(seconds: 2));
+        expect(turns(), paused);
         await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
         await _settleUi(tester);
         expect(api.calls, contains('play'));
         expect(spotify.playback!.isPlaying, isTrue);
+        final resumed = turns();
+        await tester.pump(const Duration(seconds: 2));
+        expect(turns(), greaterThan(resumed));
 
         // Previous and next.
         await tester.tap(find.byKey(const Key('spotify-now-playing-next')));

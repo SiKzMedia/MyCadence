@@ -1,8 +1,11 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/core/l10n.dart';
 import 'package:mycadence/models/app_settings.dart';
 import 'package:mycadence/models/equalizer.dart';
 import 'package:mycadence/models/playback_effects.dart';
@@ -120,6 +123,19 @@ void main() {
       expect(formatPitchSemitones(-1.5), '-1.5');
       expect(formatTempo(0.85), '0.85×');
       expect(formatTempo(9), '1.50×');
+    });
+
+    test('beat grid steps move the tempo on the slider grid', () {
+      expect(kBeatGridStepPercents, <double>[1, 2, 5, 10]);
+      expect(stepTempo(1, stepPercent: 1, increase: true), 1.01);
+      expect(stepTempo(1, stepPercent: 2, increase: true), 1.02);
+      expect(stepTempo(1, stepPercent: 5, increase: false), 0.95);
+      expect(stepTempo(0.85, stepPercent: 10, increase: true), 0.95);
+      expect(stepTempo(1.45, stepPercent: 10, increase: true), 1.5);
+      expect(stepTempo(0.55, stepPercent: 10, increase: false), 0.5);
+      expect(stepTempo(1.5, stepPercent: 1, increase: true), 1.5);
+      expect(stepTempo(0.5, stepPercent: 1, increase: false), 0.5);
+      expect(stepTempo(1, stepPercent: double.nan, increase: true), 1.0);
     });
   });
 
@@ -375,6 +391,19 @@ void main() {
         expect(find.text('0.85×'), findsOneWidget);
         expect(find.text('Slowed'), findsOneWidget);
 
+        // The beat grid changes BPM in steps and keeps the pitch.
+        expect(find.text('Beat grid'), findsOneWidget);
+        expect(find.byKey(const Key('beatgrid-decrease-1')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('beatgrid-increase-5')));
+        await tester.pumpAndSettle();
+        expect(player.tempo, 0.9);
+        expect(player.pitchSemitones, -2.0);
+        expect(find.text('0.90×'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('beatgrid-decrease-10')));
+        await tester.pumpAndSettle();
+        expect(player.tempo, 0.8);
+        expect(find.text('0.80×'), findsOneWidget);
+
         // Sliders update the running playback directly.
         tester
             .widget<Slider>(find.byKey(const Key('effects-pitch')))
@@ -390,6 +419,18 @@ void main() {
           engine.audioFilters.last,
           buildPitchFilter(pitchSemitones: 4, tempo: 1.2),
         );
+
+        // At the tempo limit the beat grid cannot move past it.
+        tester.widget<Slider>(find.byKey(const Key('effects-bpm'))).onChanged!(
+          1.5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('beatgrid-increase-1')),
+          warnIfMissed: false,
+        );
+        await tester.pumpAndSettle();
+        expect(player.tempo, 1.5);
 
         // The panel can be dragged freely with the mouse by its header.
         final anchor = find.byKey(
@@ -413,5 +454,73 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('beat grid fits a phone width and works with a screen reader', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      L10n.language = AppLanguage.de;
+      addTearDown(() => L10n.language = AppLanguage.en);
+      final semantics = tester.ensureSemantics();
+      final engine = FakePlaybackEngine();
+      final player = PlayerController(engine);
+      addTearDown(player.dispose);
+      await player.ready;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: PlaybackEffectsPanel(player: player, onClose: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Beatgrid'), findsOneWidget);
+      expect(find.text('in % des Original-BPM'), findsOneWidget);
+      for (final direction in <String>['decrease', 'increase']) {
+        for (final percent in <int>[1, 2, 5, 10]) {
+          final key = ValueKey<String>('beatgrid-$direction-$percent');
+          expect(find.byKey(key), findsOneWidget);
+          expect(tester.getSize(find.byKey(key)).height, 40);
+        }
+      }
+
+      // A screen reader gets the translated label and can activate it.
+      final increase5 = find.byKey(
+        const ValueKey<String>('beatgrid-increase-5'),
+      );
+      final enabledData = tester.getSemantics(increase5).getSemanticsData();
+      expect(enabledData.label, 'BPM um 5 % erhöhen');
+      expect(enabledData.hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.performAction(
+        find.semantics.byLabel('BPM um 5 % erhöhen'),
+        SemanticsAction.tap,
+      );
+      await tester.pumpAndSettle();
+      expect(player.tempo, 1.05);
+
+      // At the upper limit the button is disabled for touch and readers.
+      tester.widget<Slider>(find.byKey(const Key('effects-bpm'))).onChanged!(
+        1.5,
+      );
+      await tester.pumpAndSettle();
+      final increase1 = find.byKey(
+        const ValueKey<String>('beatgrid-increase-1'),
+      );
+      final disabledData = tester.getSemantics(increase1).getSemanticsData();
+      expect(disabledData.hasAction(SemanticsAction.tap), isFalse);
+      final ink = tester.widget<InkWell>(
+        find.descendant(of: increase1, matching: find.byType(InkWell)),
+      );
+      expect(ink.onTap, isNull);
+      await tester.tap(increase1, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(player.tempo, 1.5);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
   });
 }

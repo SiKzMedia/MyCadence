@@ -98,3 +98,22 @@ String formatPitchSemitones(double semitones) {
 String formatTempo(double tempo) {
   return '${clampTempo(tempo).toStringAsFixed(2)}×';
 }
+
+/// Step sizes of the beat grid, in percent of the original BPM.
+const List<double> kBeatGridStepPercents = <double>[1, 2, 5, 10];
+
+/// Moves [tempo] by [stepPercent] percent of the original BPM.
+///
+/// The result stays on the slider grid (steps of 0.01) and inside the
+/// supported tempo range, so repeated taps do not drift or pass the limits.
+double stepTempo(
+  double tempo, {
+  required double stepPercent,
+  required bool increase,
+}) {
+  final safe = clampTempo(tempo);
+  final percent = stepPercent.isFinite ? stepPercent.abs() : 0.0;
+  final delta = percent / 100;
+  final next = clampTempo(increase ? safe + delta : safe - delta);
+  return (next * 100).round() / 100;
+}

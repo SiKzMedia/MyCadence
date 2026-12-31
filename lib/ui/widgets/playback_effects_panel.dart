@@ -286,6 +286,23 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                               },
                                             ),
                                           ),
+                                          const SizedBox(height: 10),
+                                          _BeatGrid(
+                                            tempo: player.tempo,
+                                            onStep:
+                                                (
+                                                  double stepPercent, {
+                                                  required bool increase,
+                                                }) => unawaited(
+                                                  player.setTempo(
+                                                    stepTempo(
+                                                      player.tempo,
+                                                      stepPercent: stepPercent,
+                                                      increase: increase,
+                                                    ),
+                                                  ),
+                                                ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -363,6 +380,126 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                 onPressed: widget.onClose,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grid of BPM step buttons in different sizes.
+///
+/// The upper row lowers the BPM, the lower row raises it. Each column is one
+/// step level, from fine (1 %) to coarse (10 %), in percent of the original
+/// BPM. The pitch stays unchanged.
+class _BeatGrid extends StatelessWidget {
+  const _BeatGrid({required this.tempo, required this.onStep});
+
+  final double tempo;
+  final void Function(double stepPercent, {required bool increase}) onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            const Icon(Icons.grid_on_rounded, size: 15, color: AppColors.muted),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                tr('Beat grid', 'Beatgrid'),
+                style: AppText.smallStrong,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              tr('in % of original BPM', 'in % des Original-BPM'),
+              style: AppText.small.copyWith(
+                fontSize: 10.5,
+                color: AppColors.faint,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final increase in <bool>[false, true]) ...<Widget>[
+          if (increase) const SizedBox(height: 6),
+          Row(
+            children: <Widget>[
+              for (
+                var i = 0;
+                i < kBeatGridStepPercents.length;
+                i++
+              ) ...<Widget>[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _stepButton(
+                    kBeatGridStepPercents[i],
+                    increase: increase,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _stepButton(double step, {required bool increase}) {
+    final next = stepTempo(tempo, stepPercent: step, increase: increase);
+    final enabled = (next - tempo).abs() >= 0.0005;
+    final percent = step.round();
+    final semanticLabel = trf(
+      increase ? 'Increase BPM by {percent}%' : 'Decrease BPM by {percent}%',
+      increase ? 'BPM um {percent} % erhöhen' : 'BPM um {percent} % senken',
+      <String, Object?>{'percent': percent},
+    );
+    final onTap = enabled ? () => onStep(step, increase: increase) : null;
+    return Semantics(
+      key: ValueKey<String>(
+        'beatgrid-${increase ? 'increase' : 'decrease'}-$percent',
+      ),
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: semanticLabel,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.4,
+          child: Material(
+            color: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: AppColors.lineSoft),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              hoverColor: AppColors.surfaceHigh,
+              child: SizedBox(
+                height: 40,
+                child: Center(
+                  child: Text(
+                    '${increase ? '+' : '-'}$percent%',
+                    style: TextStyle(
+                      fontFamily: AppText.family,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                      color: increase ? AppColors.text : AppColors.textDim,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -45,6 +45,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Automatically fill in missing covers for albums and single tracks.':
         'Automaticky doplní chybějící obaly alb a samostatných skladeb.',
     'BPM factor {factor}': 'Faktor BPM {factor}',
+    'in % of original BPM': 'v % původního BPM',
     'Back': 'Zpět',
     'Back to your playlists': 'Zpět na tvoje playlisty',
     'Back up favorites, history, playlists and settings.':
@@ -53,6 +54,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Backup': 'Záloha',
     'Backup restored: {favorites} favorites, {playlists} playlists, {recent} history entries.': 'Záloha obnovena: {favorites} oblíbených, {playlists} playlistů, {recent} položek historie.',
     'Backup saved.': 'Záloha uložena.',
+    'Beat grid': 'Beatová mřížka',
     'Calm is softer, fast is more direct.':
         'Klidné je jemnější, rychlé je přímější.',
     'Cancel': 'Zrušit',
@@ -110,6 +112,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Create a new playlist or import an M3U file. Tracks get into your playlists through the “Add to playlist” icon.': 'Vytvoř nový playlist nebo importuj soubor M3U. Skladby se do playlistů dostanou přes ikonu „Přidat do playlistu“.',
     'Create your first playlist': 'Vytvořit první playlist',
     'Custom': 'Vlastní',
+    'Decrease BPM by {percent}%': 'Snížit BPM o {percent} %',
     'Delete': 'Smazat',
     'Delete playlist': 'Smazat playlist',
     'Delete playlist?': 'Smazat playlist?',
@@ -162,6 +165,7 @@ kTextTranslations = <String, Map<String, String>>{
     'In favorites': 'V oblíbených',
     'In the app, add this address under “Redirect URIs”:':
         'V aplikaci přidej pod „Redirect URIs“ tuto adresu:',
+    'Increase BPM by {percent}%': 'Zvýšit BPM o {percent} %',
     'Internal storage': 'Interní úložiště',
     'Invalid Spotify response.': 'Neplatná odpověď Spotify.',
     'Language': 'Jazyk',
@@ -804,6 +808,7 @@ kTextTranslations = <String, Map<String, String>>{
         'La búsqueda automática de portadas está desactivada.',
     'Automatically fill in missing covers for albums and single tracks.': 'Rellena automáticamente las portadas que faltan de álbumes y pistas individuales.',
     'BPM factor {factor}': 'Factor BPM {factor}',
+    'in % of original BPM': 'en % del BPM original',
     'Back': 'Atrás',
     'Back to your playlists': 'Volver a tus listas de reproducción',
     'Back up favorites, history, playlists and settings.':
@@ -812,6 +817,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Backup': 'Copia de seguridad',
     'Backup restored: {favorites} favorites, {playlists} playlists, {recent} history entries.': 'Copia de seguridad restaurada: {favorites} favoritos, {playlists} listas de reproducción, {recent} entradas del historial.',
     'Backup saved.': 'Copia de seguridad guardada.',
+    'Beat grid': 'Cuadrícula de beats',
     'Calm is softer, fast is more direct.':
         'Calmado es más suave, rápido es más directo.',
     'Cancel': 'Cancelar',
@@ -868,6 +874,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Create a new playlist or import an M3U file. Tracks get into your playlists through the “Add to playlist” icon.': 'Crea una lista nueva o importa un archivo M3U. Las pistas entran en tus listas con el icono “Añadir a la lista de reproducción”.',
     'Create your first playlist': 'Crear tu primera lista de reproducción',
     'Custom': 'Personalizado',
+    'Decrease BPM by {percent}%': 'Bajar el BPM un {percent} %',
     'Delete': 'Eliminar',
     'Delete playlist': 'Eliminar lista de reproducción',
     'Delete playlist?': '¿Eliminar lista de reproducción?',
@@ -920,6 +927,7 @@ kTextTranslations = <String, Map<String, String>>{
     'In favorites': 'En favoritos',
     'In the app, add this address under “Redirect URIs”:':
         'En la aplicación, añade esta dirección en “Redirect URIs”:',
+    'Increase BPM by {percent}%': 'Subir el BPM un {percent} %',
     'Internal storage': 'Almacenamiento interno',
     'Invalid Spotify response.': 'Respuesta de Spotify no válida.',
     'Language': 'Idioma',
@@ -1561,6 +1569,7 @@ kTextTranslations = <String, Map<String, String>>{
         'La ricerca automatica delle copertine è disattivata.',
     'Automatically fill in missing covers for albums and single tracks.': 'Completa automaticamente le copertine mancanti di album e brani singoli.',
     'BPM factor {factor}': 'Fattore BPM {factor}',
+    'in % of original BPM': 'in % del BPM originale',
     'Back': 'Indietro',
     'Back to your playlists': 'Torna alle tue playlist',
     'Back up favorites, history, playlists and settings.':
@@ -1568,6 +1577,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Background': 'Sfondo',
     'Backup restored: {favorites} favorites, {playlists} playlists, {recent} history entries.': 'Backup ripristinato: {favorites} preferiti, {playlists} playlist, {recent} voci di cronologia.',
     'Backup saved.': 'Backup salvato.',
+    'Beat grid': 'Griglia dei beat',
     'Calm is softer, fast is more direct.':
         'Calmo è più morbido, veloce è più diretto.',
     'Cancel': 'Annulla',
@@ -1625,6 +1635,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Create a new playlist or import an M3U file. Tracks get into your playlists through the “Add to playlist” icon.': 'Crea una nuova playlist o importa un file M3U. I brani entrano nelle playlist tramite l\'icona “Aggiungi alla playlist”.',
     'Create your first playlist': 'Crea la tua prima playlist',
     'Custom': 'Personalizzato',
+    'Decrease BPM by {percent}%': 'Riduci il BPM del {percent}%',
     'Delete': 'Elimina',
     'Delete playlist': 'Elimina playlist',
     'Delete playlist?': 'Eliminare la playlist?',
@@ -1674,6 +1685,7 @@ kTextTranslations = <String, Map<String, String>>{
     'In favorites': 'Nei preferiti',
     'In the app, add this address under “Redirect URIs”:':
         'Nell\'app, aggiungi questo indirizzo in “Redirect URIs”:',
+    'Increase BPM by {percent}%': 'Aumenta il BPM del {percent}%',
     'Internal storage': 'Memoria interna',
     'Invalid Spotify response.': 'Risposta di Spotify non valida.',
     'Language': 'Lingua',
@@ -2312,9 +2324,11 @@ kTextTranslations = <String, Map<String, String>>{
         'La recherche automatique de pochettes est désactivée.',
     'Automatically fill in missing covers for albums and single tracks.': 'Complète automatiquement les pochettes manquantes des albums et des titres uniques.',
     'BPM factor {factor}': 'Facteur BPM {factor}',
+    'in % of original BPM': 'en % du BPM d’origine',
     'Back': 'Retour',
     'Back to your playlists': 'Retour à vos listes de lecture',
     'Back up favorites, history, playlists and settings.': 'Sauvegardez les favoris, l\'historique, les listes de lecture et les paramètres.',
+    'Beat grid': 'Grille de beats',
     'Background': 'Arrière-plan',
     'Backup': 'Sauvegarde',
     'Backup restored: {favorites} favorites, {playlists} playlists, {recent} history entries.': 'Sauvegarde restaurée : {favorites} favoris, {playlists} listes de lecture, {recent} entrées d\'historique.',
@@ -2376,6 +2390,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Create a new playlist or import an M3U file. Tracks get into your playlists through the “Add to playlist” icon.': 'Créez une nouvelle liste de lecture ou importez un fichier M3U. Les titres rejoignent vos listes via l\'icône « Ajouter à la liste de lecture ».',
     'Create your first playlist': 'Créer votre première liste de lecture',
     'Custom': 'Personnalisé',
+    'Decrease BPM by {percent}%': 'Baisser le BPM de {percent} %',
     'Delete': 'Supprimer',
     'Delete playlist': 'Supprimer la liste de lecture',
     'Delete playlist?': 'Supprimer la liste de lecture ?',
@@ -2425,6 +2440,7 @@ kTextTranslations = <String, Map<String, String>>{
     'In favorites': 'Dans les favoris',
     'In the app, add this address under “Redirect URIs”:':
         'Dans l\'application, ajoutez cette adresse sous « Redirect URIs » :',
+    'Increase BPM by {percent}%': 'Augmenter le BPM de {percent} %',
     'Internal storage': 'Stockage interne',
     'Invalid Spotify response.': 'Réponse Spotify non valide.',
     'Language': 'Langue',

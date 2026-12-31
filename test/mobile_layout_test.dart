@@ -390,7 +390,7 @@ void main() {
     await _settleUi(tester);
     _expectClean(tester, 'minimal playing');
 
-    // The pitch, BPM and reverb panel opens from the bar on the phone layout.
+    // The pitch and BPM panel opens from the bar on the phone layout.
     await tester.tap(find.byKey(const Key('effects-button')));
     await _settleUi(tester);
     _expectClean(tester, 'minimal effects');

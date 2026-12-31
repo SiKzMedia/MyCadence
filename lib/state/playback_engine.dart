@@ -35,9 +35,10 @@ abstract class PlaybackEngine {
   /// Replaces the active audio filter chain. An empty string clears it.
   Future<void> setAudioFilter(String filter);
 
-  /// Sets the playback speed (tempo). The pitch must stay unchanged; pitch
-  /// shifts are part of the audio filter chain.
-  Future<void> setSpeed(double speed) async {}
+  /// Sets the playback speed. With [preservePitch] the engine changes only
+  /// the tempo and keeps the pitch. Without it the engine resamples pitch and
+  /// tempo together; the audio filter chain brings the tempo back.
+  Future<void> setSpeed(double speed, {bool preservePitch = true}) async {}
 
   /// Appends [path] as the next title so the engine can play it without a gap.
   Future<void> setNextTrack(String path) async {}
@@ -144,14 +145,18 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
   }
 
   /// Uses libmpv's own speed control, so seeking, the time display and
-  /// gapless playback keep working. Pitch correction stays on: the pitch is
-  /// shifted only by the audio filter chain.
+  /// gapless playback keep working. Pitch correction is on for tempo-only
+  /// changes. A pitch shift turns it off, so speed resamples the pitch, and
+  /// the scaletempo filter restores the tempo.
   @override
-  Future<void> setSpeed(double speed) async {
+  Future<void> setSpeed(double speed, {bool preservePitch = true}) async {
     final platform = _player.platform;
     if (platform is NativePlayer) {
       try {
-        await platform.setProperty('audio-pitch-correction', 'yes');
+        await platform.setProperty(
+          'audio-pitch-correction',
+          preservePitch ? 'yes' : 'no',
+        );
         await platform.setProperty('speed', speed.toStringAsFixed(4));
       } catch (error) {
         // Older libmpv builds without pitch correction keep the old speed.

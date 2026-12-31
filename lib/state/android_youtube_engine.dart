@@ -208,7 +208,8 @@ class AndroidYoutubeEngine implements PlaybackEngine {
   Future<void> setAudioFilter(String filter) => _local.setAudioFilter(filter);
 
   @override
-  Future<void> setSpeed(double speed) => _local.setSpeed(speed);
+  Future<void> setSpeed(double speed, {bool preservePitch = true}) =>
+      _local.setSpeed(speed, preservePitch: preservePitch);
 
   @override
   Future<void> setNextTrack(String path) => _local.setNextTrack(path);

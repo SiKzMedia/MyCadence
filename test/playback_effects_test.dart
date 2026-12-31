@@ -40,83 +40,86 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Playback effect filters', () {
-    test('pitch filter resamples first and shifts the rate', () {
-      expect(buildPitchFilter(0), '');
+    test('pitch filter uses scaletempo to keep the tempo', () {
+      expect(buildPitchFilter(pitchSemitones: 0, tempo: 1), '');
+      expect(buildPitchFilter(pitchSemitones: 0, tempo: 0.8), '');
       expect(
-        buildPitchFilter(12),
-        'aresample=44100,asetrate=88200,aresample=44100',
+        buildPitchFilter(pitchSemitones: 12, tempo: 1),
+        'scaletempo=scale=0.500000',
       );
       expect(
-        buildPitchFilter(-12),
-        'aresample=44100,asetrate=22050,aresample=44100',
+        buildPitchFilter(pitchSemitones: -12, tempo: 1),
+        'scaletempo=scale=2.000000',
       );
-      expect(buildPitchFilter(100), buildPitchFilter(12));
-      expect(buildPitchFilter(-100), buildPitchFilter(-12));
+      expect(
+        buildPitchFilter(pitchSemitones: 2, tempo: 0.85),
+        'scaletempo=scale=${(0.85 / pitchRatio(2)).toStringAsFixed(6)}',
+      );
+      expect(
+        buildPitchFilter(pitchSemitones: 100, tempo: 1),
+        buildPitchFilter(pitchSemitones: 12, tempo: 1),
+      );
+      expect(
+        buildPitchFilter(pitchSemitones: -100, tempo: 1),
+        buildPitchFilter(pitchSemitones: -12, tempo: 1),
+      );
+      expect(
+        buildPitchFilter(pitchSemitones: 2, tempo: 99),
+        buildPitchFilter(pitchSemitones: 2, tempo: 1.5),
+      );
     });
 
-    test('reverb filter grows with the amount', () {
-      expect(buildReverbFilter(0), '');
-      expect(buildReverbFilter(0.6), 'aecho=0.8:0.88:78:0.41');
-      expect(buildReverbFilter(1), 'aecho=0.8:0.88:100:0.55');
-      expect(buildReverbFilter(2), buildReverbFilter(1));
-      expect(buildReverbFilter(-1), '');
-    });
-
-    test('engine speed compensates the speed change of the pitch shift', () {
+    test('engine speed shifts pitch or keeps it for tempo only', () {
+      expect(hasPitchShift(0), isFalse);
+      expect(hasPitchShift(0.5), isTrue);
       expect(effectiveEngineSpeed(pitchSemitones: 0, tempo: 1), 1.0);
       expect(
         effectiveEngineSpeed(pitchSemitones: 0, tempo: 0.85),
         closeTo(0.85, 1e-9),
       );
-      // One octave up doubles the speed, so the engine plays at half speed
-      // for tempo 1 and the pitch stays one octave higher.
+      expect(
+        effectiveEngineSpeed(pitchSemitones: 0, tempo: 9),
+        closeTo(1.5, 1e-9),
+      );
+      // A pitch shift resamples with the pitch ratio; scaletempo restores
+      // the tempo, so the engine speed does not depend on the tempo.
       expect(
         effectiveEngineSpeed(pitchSemitones: 12, tempo: 1),
-        closeTo(0.5, 1e-9),
+        closeTo(2.0, 1e-9),
       );
       expect(
         effectiveEngineSpeed(pitchSemitones: -12, tempo: 1),
-        closeTo(2.0, 1e-9),
-      );
-      // One octave down already halves the speed, so tempo 0.5 needs the
-      // engine's normal speed; tempo 0.5 with an octave up needs a quarter.
-      expect(
-        effectiveEngineSpeed(pitchSemitones: -12, tempo: 0.5),
-        closeTo(1.0, 1e-9),
+        closeTo(0.5, 1e-9),
       );
       expect(
         effectiveEngineSpeed(pitchSemitones: 12, tempo: 0.5),
-        closeTo(0.25, 1e-9),
+        closeTo(2.0, 1e-9),
+      );
+      expect(
+        effectiveEngineSpeed(pitchSemitones: -12, tempo: 1.5),
+        closeTo(0.5, 1e-9),
       );
     });
 
     test('presets match only their own values', () {
-      const slowed = PlaybackEffectPreset.slowedReverb;
+      const slowed = PlaybackEffectPreset.slowed;
+      expect(slowed.pitchSemitones, -2.0);
+      expect(slowed.tempo, 0.85);
+      expect(slowed.matches(pitchSemitones: -2, tempo: 0.85), isTrue);
+      expect(slowed.matches(pitchSemitones: 0, tempo: 0.85), isFalse);
       expect(
-        slowed.matches(pitchSemitones: -2, tempo: 0.85, reverb: 0.6),
+        PlaybackEffectPreset.neutral.matches(pitchSemitones: 0, tempo: 1),
         isTrue,
       );
-      expect(
-        slowed.matches(pitchSemitones: 0, tempo: 0.85, reverb: 0.6),
-        isFalse,
-      );
-      expect(
-        PlaybackEffectPreset.neutral.matches(
-          pitchSemitones: 0,
-          tempo: 1,
-          reverb: 0,
-        ),
-        isTrue,
-      );
+      expect(PlaybackEffectPreset.nightcore.label, 'Nightcore');
     });
 
-    test('formatters show sign, tempo and percent', () {
+    test('formatters show pitch sign and tempo factor', () {
       expect(formatPitchSemitones(0), '0');
       expect(formatPitchSemitones(2), '+2');
       expect(formatPitchSemitones(-1.5), '-1.5');
       expect(formatTempo(0.85), '0.85×');
       expect(formatTempo(9), '1.50×');
-      expect(formatReverb(0.6), '60 %');
     });
   });
 
@@ -125,42 +128,68 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
     });
 
-    test('applies pitch, tempo and reverb live and resets them', () async {
+    test('applies pitch and tempo live and resets them', () async {
       final engine = FakePlaybackEngine();
       final player = PlayerController(engine);
       addTearDown(player.dispose);
       await player.ready;
       expect(player.effectsActive, isFalse);
 
-      await player.applyEffectPreset(PlaybackEffectPreset.slowedReverb);
+      await player.applyEffectPreset(PlaybackEffectPreset.slowed);
       expect(player.pitchSemitones, -2.0);
       expect(player.tempo, 0.85);
-      expect(player.reverb, 0.6);
       expect(player.effectsActive, isTrue);
       final slowed = engine.audioFilters.last;
-      expect(slowed, contains('asetrate=${(44100 * pitchRatio(-2)).round()}'));
-      expect(slowed, contains('aecho='));
-      expect(engine.speeds.last, closeTo(0.85 / pitchRatio(-2), 1e-9));
+      expect(slowed, buildPitchFilter(pitchSemitones: -2, tempo: 0.85));
+      expect(slowed, contains('scaletempo=scale='));
+      expect(slowed, isNot(contains('asetrate=')));
+      expect(engine.speeds.last, closeTo(pitchRatio(-2), 1e-9));
+      expect(engine.speedPitchCorrections.last, isFalse);
 
-      // A tempo change only moves the engine speed, not the filter chain.
+      // With a pitch shift, tempo changes the scaletempo filter only.
       await player.setTempo(1.0);
       expect(player.tempo, 1.0);
-      expect(engine.speeds.last, closeTo(1.0 / pitchRatio(-2), 1e-9));
-      expect(engine.audioFilters.last, slowed);
-
-      await player.setReverb(0);
-      expect(player.reverb, 0);
-      expect(engine.audioFilters.last, isNot(contains('aecho=')));
-      expect(engine.audioFilters.last, contains('asetrate='));
+      expect(
+        engine.audioFilters.last,
+        buildPitchFilter(pitchSemitones: -2, tempo: 1),
+      );
+      expect(engine.speeds.last, closeTo(pitchRatio(-2), 1e-9));
+      expect(engine.speedPitchCorrections.last, isFalse);
 
       await player.resetEffects();
       expect(player.effectsActive, isFalse);
       expect(player.pitchSemitones, 0);
       expect(player.tempo, 1.0);
-      expect(player.reverb, 0);
       expect(engine.audioFilters.last, '');
       expect(engine.speeds.last, closeTo(1.0, 1e-9));
+      expect(engine.speedPitchCorrections.last, isTrue);
     });
+
+    test(
+      'tempo without a pitch shift uses the engine pitch correction',
+      () async {
+        final engine = FakePlaybackEngine();
+        final player = PlayerController(engine);
+        addTearDown(player.dispose);
+        await player.ready;
+
+        await player.setTempo(0.8);
+        expect(player.tempo, 0.8);
+        expect(engine.audioFilters, isEmpty);
+        expect(engine.speeds.last, closeTo(0.8, 1e-9));
+        expect(engine.speedPitchCorrections.last, isTrue);
+
+        await player.setPitch(2);
+        expect(engine.audioFilters.last, contains('scaletempo=scale='));
+        expect(engine.speeds.last, closeTo(pitchRatio(2), 1e-9));
+        expect(engine.speedPitchCorrections.last, isFalse);
+
+        await player.setPitch(0);
+        expect(engine.audioFilters.last, '');
+        expect(engine.speeds.last, closeTo(0.8, 1e-9));
+        expect(engine.speedPitchCorrections.last, isTrue);
+      },
+    );
 
     test('works together with the equalizer', () async {
       final engine = FakePlaybackEngine();
@@ -174,16 +203,16 @@ void main() {
       );
       await player.setPitch(2);
       final filter = engine.audioFilters.last;
-      expect(filter, contains('asetrate='));
+      expect(filter, contains('scaletempo=scale='));
       expect(filter, contains('equalizer=f=31'));
       expect(
-        filter.indexOf('asetrate='),
+        filter.indexOf('scaletempo='),
         lessThan(filter.indexOf('equalizer=')),
       );
-      expect(engine.speeds.last, closeTo(1.0 / pitchRatio(2), 1e-9));
+      expect(engine.speeds.last, closeTo(pitchRatio(2), 1e-9));
 
       await player.setEqualizer(enabled: false, gains: kFlatEqualizerBands);
-      expect(engine.audioFilters.last, contains('asetrate='));
+      expect(engine.audioFilters.last, contains('scaletempo=scale='));
       expect(engine.audioFilters.last, isNot(contains('equalizer=')));
     });
 
@@ -197,14 +226,11 @@ void main() {
       expect(player.pitchSemitones, kMaxPitchSemitones);
       await player.setTempo(0.1);
       expect(player.tempo, kMinTempo);
-      await player.setReverb(5);
-      expect(player.reverb, kMaxReverb);
 
       final filters = engine.audioFilters.length;
       final speeds = engine.speeds.length;
       await player.setPitch(kMaxPitchSemitones);
       await player.setTempo(kMinTempo);
-      await player.setReverb(kMaxReverb);
       expect(engine.audioFilters.length, filters);
       expect(engine.speeds.length, speeds);
     });
@@ -215,15 +241,18 @@ void main() {
       addTearDown(player.dispose);
       await player.ready;
 
-      await player.setReverb(0.5);
+      await player.setPitch(2);
       expect(engine.audioFilters, hasLength(1));
       engine.failAudioFilter = true;
-      await player.setReverb(1);
+      await player.setPitch(4);
       expect(engine.audioFilters, hasLength(1));
       engine.failAudioFilter = false;
-      await player.setReverb(0.2);
+      await player.setPitch(5);
       expect(engine.audioFilters, hasLength(2));
-      expect(engine.audioFilters.last, 'aecho=0.8:0.88:56:0.27');
+      expect(
+        engine.audioFilters.last,
+        buildPitchFilter(pitchSemitones: 5, tempo: 1),
+      );
     });
 
     test('keeps filter and tempo when a track starts or advances', () async {
@@ -232,7 +261,7 @@ void main() {
       addTearDown(player.dispose);
       await player.ready;
 
-      await player.applyEffectPreset(PlaybackEffectPreset.slowedReverb);
+      await player.applyEffectPreset(PlaybackEffectPreset.slowed);
       final filter = engine.audioFilters.last;
       final speed = engine.speeds.last;
 
@@ -321,7 +350,7 @@ void main() {
 
         final button = find.byKey(const Key('effects-button'));
         expect(button, findsOneWidget);
-        expect(find.byTooltip('Pitch, BPM & reverb'), findsOneWidget);
+        expect(find.byTooltip('Pitch & BPM'), findsOneWidget);
         await tester.tap(button);
         await tester.pumpAndSettle();
 
@@ -329,21 +358,22 @@ void main() {
         expect(find.text('Pitch & BPM'), findsOneWidget);
         expect(find.byKey(const Key('effects-pitch')), findsOneWidget);
         expect(find.byKey(const Key('effects-bpm')), findsOneWidget);
-        expect(find.byKey(const Key('effects-reverb')), findsOneWidget);
+        expect(find.byKey(const Key('effects-reverb')), findsNothing);
 
-        // The Slowed + Reverb preset applies at once.
+        // The Slowed preset applies at once.
         await tester.tap(
-          find.byKey(const ValueKey<String>('effect-preset-slowedReverb')),
+          find.byKey(const ValueKey<String>('effect-preset-slowed')),
         );
         await tester.pumpAndSettle();
         expect(player.pitchSemitones, -2.0);
         expect(player.tempo, 0.85);
-        expect(player.reverb, 0.6);
-        expect(engine.audioFilters.last, contains('aecho='));
-        expect(engine.speeds.last, closeTo(0.85 / pitchRatio(-2), 1e-9));
+        expect(engine.audioFilters.last, contains('scaletempo=scale='));
+        expect(engine.audioFilters.last, isNot(contains('aecho=')));
+        expect(engine.speeds.last, closeTo(pitchRatio(-2), 1e-9));
+        expect(engine.speedPitchCorrections.last, isFalse);
         expect(find.text('-2 st'), findsOneWidget);
         expect(find.text('0.85×'), findsOneWidget);
-        expect(find.text('60 %'), findsOneWidget);
+        expect(find.text('Slowed'), findsOneWidget);
 
         // Sliders update the running playback directly.
         tester
@@ -356,11 +386,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(player.tempo, 1.2);
-        tester
-            .widget<Slider>(find.byKey(const Key('effects-reverb')))
-            .onChanged!(0.2);
-        await tester.pumpAndSettle();
-        expect(player.reverb, closeTo(0.2, 1e-9));
+        expect(
+          engine.audioFilters.last,
+          buildPitchFilter(pitchSemitones: 4, tempo: 1.2),
+        );
 
         // The panel can be dragged freely with the mouse by its header.
         final anchor = find.byKey(

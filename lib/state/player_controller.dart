@@ -76,6 +76,13 @@ class PlayerController extends ChangeNotifier {
   static bool _defaultTrackExists(Track track) =>
       track.isYouTube || File(track.path).existsSync();
 
+  /// Errors from mpv's audio filter or speed options are not track errors.
+  static final RegExp _audioEffectError = RegExp(
+    r'option af|error parsing option|audio filter|reinitializing filters|'
+    r'filter graph|filterchain',
+    caseSensitive: false,
+  );
+
   List<Track> _queue = <Track>[];
   List<int> _order = <int>[];
   int _cursor = 0;
@@ -102,8 +109,11 @@ class PlayerController extends ChangeNotifier {
   List<double> _eqGains = kFlatEqualizerBands;
   double _pitch = 0;
   double _tempo = kDefaultTempo;
-  double _reverb = 0;
   double _engineSpeed = 1.0;
+  bool _enginePreservePitch = true;
+  Future<void> _effectsWrites = Future<void>.value();
+  bool _effectsQueued = false;
+  bool _effectsForce = false;
   bool _holdPausedSignal = false;
   bool _userInteracted = false;
   bool _restoreDone = false;
@@ -154,17 +164,12 @@ class PlayerController extends ChangeNotifier {
   /// Tempo (BPM) factor, 1.0 means the original speed.
   double get tempo => _tempo;
 
-  /// Reverb amount from 0 to 1, 0 means no reverb.
-  double get reverb => _reverb;
-
-  /// True while pitch, tempo or reverb differ from the original sound.
+  /// True while pitch or tempo differ from the original sound.
   bool get effectsActive =>
-      _pitch.abs() > 0.001 ||
-      (_tempo - kDefaultTempo).abs() > 0.001 ||
-      _reverb.abs() > 0.001;
+      _pitch.abs() > 0.001 || (_tempo - kDefaultTempo).abs() > 0.001;
 
-  /// False while the Android web player handles a YouTube track: pitch, BPM
-  /// and reverb cannot reach its audio.
+  /// False while the Android web player handles a YouTube track: pitch and
+  /// BPM cannot reach its audio.
   bool get effectsSupported => _engine.supportsAudioEffects;
 
   /// End time of the running sleep timer, or null when none is set.
@@ -945,7 +950,7 @@ class PlayerController extends ChangeNotifier {
   }) {
     _eqEnabled = enabled;
     _eqGains = List<double>.unmodifiable(gains);
-    return _applyAudioFilter();
+    return _applyEffects();
   }
 
   /// Shifts the pitch by [value] semitones while playing.
@@ -956,102 +961,106 @@ class PlayerController extends ChangeNotifier {
     if ((next - _pitch).abs() < 0.001) return;
     _pitch = next;
     if (!_disposed) notifyListeners();
-    await _applyAudioFilter();
-    await _applyEngineSpeed();
+    await _applyEffects();
   }
 
   /// Changes the tempo (BPM) without changing the pitch.
   Future<void> setTempo(double value) async {
-    final next = value.isFinite
-        ? value.clamp(kMinTempo, kMaxTempo).toDouble()
-        : kDefaultTempo;
+    final next = clampTempo(value);
     if ((next - _tempo).abs() < 0.0005) return;
     _tempo = next;
     if (!_disposed) notifyListeners();
-    await _applyEngineSpeed();
+    await _applyEffects();
   }
 
-  /// Sets the reverb amount from 0 (off) to 1 (strong).
-  Future<void> setReverb(double value) async {
-    final next = value.isFinite
-        ? value.clamp(kMinReverb, kMaxReverb).toDouble()
-        : 0.0;
-    if ((next - _reverb).abs() < 0.001) return;
-    _reverb = next;
-    if (!_disposed) notifyListeners();
-    await _applyAudioFilter();
-  }
-
-  /// Applies a ready-made combination such as "Slowed + Reverb".
+  /// Applies a ready-made combination such as "Slowed" or "Nightcore".
   Future<void> applyEffectPreset(PlaybackEffectPreset preset) async {
     _pitch = preset.pitchSemitones;
     _tempo = preset.tempo;
-    _reverb = preset.reverb;
     if (!_disposed) notifyListeners();
-    await _applyAudioFilter();
-    await _applyEngineSpeed();
+    await _applyEffects();
   }
 
-  /// Returns pitch, tempo and reverb to the original sound.
+  /// Returns pitch and tempo to the original sound.
   Future<void> resetEffects() =>
       applyEffectPreset(PlaybackEffectPreset.neutral);
 
   String _buildAudioFilter() {
     final parts = <String>[
-      buildPitchFilter(_pitch),
+      buildPitchFilter(pitchSemitones: _pitch, tempo: _tempo),
       buildEqualizerFilter(enabled: _eqEnabled, gains: _eqGains),
-      buildReverbFilter(_reverb),
     ].where((part) => part.isNotEmpty);
     return parts.join(',');
   }
 
-  /// Sends the current filter and tempo again after a track change, so
+  /// Sends the current filter and speed again after a track change, so
   /// effects survive track changes and gapless playback even if the engine
   /// resets its properties for the new file.
   Future<void> _reassertEffects() async {
-    if (_audioFilter.isNotEmpty) {
-      await _applyAudioFilter(force: true);
-    }
-    if (effectsActive || (_engineSpeed - 1.0).abs() > 0.0005) {
-      await _applyEngineSpeed(force: true);
+    if (_audioFilter.isNotEmpty ||
+        effectsActive ||
+        (_engineSpeed - 1.0).abs() > 0.0005 ||
+        !_enginePreservePitch) {
+      await _applyEffects(force: true);
     }
   }
 
-  Future<void> _applyAudioFilter({bool force = false}) async {
+  /// Queues an effect update. Rapid slider changes are merged so the last
+  /// values always win and filter and speed never interleave.
+  Future<void> _applyEffects({bool force = false}) {
+    _effectsForce = _effectsForce || force;
+    if (_effectsQueued) return _effectsWrites;
+    _effectsQueued = true;
+    _effectsWrites = _effectsWrites.then((_) async {
+      while (_effectsQueued) {
+        _effectsQueued = false;
+        final applyForce = _effectsForce;
+        _effectsForce = false;
+        await _applyEffectsNow(force: applyForce);
+      }
+    });
+    return _effectsWrites;
+  }
+
+  Future<void> _applyEffectsNow({bool force = false}) async {
     final filter = _buildAudioFilter();
-    if (!force && filter == _audioFilter) return;
-    try {
-      await _engine.setAudioFilter(filter);
-      _audioFilter = filter;
-    } catch (error) {
-      // Keep the previous filter so the next settings change retries.
-      _logProblem(
-        ErrorLogCategory.effects,
-        tr(
-          'The audio effect filter could not be applied.',
-          'Der Audio-Effektfilter konnte nicht angewendet werden.',
-        ),
-        error: error,
-      );
-    }
-  }
-
-  Future<void> _applyEngineSpeed({bool force = false}) async {
+    final preservePitch = !hasPitchShift(_pitch);
     final speed = effectiveEngineSpeed(pitchSemitones: _pitch, tempo: _tempo);
-    if (!force && (speed - _engineSpeed).abs() < 0.0005) return;
-    try {
-      await _engine.setSpeed(speed);
-      _engineSpeed = speed;
-    } catch (error) {
-      // Keep the previous speed so the next change retries.
-      _logProblem(
-        ErrorLogCategory.effects,
-        tr(
-          'The playback speed could not be changed.',
-          'Die Wiedergabegeschwindigkeit konnte nicht geändert werden.',
-        ),
-        error: error,
-      );
+    if (filter != _audioFilter ||
+        (force && (filter.isNotEmpty || _audioFilter.isNotEmpty))) {
+      try {
+        await _engine.setAudioFilter(filter);
+        _audioFilter = filter;
+      } catch (error) {
+        // Keep the previous filter so the next settings change retries.
+        _logProblem(
+          ErrorLogCategory.effects,
+          tr(
+            'The audio effect filter could not be applied.',
+            'Der Audio-Effektfilter konnte nicht angewendet werden.',
+          ),
+          error: error,
+        );
+      }
+    }
+    if (force ||
+        (speed - _engineSpeed).abs() > 0.0005 ||
+        preservePitch != _enginePreservePitch) {
+      try {
+        await _engine.setSpeed(speed, preservePitch: preservePitch);
+        _engineSpeed = speed;
+        _enginePreservePitch = preservePitch;
+      } catch (error) {
+        // Keep the previous speed so the next change retries.
+        _logProblem(
+          ErrorLogCategory.effects,
+          tr(
+            'The playback speed could not be changed.',
+            'Die Wiedergabegeschwindigkeit konnte nicht geändert werden.',
+          ),
+          error: error,
+        );
+      }
     }
   }
 
@@ -1423,6 +1432,19 @@ class PlayerController extends ChangeNotifier {
 
   void _onError(String message) {
     if (_disposed || _preparing || currentTrack == null) return;
+    if (_audioEffectError.hasMatch(message)) {
+      // A rejected filter or speed option must not mark the track as failed
+      // and start the automatic skip loop. Log it as an effect problem.
+      _logProblem(
+        ErrorLogCategory.effects,
+        tr(
+          'The audio effect filter could not be applied.',
+          'Der Audio-Effektfilter konnte nicht angewendet werden.',
+        ),
+        error: message,
+      );
+      return;
+    }
     _signalStarted();
     _handleFailure(
       (currentTrack?.isYouTube ?? false)

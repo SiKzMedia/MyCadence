@@ -9,8 +9,7 @@ import '../../models/playback_effects.dart';
 import '../../state/player_controller.dart';
 import 'controls.dart';
 
-/// Icon button for the player bar that opens the movable pitch, BPM and
-/// reverb panel.
+/// Icon button for the player bar that opens the movable pitch and BPM panel.
 class EffectsButton extends StatefulWidget {
   const EffectsButton({super.key, required this.player, this.compact = false});
 
@@ -58,7 +57,7 @@ class _EffectsButtonState extends State<EffectsButton> {
     return AppIconButton(
       key: const Key('effects-button'),
       icon: Icons.tune_rounded,
-      tooltip: tr('Pitch, BPM & reverb', 'Tonhöhe, BPM & Hall'),
+      tooltip: tr('Pitch & BPM', 'Tonhöhe & BPM'),
       size: widget.compact ? 36 : 38,
       iconSize: widget.compact ? 19 : 21,
       active: active,
@@ -70,7 +69,7 @@ class _EffectsButtonState extends State<EffectsButton> {
   }
 }
 
-/// Floating panel with live sliders for pitch, BPM (tempo) and reverb.
+/// Floating panel with live sliders for pitch and BPM (tempo).
 ///
 /// The panel floats over the app above the player bar. Its header can be
 /// dragged with the mouse to any place on the screen; a tap outside closes
@@ -222,7 +221,6 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                                     pitchSemitones:
                                                         player.pitchSemitones,
                                                     tempo: player.tempo,
-                                                    reverb: player.reverb,
                                                   ),
                                                   onTap: () => unawaited(
                                                     player.applyEffectPreset(
@@ -288,31 +286,6 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                               },
                                             ),
                                           ),
-                                          _EffectSlider(
-                                            sliderKey: const Key(
-                                              'effects-reverb',
-                                            ),
-                                            icon: Icons.blur_on_rounded,
-                                            label: tr('Reverb', 'Hall'),
-                                            valueLabel: formatReverb(
-                                              player.reverb,
-                                            ),
-                                            value: player.reverb,
-                                            min: kMinReverb,
-                                            max: kMaxReverb,
-                                            divisions: 20,
-                                            active: player.reverb > 0.001,
-                                            onChanged: (value) => unawaited(
-                                              player.setReverb(value),
-                                            ),
-                                            semanticValue: (value) => trf(
-                                              'Reverb {amount}',
-                                              'Hall {amount}',
-                                              <String, Object?>{
-                                                'amount': formatReverb(value),
-                                              },
-                                            ),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -325,8 +298,8 @@ class _PlaybackEffectsPanelState extends State<PlaybackEffectsPanel> {
                                             'Wirkt sofort während der Wiedergabe. Änderungen gelten für diese Sitzung.',
                                           )
                                         : tr(
-                                            'Pitch, BPM and reverb do not affect YouTube tracks on Android (they play in the web player).',
-                                            'Tonhöhe, BPM und Hall wirken auf Android nicht bei YouTube-Titeln (sie laufen im Web-Player).',
+                                            'Pitch and BPM do not affect YouTube tracks on Android (they play in the web player).',
+                                            'Tonhöhe und BPM wirken auf Android nicht bei YouTube-Titeln (sie laufen im Web-Player).',
                                           ),
                                     style: AppText.small.copyWith(fontSize: 11),
                                   ),

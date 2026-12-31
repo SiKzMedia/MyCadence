@@ -114,8 +114,9 @@ String formatEqualizerGain(double gain) {
 /// Builds the libmpv/FFmpeg audio filter chain for the current settings.
 ///
 /// An empty string clears all filters, which is also the result for a
-/// disabled or flat equalizer. When any band is boosted, a transparent
-/// limiter catches peaks above full scale so the boost cannot distort.
+/// disabled or flat equalizer. The bundled libmpv builds lack the aresample
+/// filter for automatic format conversion, so the signal is converted to
+/// planar float first and all bands run in one lavfi graph.
 String buildEqualizerFilter({
   required bool enabled,
   required List<double> gains,
@@ -123,19 +124,12 @@ String buildEqualizerFilter({
   if (!enabled) return '';
   final values = normalizeEqualizerBands(gains);
   final filters = <String>[];
-  var maxBoost = 0.0;
   for (var i = 0; i < kEqualizerBandCount; i++) {
     final gain = values[i];
     if (gain.abs() < 0.05) continue;
-    if (gain > maxBoost) maxBoost = gain;
     final freq = kEqualizerFrequencies[i].toStringAsFixed(0);
     filters.add('equalizer=f=$freq:t=q:w=1.41:g=${gain.toStringAsFixed(1)}');
   }
   if (filters.isEmpty) return '';
-  if (maxBoost > 0) {
-    // level=0 keeps the limiter from raising quiet passages on its own;
-    // asc=0 keeps the sound untouched below the threshold.
-    filters.add('alimiter=limit=0.97:level=0:asc=0');
-  }
-  return filters.join(',');
+  return 'format=format=floatp,lavfi=[${filters.join(',')}]';
 }

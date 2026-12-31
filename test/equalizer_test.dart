@@ -45,29 +45,30 @@ void main() {
       );
       expect(
         filter,
+        'format=format=floatp,lavfi=['
         'equalizer=f=31:t=q:w=1.41:g=5.0,'
         'equalizer=f=62:t=q:w=1.41:g=5.0,'
         'equalizer=f=125:t=q:w=1.41:g=4.0,'
-        'equalizer=f=250:t=q:w=1.41:g=2.0,'
-        'alimiter=limit=0.97:level=0:asc=0',
+        'equalizer=f=250:t=q:w=1.41:g=2.0]',
       );
+      expect(filter, isNot(contains('alimiter')));
     });
 
-    test('boosts add a limiter, cuts alone do not', () {
+    test('boosts and cuts run in the same float filter graph', () {
       final boosted = List<double>.filled(kEqualizerBandCount, 0);
       boosted[0] = -3.5;
       boosted[9] = 2;
       expect(
         buildEqualizerFilter(enabled: true, gains: boosted),
+        'format=format=floatp,lavfi=['
         'equalizer=f=31:t=q:w=1.41:g=-3.5,'
-        'equalizer=f=16000:t=q:w=1.41:g=2.0,'
-        'alimiter=limit=0.97:level=0:asc=0',
+        'equalizer=f=16000:t=q:w=1.41:g=2.0]',
       );
       final cut = List<double>.filled(kEqualizerBandCount, 0);
       cut[2] = -4;
       expect(
         buildEqualizerFilter(enabled: true, gains: cut),
-        'equalizer=f=125:t=q:w=1.41:g=-4.0',
+        'format=format=floatp,lavfi=[equalizer=f=125:t=q:w=1.41:g=-4.0]',
       );
     });
 
@@ -90,9 +91,9 @@ void main() {
       expect(normalized[6], 0);
       expect(
         buildEqualizerFilter(enabled: true, gains: <double>[30, -30]),
+        'format=format=floatp,lavfi=['
         'equalizer=f=31:t=q:w=1.41:g=12.0,'
-        'equalizer=f=62:t=q:w=1.41:g=-12.0,'
-        'alimiter=limit=0.97:level=0:asc=0',
+        'equalizer=f=62:t=q:w=1.41:g=-12.0]',
       );
       expect(normalizeEqualizerBands('kaputt'), kFlatEqualizerBands);
     });

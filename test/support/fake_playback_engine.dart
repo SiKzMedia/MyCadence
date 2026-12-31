@@ -30,6 +30,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   double? lastVolume;
   final List<String> audioFilters = <String>[];
   final List<double> speeds = <double>[];
+  final List<bool> speedPitchCorrections = <bool>[];
   final List<String> nextTracks = <String>[];
   final List<bool> normalizeVolumeCalls = <bool>[];
   int clearNextCalls = 0;
@@ -140,10 +141,11 @@ class FakePlaybackEngine implements PlaybackEngine {
   }
 
   @override
-  Future<void> setSpeed(double speed) async {
+  Future<void> setSpeed(double speed, {bool preservePitch = true}) async {
     calls.add('speed');
     if (failSpeed) throw StateError('speed rejected');
     speeds.add(speed);
+    speedPitchCorrections.add(preservePitch);
   }
 
   @override

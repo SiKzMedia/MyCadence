@@ -349,6 +349,33 @@ void main() {
       expect('YouTube requires a sign-in.'.allMatches(entry.message).length, 1);
     });
 
+    test('an engine filter error does not fail or skip the track', () async {
+      final engine = FakePlaybackEngine();
+      final player = PlayerController(
+        engine,
+        autoSkipDelay: const Duration(milliseconds: 10),
+      );
+      addTearDown(player.dispose);
+      await player.ready;
+      await player.playTracks(<Track>[_track('First'), _track('Second')]);
+
+      engine.emitError("Option af: aecho doesn't exist.");
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(player.currentTrack?.title, 'First');
+      expect(player.takeError(), isNull);
+      expect(player.needsReload, isFalse);
+      expect(ErrorLog.instance.entries, hasLength(1));
+      final entry = ErrorLog.instance.entries.single;
+      expect(entry.category, ErrorLogCategory.effects);
+      expect(
+        entry.message,
+        contains('The audio effect filter could not be applied.'),
+      );
+      expect(entry.message, contains("Option af: aecho doesn't exist."));
+      expect(entry.message, contains('First'));
+    });
+
     test('logs failed effect and loudness changes with the cause', () async {
       final engine = FakePlaybackEngine()..failAudioFilter = true;
       final player = PlayerController(engine);
@@ -356,7 +383,7 @@ void main() {
       await player.ready;
       await player.playTracks(<Track>[_track('Track')]);
 
-      await player.setReverb(0.5);
+      await player.setPitch(2);
       expect(
         ErrorLog.instance.entries.single.category,
         ErrorLogCategory.effects,
@@ -371,6 +398,8 @@ void main() {
       );
       expect(ErrorLog.instance.entries.single.message, contains('Track'));
 
+      engine.failAudioFilter = false;
+      await player.setPitch(0);
       engine.failSpeed = true;
       await player.setTempo(0.8);
       expect(

@@ -10,11 +10,14 @@ MyCadence is a calm, offline music player for Windows and Android. Local library
 | --- | --- |
 | **Library** | MP3, FLAC, M4A, WAV, OGG, OPUS, AAC, AIF, APE and WMA. Covers, search, favorites, playlists and M3U. |
 | **Playback** | Gapless playback, 10-band equalizer, volume leveling, pitch and BPM, synced lyrics and a sleep timer. |
-| **Online** | YouTube, Spotify and online cover search. |
+| **Design** | Minimal or Classic layout, 6 accent colors, 4 backgrounds, accent glow, cover shape, text size, list spacing, animation speed and music pulse. |
+| **Album covers** | Uses cover images from your folders, draws a placeholder when none exists, and finds missing covers through iTunes and Deezer. |
+| **YouTube and Spotify** | Search and play YouTube. Browse and control Spotify playback. |
 | **Windows** | Tray icon, mini player, media keys, drag and drop and shortcuts. |
 | **Android** | Background playback with notification and lock-screen controls. |
 | **Sync** | Favorites, playlists, history and play counts across Windows and Android. |
 | **Languages** | English, German, Czech, Spanish, Italian and French. |
+| **Offline use** | Most of the app works without internet. Only YouTube, Spotify and online cover search need a connection. |
 
 ## Screenshots
 
@@ -32,6 +35,7 @@ Get the latest files from [Releases](https://github.com/SiKzMedia/MyCadence/rele
 The Windows setup installs for the current user without administrator rights. It adds a Start Menu entry, an optional desktop shortcut and an uninstaller. Settings, playlists and music folders stay in `%APPDATA%\de.mycadence\MyCadence` and remain after uninstall. Windows may show a SmartScreen warning because the setup is not code-signed.
 
 The ZIP file contains the complete app folder. Unpack it and start `mycadence.exe`.
+
 
 The Android APK is signed with a debug key and is for trying the app, not for the Play Store. Allow "Install unknown apps" for your file manager, then open the APK.
 

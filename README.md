@@ -39,6 +39,26 @@ The ZIP file contains the complete app folder. Unpack it and start `mycadence.ex
 
 The Android APK is signed with a debug key and is for trying the app, not for the Play Store. Allow "Install unknown apps" for your file manager, then open the APK.
 
+## Build from source
+
+Requirements: Flutter 3.50 or newer (Dart 3.14) and, on Windows, Visual Studio with the desktop C++ tools and the Windows 10/11 SDK. For Android, install JDK 17 and the Android SDK and set `JAVA_HOME`.
+
+```powershell
+flutter pub get
+flutter build windows --release
+flutter build apk --release
+```
+
+The Windows app is in `build\windows\x64\runner\Release\mycadence.exe`. The complete `Release` folder belongs to it. The Android APK is in `build\app\outputs\flutter-apk\app-release.apk`.
+
+To build the Windows setup, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1
+```
+
+Run `flutter analyze` and `flutter test` for the checks.
+
 ## Feedback
 
 Found a bug or have an idea? Open an [issue](https://github.com/SiKzMedia/MyCadence/issues).

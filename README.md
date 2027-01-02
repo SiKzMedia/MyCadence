@@ -47,6 +47,6 @@ Found a bug or have an idea? Open an [issue](https://github.com/SiKzMedia/MyCade
 
 | File | SHA-256 |
 | --- | --- |
-| `MyCadence-1.0.0-windows-x64-setup.exe` | `47c13afad32094481030a494ae6d044bef2210f2a5694700eaf49326f588e55e` |
-| `MyCadence-1.0.0-windows-x64.zip` | `5ce6dc3d349baefba56894fe59f39056b70dc22a83280962c91d29d56653b344` |
-| `MyCadence-1.0.0-android.apk` | `294a304970cde3e674356cf0bf7044a95a7e2aaf4bf9f80b7f5f4eb2f4604d50` |
+| `MyCadence-1.0.0-windows-x64-setup.exe` | `91ceb16f91b0123f24ba2d312ad77cd0c7331ee02bacf5ff5792f13889c1812e` |
+| `MyCadence-1.0.0-windows-x64.zip` | `17e3d7636e6fcdb7d123118898196a805b27c117bba7b484a7939d5311dcfe67` |
+| `MyCadence-1.0.0-android.apk` | `8f1cbbf125f81794f52e2e3040f64449be9f4c07465ad2e530413fd500e3b45c` |

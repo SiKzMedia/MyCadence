@@ -504,6 +504,13 @@ abstract class SpotifyApi {
   /// Jumps to [position] in the current track.
   Future<void> seek(String accessToken, Duration position);
 
+  /// Sets the volume of the active playback device to [volumePercent] (0-100).
+  Future<void> setVolume(
+    String accessToken,
+    int volumePercent, {
+    String? deviceId,
+  });
+
   /// Turns shuffle on or off.
   Future<void> setShuffle(String accessToken, bool shuffle);
 
@@ -984,6 +991,27 @@ class SpotifyService implements SpotifyApi {
   }
 
   @override
+  Future<void> setVolume(
+    String accessToken,
+    int volumePercent, {
+    String? deviceId,
+  }) async {
+    final query = <String, String>{
+      'volume_percent': '${volumePercent.clamp(0, 100)}',
+    };
+    if (deviceId != null && deviceId.isNotEmpty) {
+      query['device_id'] = deviceId;
+    }
+    final response = await _apiRequest(
+      'PUT',
+      '/me/player/volume',
+      accessToken: accessToken,
+      query: query,
+    );
+    _ensureOk(response, playerCommand: true);
+  }
+
+  @override
   Future<void> setShuffle(String accessToken, bool shuffle) async {
     final response = await _apiRequest(
       'PUT',
@@ -1100,12 +1128,14 @@ SpotifyDevice? parseSpotifyDevice(Object? raw) {
   if (id.isEmpty) return null;
   final name = (map['name']?.toString() ?? '').trim();
   final volume = map['volume_percent'];
+  final supportsVolume = map['supports_volume'];
   return SpotifyDevice(
     id: id,
     name: name.isEmpty ? tr('Spotify device', 'Spotify-Gerät') : name,
     type: map['type']?.toString() ?? '',
     isActive: map['is_active'] == true,
     volumePercent: volume is num ? volume.round().clamp(0, 100) : null,
+    supportsVolume: supportsVolume is bool ? supportsVolume : volume is num,
   );
 }
 

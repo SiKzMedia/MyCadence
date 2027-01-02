@@ -231,6 +231,15 @@ abstract final class AppLook {
   static TextSize textSize = TextSize.standard;
   static ListSpacing listSpacing = ListSpacing.comfortable;
 
+  /// Music pulse reaction settings: master switch, strength from 0 to 1,
+  /// smoothness from 0 (direct) to 1 (soft) and beat sensitivity from 0
+  /// (strict) to 1 (eager).
+  static bool audioReactive = AudioPulseTuning.defaultReactive;
+  static double audioPulseStrength = AudioPulseTuning.defaultStrength;
+  static double audioPulseSmoothness = AudioPulseTuning.defaultSmoothness;
+  static double audioPulseBeatSensitivity =
+      AudioPulseTuning.defaultBeatSensitivity;
+
   /// True while the very round, muted Minimal design is active.
   static bool get minimal => design == UiDesign.minimal;
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -10,19 +11,57 @@ import '../../core/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/spotify.dart';
 import '../../models/track.dart';
+import '../../services/audio_analysis.dart';
+import '../../services/lyrics_service.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/playback_source_controller.dart';
 import '../../state/player_controller.dart';
 import '../../state/spotify_controller.dart';
+import '../settings_dialog.dart';
 import 'brand_mark.dart';
 import 'controls.dart';
 import 'cover_art.dart';
 import 'lyrics_panel.dart';
+import 'now_playing_pulse.dart';
 import 'queue_panel.dart';
 import 'seek_row.dart';
 import 'sleep_timer_dialog.dart';
 import 'spotify_controls.dart';
+
+/// Like [AppMotion.duration], but also stops when the system asks for reduced
+/// motion.
+Duration _motionDuration(BuildContext context, int milliseconds) {
+  if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+    return Duration.zero;
+  }
+  return AppMotion.duration(milliseconds);
+}
+
+/// Shared state and scroll behavior for the inline lyrics in Now Playing.
+mixin _LyricsToggle<T extends StatefulWidget> on State<T> {
+  final GlobalKey _coverAreaKey = GlobalKey();
+  bool _lyricsOpen = false;
+
+  void _toggleLyrics() {
+    final open = !_lyricsOpen;
+    setState(() => _lyricsOpen = open);
+    if (!open) return;
+    final duration = _motionDuration(context, 280);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final stage = _coverAreaKey.currentContext;
+      if (!mounted || stage == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          stage,
+          alignment: 0.0,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
+  }
+}
 
 /// Opens the full-window "now playing" view for [source], or for the source
 /// the player bar shows when [source] is null.
@@ -48,10 +87,25 @@ Future<void> showNowPlaying(BuildContext context, {PlaybackSource? source}) {
 /// Full-window now playing view. MyCadence's own playback (local files and
 /// YouTube) and the Spotify playback share the same layout and shortcuts.
 class NowPlayingView extends StatelessWidget {
-  const NowPlayingView({super.key, this.source});
+  const NowPlayingView({
+    super.key,
+    this.source,
+    this.lyricsLoader,
+    this.onlineLyricsLoader,
+    this.audioSource,
+  });
 
   /// Source to show; null follows the source the player bar shows.
   final PlaybackSource? source;
+
+  /// Loads lyrics for a local track path; replaceable in tests.
+  final Future<Lyrics?> Function(String path)? lyricsLoader;
+
+  /// Loads lyrics for a Spotify track; replaceable in tests.
+  final Future<Lyrics?> Function(SpotifyTrack track)? onlineLyricsLoader;
+
+  /// Audio analysis source for the background pulse; replaceable in tests.
+  final AudioAnalysisSource? audioSource;
 
   @override
   Widget build(BuildContext context) {
@@ -61,14 +115,31 @@ class NowPlayingView extends StatelessWidget {
             context.select<PlaybackSourceController, bool>(
               (controller) => controller.showsSpotify,
             ));
-    return spotifyShown ? const _SpotifyNowPlaying() : const _LocalNowPlaying();
+    return spotifyShown
+        ? _SpotifyNowPlaying(
+            onlineLyricsLoader: onlineLyricsLoader,
+            audioSource: audioSource,
+          )
+        : _LocalNowPlaying(
+            lyricsLoader: lyricsLoader,
+            audioSource: audioSource,
+          );
   }
 }
 
 /// MyCadence's own playback: local files and YouTube tracks.
-class _LocalNowPlaying extends StatelessWidget {
-  const _LocalNowPlaying();
+class _LocalNowPlaying extends StatefulWidget {
+  const _LocalNowPlaying({this.lyricsLoader, this.audioSource});
 
+  final Future<Lyrics?> Function(String path)? lyricsLoader;
+  final AudioAnalysisSource? audioSource;
+
+  @override
+  State<_LocalNowPlaying> createState() => _LocalNowPlayingState();
+}
+
+class _LocalNowPlayingState extends State<_LocalNowPlaying>
+    with _LyricsToggle<_LocalNowPlaying> {
   @override
   Widget build(BuildContext context) {
     // Only a track change rebuilds the backdrop and artwork. Position ticks
@@ -87,10 +158,26 @@ class _LocalNowPlaying extends StatelessWidget {
       }
     }
 
+    void seekBy(int seconds) {
+      final controller = context.read<PlayerController>();
+      if (controller.currentTrack != null) {
+        unawaited(controller.seekBy(Duration(seconds: seconds)));
+      }
+    }
+
+    void adjustVolume(double delta) {
+      context.read<PlayerController>().adjustVolume(delta);
+    }
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_lyricsOpen) {
+            _toggleLyrics();
+            return;
+          }
+          Navigator.of(context).maybePop();
+        },
         const SingleActivator(LogicalKeyboardKey.space): togglePlayback,
         const SingleActivator(LogicalKeyboardKey.arrowLeft, control: true): () {
           final controller = context.read<PlayerController>();
@@ -103,20 +190,52 @@ class _LocalNowPlaying extends StatelessWidget {
           final controller = context.read<PlayerController>();
           if (controller.queue.isNotEmpty) unawaited(controller.next());
         },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => seekBy(-5),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => seekBy(5),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true): () =>
+            seekBy(-30),
+        const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true): () =>
+            seekBy(30),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            adjustVolume(0.05),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            adjustVolume(-0.05),
+        const SingleActivator(LogicalKeyboardKey.keyM): () {
+          context.read<PlayerController>().toggleMute();
+        },
       },
       child: Focus(
         autofocus: true,
         child: Scaffold(
           backgroundColor: AppColors.canvas,
           body: track == null
-              ? _NoTrackView(onClose: () => Navigator.of(context).maybePop())
+              ? SafeArea(
+                  child: _NoTrackView(
+                    onClose: () => Navigator.of(context).maybePop(),
+                  ),
+                )
               : _NowPlayingLayout(
                   seed: track.coverSeed,
                   imagePath: track.coverPath,
                   imageUrl: track.imageUrl,
                   playing: playing,
-                  detailsBuilder: (large) =>
-                      _Details(track: track, large: large),
+                  spotify: false,
+                  pulse: _LocalNowPlayingPulse(
+                    seed: track.coverSeed,
+                    playing: playing,
+                    audioSource: widget.audioSource,
+                  ),
+                  lyricsOpen: _lyricsOpen,
+                  onToggleLyrics: _toggleLyrics,
+                  coverAreaKey: _coverAreaKey,
+                  lyricsLoader: widget.lyricsLoader,
+                  detailsBuilder: (large, lyricsOpen, onToggleLyrics) =>
+                      _Details(
+                        track: track,
+                        large: large,
+                        lyricsOpen: lyricsOpen,
+                        onToggleLyrics: onToggleLyrics,
+                      ),
                 ),
         ),
       ),
@@ -132,101 +251,165 @@ class _NowPlayingLayout extends StatelessWidget {
     this.imagePath,
     this.imageUrl,
     required this.playing,
+    required this.spotify,
+    required this.pulse,
+    required this.lyricsOpen,
+    required this.onToggleLyrics,
+    required this.coverAreaKey,
     required this.detailsBuilder,
+    this.lyricsLoader,
+    this.onlineLyricsLoader,
   });
 
   final String seed;
   final String? imagePath;
   final String? imageUrl;
   final bool playing;
+  final bool spotify;
+  final Widget pulse;
+  final bool lyricsOpen;
+  final VoidCallback onToggleLyrics;
+  final GlobalKey coverAreaKey;
+  final Future<Lyrics?> Function(String path)? lyricsLoader;
+  final Future<Lyrics?> Function(SpotifyTrack track)? onlineLyricsLoader;
 
   /// Builds the text and controls column; [large] is true in the wide layout.
-  final Widget Function(bool large) detailsBuilder;
+  final Widget Function(
+    bool large,
+    bool lyricsOpen,
+    VoidCallback onToggleLyrics,
+  )
+  detailsBuilder;
+
+  Widget _inlineLyrics() => _InlineLyrics(
+    spotify: spotify,
+    onClose: onToggleLyrics,
+    loader: lyricsLoader,
+    onlineLoader: onlineLyricsLoader,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final safeHorizontal = MediaQuery.paddingOf(context).horizontal;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1060;
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            // The Minimal look uses a plain dark stage without blurred copies
-            // or moving light spots behind the artwork.
+            // The dark stage carries a soft pulse in the cover colours behind
+            // the artwork, without blurred copies of the cover.
             ColoredBox(color: AppColors.canvas),
-            if (wide)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(56, 24, 56, 28),
-                child: Column(
-                  children: <Widget>[
-                    _TopRow(onClose: () => Navigator.of(context).maybePop()),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+            Positioned.fill(child: pulse),
+            // The pulse fills the whole screen behind the system bars. Only
+            // the content keeps clear of the status bar, notch and gesture bar.
+            SafeArea(
+              child: wide
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(56, 24, 56, 28),
+                      child: Column(
                         children: <Widget>[
-                          Expanded(
-                            flex: 6,
-                            child: LayoutBuilder(
-                              builder: (context, box) {
-                                final fitted = math.min(
-                                  box.maxWidth,
-                                  box.maxHeight,
-                                );
-                                final size = math.min(
-                                  520.0,
-                                  math.max(180.0, fitted - 28),
-                                );
-                                return Center(
-                                  child: _Artwork(
-                                    seed: seed,
-                                    imagePath: imagePath,
-                                    imageUrl: imageUrl,
-                                    playing: playing,
-                                    size: size,
-                                  ),
-                                );
-                              },
-                            ),
+                          _TopRow(
+                            onClose: () => Navigator.of(context).maybePop(),
                           ),
-                          const SizedBox(width: 52),
+                          const SizedBox(height: 8),
                           Expanded(
-                            flex: 5,
-                            child: SingleChildScrollView(
-                              child: detailsBuilder(true),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: <Widget>[
+                                Expanded(
+                                  flex: 6,
+                                  child: KeyedSubtree(
+                                    key: coverAreaKey,
+                                    child: _WideCoverStage(
+                                      seed: seed,
+                                      imagePath: imagePath,
+                                      imageUrl: imageUrl,
+                                      playing: playing,
+                                      lyricsOpen: lyricsOpen,
+                                      lyrics: _inlineLyrics(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 52),
+                                Expanded(
+                                  flex: 5,
+                                  child: SingleChildScrollView(
+                                    child: detailsBuilder(
+                                      true,
+                                      lyricsOpen,
+                                      onToggleLyrics,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                child: Column(
-                  children: <Widget>[
-                    _TopRow(onClose: () => Navigator.of(context).maybePop()),
-                    const SizedBox(height: 18),
-                    _Artwork(
-                      seed: seed,
-                      imagePath: imagePath,
-                      imageUrl: imageUrl,
-                      playing: playing,
-                      size: math.max(
-                        200,
-                        math.min(constraints.maxWidth - 72, 380),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                      child: Column(
+                        children: <Widget>[
+                          _TopRow(
+                            onClose: () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(height: 18),
+                          KeyedSubtree(
+                            key: coverAreaKey,
+                            child: _NarrowCoverStage(
+                              seed: seed,
+                              imagePath: imagePath,
+                              imageUrl: imageUrl,
+                              playing: playing,
+                              lyricsOpen: lyricsOpen,
+                              maxWidth:
+                                  constraints.maxWidth - safeHorizontal - 72,
+                              lyrics: _inlineLyrics(),
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          detailsBuilder(false, lyricsOpen, onToggleLyrics),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 28),
-                    detailsBuilder(false),
-                  ],
-                ),
-              ),
+            ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Keeps volume and tempo updates local to the pulse so the rest of the Now
+/// Playing layout does not rebuild while the volume slider moves.
+class _LocalNowPlayingPulse extends StatelessWidget {
+  const _LocalNowPlayingPulse({
+    required this.seed,
+    required this.playing,
+    this.audioSource,
+  });
+
+  final String seed;
+  final bool playing;
+  final AudioAnalysisSource? audioSource;
+
+  @override
+  Widget build(BuildContext context) {
+    final volume = context.select<PlayerController, double>(
+      (controller) => controller.volume,
+    );
+    final tempo = context.select<PlayerController, double>(
+      (controller) => controller.tempo,
+    );
+    return NowPlayingPulse(
+      key: const ValueKey<String>('now-playing-pulse'),
+      seed: seed,
+      playing: playing,
+      volume: volume,
+      tempo: tempo,
+      audioSource: audioSource,
     );
   }
 }
@@ -241,25 +424,38 @@ class _TopRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Phone widths show only the arrow of the close button: there is no
-        // Esc key and the row must not overflow on small screens.
+        // Esc key and the row must not overflow on small screens. The app name
+        // is kept while it fits next to the title and the two buttons.
         final compact = constraints.maxWidth < 430;
+        const brandStyle = TextStyle(
+          fontFamily: AppText.family,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.7,
+          color: AppColors.text,
+        );
+        final brandWidth = (TextPainter(
+          text: const TextSpan(text: 'MyCadence', style: brandStyle),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout()).width;
+        // Brand mark, gaps, divider, the two buttons and space for the title.
+        final showBrandName =
+            !compact ||
+            brandWidth + 26 + 10 + 14 + 1 + 14 + 38 + 8 + 37 + 72 <=
+                constraints.maxWidth;
         return Row(
           children: <Widget>[
             const BrandMark(size: 26),
-            const SizedBox(width: 10),
-            const Text(
-              'MyCadence',
-              style: TextStyle(
-                fontFamily: AppText.family,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.7,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Container(width: 1, height: 16, color: AppColors.line),
-            const SizedBox(width: 14),
+            if (showBrandName) ...<Widget>[
+              const SizedBox(width: 10),
+              const Text('MyCadence', style: brandStyle),
+              const SizedBox(width: 14),
+              Container(width: 1, height: 16, color: AppColors.line),
+              const SizedBox(width: 14),
+            ] else
+              const SizedBox(width: 12),
             Expanded(
               child: Text(
                 tr('Now playing', 'Jetzt läuft'),
@@ -268,6 +464,10 @@ class _TopRow extends StatelessWidget {
                 style: AppText.smallStrong,
               ),
             ),
+            const _SettingsButton(
+              key: ValueKey<String>('now-playing-settings'),
+            ),
+            const SizedBox(width: 8),
             Tooltip(
               message: compact
                   ? tr('Close now playing', 'Jetzt läuft schließen')
@@ -338,6 +538,23 @@ class _TopRow extends StatelessWidget {
   }
 }
 
+/// Opens the settings dialog from any state of the Now Playing view.
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton(
+      icon: Icons.tune_rounded,
+      tooltip: tr('Settings', 'Einstellungen'),
+      size: 38,
+      iconSize: 20,
+      background: AppColors.surface,
+      onPressed: () => unawaited(showSettingsDialog(context)),
+    );
+  }
+}
+
 class _Artwork extends StatelessWidget {
   const _Artwork({
     required this.seed,
@@ -358,6 +575,7 @@ class _Artwork extends StatelessWidget {
     // Flat artwork with very round corners and no glow around it.
     final radius = AppLook.circular(30);
     final artwork = SizedBox(
+      key: const ValueKey<String>('now-playing-cover'),
       width: size,
       height: size,
       child: CoverArt(
@@ -445,11 +663,250 @@ class _SpinningArtworkState extends State<_SpinningArtwork>
   }
 }
 
+/// Animates the artwork size when inline lyrics open or close.
+class _AnimatedArtwork extends StatelessWidget {
+  const _AnimatedArtwork({
+    required this.seed,
+    this.imagePath,
+    this.imageUrl,
+    required this.playing,
+    required this.size,
+  });
+
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
+  final bool playing;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: size, end: size),
+      duration: _motionDuration(context, 320),
+      curve: Curves.easeOutCubic,
+      builder: (context, animatedSize, _) => _Artwork(
+        seed: seed,
+        imagePath: imagePath,
+        imageUrl: imageUrl,
+        playing: playing,
+        size: animatedSize,
+      ),
+    );
+  }
+}
+
+/// Places the artwork and the inline lyrics in the wide layout. Without lyrics
+/// the artwork fills the stage. With lyrics it gets a little smaller and the
+/// compact lyrics sit directly underneath it; the group stays centered.
+class _WideCoverStage extends StatelessWidget {
+  const _WideCoverStage({
+    required this.seed,
+    this.imagePath,
+    this.imageUrl,
+    required this.playing,
+    required this.lyricsOpen,
+    required this.lyrics,
+  });
+
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
+  final bool playing;
+  final bool lyricsOpen;
+  final Widget lyrics;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fitted = math.min(box.maxWidth, box.maxHeight);
+        final closedSize = math.min(520.0, math.max(180.0, fitted - 28));
+        final openTarget = math.min(280.0, math.max(200.0, fitted * 0.36));
+        final maxForLyrics = math.max(120.0, box.maxHeight - 240.0);
+        final coverSize = lyricsOpen
+            ? math.min(openTarget, maxForLyrics)
+            : closedSize;
+        final panelWidth = math.min(620.0, box.maxWidth);
+        final lyricsDuration = _motionDuration(context, 280);
+        final lyricsBlock = lyricsOpen
+            ? Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: SizedBox(
+                  key: const ValueKey<String>('now-playing-lyrics-area'),
+                  width: panelWidth,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: _motionDuration(context, 240),
+                    curve: Curves.easeOut,
+                    builder: (context, opacity, child) =>
+                        Opacity(opacity: opacity, child: child),
+                    child: lyrics,
+                  ),
+                ),
+              )
+            : const SizedBox.shrink();
+        return SizedBox(
+          width: box.maxWidth,
+          height: box.maxHeight,
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _AnimatedArtwork(
+                      seed: seed,
+                      imagePath: imagePath,
+                      imageUrl: imageUrl,
+                      playing: playing,
+                      size: coverSize,
+                    ),
+                    SizedBox(
+                      width: panelWidth,
+                      child: lyricsDuration == Duration.zero
+                          ? lyricsBlock
+                          : AnimatedSize(
+                              duration: lyricsDuration,
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: lyricsBlock,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Places the artwork and the inline lyrics in the scrolling phone layout.
+class _NarrowCoverStage extends StatelessWidget {
+  const _NarrowCoverStage({
+    required this.seed,
+    this.imagePath,
+    this.imageUrl,
+    required this.playing,
+    required this.lyricsOpen,
+    required this.maxWidth,
+    required this.lyrics,
+  });
+
+  final String seed;
+  final String? imagePath;
+  final String? imageUrl;
+  final bool playing;
+  final bool lyricsOpen;
+  final double maxWidth;
+  final Widget lyrics;
+
+  @override
+  Widget build(BuildContext context) {
+    final closedSize = math.max(200.0, math.min(maxWidth, 380.0));
+    final openSize = math.min(190.0, math.max(136.0, maxWidth * 0.52));
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Column(
+          children: <Widget>[
+            _AnimatedArtwork(
+              seed: seed,
+              imagePath: imagePath,
+              imageUrl: imageUrl,
+              playing: playing,
+              size: lyricsOpen ? openSize : closedSize,
+            ),
+            if (lyricsOpen) ...<Widget>[
+              const SizedBox(height: 16),
+              SizedBox(
+                key: const ValueKey<String>('now-playing-lyrics-area'),
+                width: double.infinity,
+                child: lyrics,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The compact inline lyrics under the Now Playing cover. The text sits
+/// directly on the Now Playing backdrop, without a panel behind it.
+/// Timestamped lyrics show only the line that is being sung.
+class _InlineLyrics extends StatelessWidget {
+  const _InlineLyrics({
+    required this.spotify,
+    required this.onClose,
+    this.loader,
+    this.onlineLoader,
+  });
+
+  final bool spotify;
+  final VoidCallback onClose;
+  final Future<Lyrics?> Function(String path)? loader;
+  final Future<Lyrics?> Function(SpotifyTrack track)? onlineLoader;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey<String>('now-playing-inline-lyrics'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 2, 4, 0),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.lyrics_rounded, size: 17, color: AppColors.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr('Lyrics', 'Liedtext'),
+                  style: AppText.bodyStrong.copyWith(fontSize: 13.5),
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppIconButton(
+                key: const ValueKey<String>('now-playing-lyrics-close'),
+                icon: Icons.close_rounded,
+                tooltip: tr('Close lyrics', 'Liedtext schließen'),
+                size: 36,
+                iconSize: 19,
+                background: AppColors.surface,
+                onPressed: onClose,
+              ),
+            ],
+          ),
+        ),
+        LyricsView(
+          spotify: spotify,
+          loader: loader,
+          onlineLoader: onlineLoader,
+          compact: true,
+        ),
+      ],
+    );
+  }
+}
+
 class _Details extends StatelessWidget {
-  const _Details({required this.track, required this.large});
+  const _Details({
+    required this.track,
+    required this.large,
+    required this.lyricsOpen,
+    required this.onToggleLyrics,
+  });
 
   final Track track;
   final bool large;
+  final bool lyricsOpen;
+  final VoidCallback onToggleLyrics;
 
   @override
   Widget build(BuildContext context) {
@@ -620,9 +1077,11 @@ class _Details extends StatelessWidget {
               onTap: () => unawaited(showQueuePanel(context)),
             ),
             _SoftAction(
+              key: const ValueKey<String>('now-playing-lyrics'),
               icon: Icons.lyrics_rounded,
               label: tr('Lyrics', 'Liedtext'),
-              onTap: () => unawaited(showLyricsPanel(context)),
+              active: lyricsOpen,
+              onTap: onToggleLyrics,
             ),
             _SoftAction(
               icon: sleepActive
@@ -692,6 +1151,7 @@ class _Details extends StatelessWidget {
 
 class _SoftAction extends StatelessWidget {
   const _SoftAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -782,12 +1242,21 @@ class _NoTrackView extends StatelessWidget {
             style: AppText.small,
           ),
           const SizedBox(height: 22),
-          PillButton(
-            label: tr('Close', 'Schließen'),
-            icon: Icons.keyboard_arrow_down_rounded,
-            primary: false,
-            dense: true,
-            onPressed: onClose,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              PillButton(
+                label: tr('Close', 'Schließen'),
+                icon: Icons.keyboard_arrow_down_rounded,
+                primary: false,
+                dense: true,
+                onPressed: onClose,
+              ),
+              const SizedBox(width: 10),
+              const _SettingsButton(
+                key: ValueKey<String>('now-playing-settings'),
+              ),
+            ],
           ),
         ],
       ),
@@ -798,13 +1267,17 @@ class _NoTrackView extends StatelessWidget {
 /// Spotify playback in the full-window now playing view: the same layout as
 /// MyCadence's own playback, with Spotify's transport and device switch.
 class _SpotifyNowPlaying extends StatefulWidget {
-  const _SpotifyNowPlaying();
+  const _SpotifyNowPlaying({this.onlineLyricsLoader, this.audioSource});
+
+  final Future<Lyrics?> Function(SpotifyTrack track)? onlineLyricsLoader;
+  final AudioAnalysisSource? audioSource;
 
   @override
   State<_SpotifyNowPlaying> createState() => _SpotifyNowPlayingState();
 }
 
-class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying> {
+class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying>
+    with _LyricsToggle<_SpotifyNowPlaying> {
   @override
   void initState() {
     super.initState();
@@ -823,10 +1296,26 @@ class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying> {
       unawaited(runSpotifyCommand(context, action));
     }
 
+    void seekBy(int seconds) {
+      if (track == null || busy) return;
+      run(() => spotify.seekPlaybackBy(Duration(seconds: seconds)));
+    }
+
+    void adjustVolume(int delta) {
+      if (!spotify.canSetVolume) return;
+      final target = (spotify.volumePercent ?? 50) + delta;
+      run(() => spotify.setPlaybackVolume(target));
+    }
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_lyricsOpen) {
+            _toggleLyrics();
+            return;
+          }
+          Navigator.of(context).maybePop();
+        },
         const SingleActivator(LogicalKeyboardKey.space): () {
           if (busy) return;
           run(spotify.togglePlayback);
@@ -842,25 +1331,60 @@ class _SpotifyNowPlayingState extends State<_SpotifyNowPlaying> {
           if (track == null || busy) return;
           run(spotify.skipNext);
         },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => seekBy(-5),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => seekBy(5),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true): () =>
+            seekBy(-30),
+        const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true): () =>
+            seekBy(30),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            adjustVolume(5),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            adjustVolume(-5),
       },
       child: Focus(
         autofocus: true,
         child: Scaffold(
           backgroundColor: AppColors.canvas,
           body: current == null || track == null
-              ? _SpotifyIdleView(
-                  onClose: () => Navigator.of(context).maybePop(),
+              ? SafeArea(
+                  child: _SpotifyIdleView(
+                    onClose: () => Navigator.of(context).maybePop(),
+                  ),
                 )
               : _NowPlayingLayout(
                   seed: track.coverSeed,
                   imageUrl: track.coverUrl,
                   playing: current.isPlaying,
-                  detailsBuilder: (large) => _SpotifyDetails(
-                    spotify: spotify,
-                    playback: current,
-                    track: track,
-                    large: large,
+                  spotify: true,
+                  pulse: NowPlayingPulse(
+                    key: const ValueKey<String>('now-playing-pulse'),
+                    seed: track.coverSeed,
+                    playing: current.isPlaying,
+                    // Devices that report no volume keep a neutral strength.
+                    volume: (spotify.volumePercent ?? 80) / 100,
+                    tempo: 1.0,
+                    // Windows loopback and Android playback capture hear
+                    // output from this device only, not from remote players.
+                    analyzeOutput: Platform.isAndroid
+                        ? current.device?.type == 'Smartphone' ||
+                              current.device?.type == 'Tablet'
+                        : current.device?.type == 'Computer',
+                    audioSource: widget.audioSource,
                   ),
+                  lyricsOpen: _lyricsOpen,
+                  onToggleLyrics: _toggleLyrics,
+                  coverAreaKey: _coverAreaKey,
+                  onlineLyricsLoader: widget.onlineLyricsLoader,
+                  detailsBuilder: (large, lyricsOpen, onToggleLyrics) =>
+                      _SpotifyDetails(
+                        spotify: spotify,
+                        playback: current,
+                        track: track,
+                        large: large,
+                        lyricsOpen: lyricsOpen,
+                        onToggleLyrics: onToggleLyrics,
+                      ),
                 ),
         ),
       ),
@@ -947,6 +1471,10 @@ class _SpotifyIdleView extends StatelessWidget {
                   dense: true,
                   onPressed: onClose,
                 ),
+                const SizedBox(width: 8),
+                const _SettingsButton(
+                  key: ValueKey<String>('now-playing-settings'),
+                ),
               ],
             ),
           ],
@@ -963,12 +1491,16 @@ class _SpotifyDetails extends StatelessWidget {
     required this.playback,
     required this.track,
     required this.large,
+    required this.lyricsOpen,
+    required this.onToggleLyrics,
   });
 
   final SpotifyController spotify;
   final SpotifyPlayback playback;
   final SpotifyTrack track;
   final bool large;
+  final bool lyricsOpen;
+  final VoidCallback onToggleLyrics;
 
   void _openSpotifyPage(BuildContext context) {
     final navigation = Provider.of<NavigationController?>(
@@ -1042,6 +1574,7 @@ class _SpotifyDetails extends StatelessWidget {
         SpotifyTicker(
           spotify: spotify,
           builder: (context, position, liveDuration) => SeekRow(
+            key: const ValueKey<String>('spotify-now-playing-seek'),
             position: position,
             duration: liveDuration > Duration.zero
                 ? liveDuration
@@ -1132,12 +1665,42 @@ class _SpotifyDetails extends StatelessWidget {
           runSpacing: 10,
           children: <Widget>[
             _SoftAction(
+              key: const ValueKey<String>('spotify-now-playing-lyrics'),
+              icon: Icons.lyrics_rounded,
+              label: tr('Lyrics', 'Liedtext'),
+              active: lyricsOpen,
+              onTap: onToggleLyrics,
+            ),
+            _SoftAction(
               icon: Icons.headphones_rounded,
               label: tr('Spotify page', 'Spotify-Seite'),
               onTap: () => _openSpotifyPage(context),
             ),
           ],
         ),
+        if (spotify.canSetVolume) ...<Widget>[
+          SizedBox(height: large ? 16 : 12),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: SpotifyVolumeSlider(
+                key: const ValueKey<String>('spotify-now-playing-volume'),
+                spotify: spotify,
+                showValue: true,
+              ),
+            ),
+          ),
+        ] else if (device != null) ...<Widget>[
+          SizedBox(height: large ? 14 : 12),
+          Text(
+            tr(
+              'The volume cannot be changed on this Spotify device.',
+              'Die Lautstärke lässt sich auf diesem Spotify-Gerät nicht ändern.',
+            ),
+            textAlign: TextAlign.center,
+            style: AppText.small.copyWith(fontSize: 11.5),
+          ),
+        ],
         SizedBox(height: large ? 22 : 18),
         if (devices.isNotEmpty) ...<Widget>[
           Text(

@@ -23,7 +23,7 @@ class SettingsController extends ChangeNotifier {
   final AppLanguage Function() _systemLanguage;
   AppSettings _value;
   bool _disposed = false;
-  Timer? _eqSaveTimer;
+  Timer? _saveTimer;
 
   AppSettings get value => _value;
 
@@ -45,6 +45,10 @@ class SettingsController extends ChangeNotifier {
   CoverShape get coverShape => _value.coverShape;
   bool get animationsEnabled => _value.animationsEnabled;
   MotionPace get motionPace => _value.motionPace;
+  bool get audioReactive => _value.audioReactive;
+  double get audioPulseStrength => _value.audioPulseStrength;
+  double get audioPulseSmoothness => _value.audioPulseSmoothness;
+  double get audioPulseBeatSensitivity => _value.audioPulseBeatSensitivity;
   bool get sidebarCollapsed => _value.sidebarCollapsed;
   bool get onlineCovers => _value.onlineCovers;
   bool get equalizerEnabled => _value.equalizerEnabled;
@@ -109,6 +113,32 @@ class SettingsController extends ChangeNotifier {
   Future<void> setMotionPace(MotionPace value) =>
       _set(_value.copyWith(motionPace: value));
 
+  Future<void> setAudioReactive(bool value) =>
+      _set(_value.copyWith(audioReactive: value));
+
+  Future<void> setAudioPulseStrength(double value) {
+    _setPulse(
+      _value.copyWith(audioPulseStrength: AudioPulseTuning.clampUnit(value)),
+    );
+    return Future<void>.value();
+  }
+
+  Future<void> setAudioPulseSmoothness(double value) {
+    _setPulse(
+      _value.copyWith(audioPulseSmoothness: AudioPulseTuning.clampUnit(value)),
+    );
+    return Future<void>.value();
+  }
+
+  Future<void> setAudioPulseBeatSensitivity(double value) {
+    _setPulse(
+      _value.copyWith(
+        audioPulseBeatSensitivity: AudioPulseTuning.clampUnit(value),
+      ),
+    );
+    return Future<void>.value();
+  }
+
   Future<void> setSidebarCollapsed(bool value) =>
       _set(_value.copyWith(sidebarCollapsed: value));
 
@@ -153,11 +183,7 @@ class SettingsController extends ChangeNotifier {
     );
     _apply();
     if (!_disposed) notifyListeners();
-    _eqSaveTimer?.cancel();
-    _eqSaveTimer = Timer(const Duration(milliseconds: 220), () {
-      _eqSaveTimer = null;
-      if (!_disposed) unawaited(storage?.saveAppSettings(_value));
-    });
+    _scheduleSave();
     return Future<void>.value();
   }
 
@@ -172,12 +198,28 @@ class SettingsController extends ChangeNotifier {
   Future<void> reset() => _set(const AppSettings());
 
   Future<void> _set(AppSettings next) async {
-    _eqSaveTimer?.cancel();
-    _eqSaveTimer = null;
+    _saveTimer?.cancel();
+    _saveTimer = null;
     _value = next;
     _apply();
     if (!_disposed) notifyListeners();
     unawaited(storage?.saveAppSettings(next));
+  }
+
+  /// Applies a pulse slider value at once and saves once the drag pauses.
+  void _setPulse(AppSettings next) {
+    _value = next;
+    _apply();
+    if (!_disposed) notifyListeners();
+    _scheduleSave();
+  }
+
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 220), () {
+      _saveTimer = null;
+      if (!_disposed) unawaited(storage?.saveAppSettings(_value));
+    });
   }
 
   void _apply() {
@@ -194,14 +236,18 @@ class SettingsController extends ChangeNotifier {
     AppLook.listSpacing = _value.listSpacing;
     AppMotion.enabled = _value.animationsEnabled;
     AppMotion.pace = _value.motionPace.factor;
+    AppLook.audioReactive = _value.audioReactive;
+    AppLook.audioPulseStrength = _value.audioPulseStrength;
+    AppLook.audioPulseSmoothness = _value.audioPulseSmoothness;
+    AppLook.audioPulseBeatSensitivity = _value.audioPulseBeatSensitivity;
   }
 
   @override
   void dispose() {
     _disposed = true;
-    final pendingSave = _eqSaveTimer;
-    _eqSaveTimer?.cancel();
-    _eqSaveTimer = null;
+    final pendingSave = _saveTimer;
+    _saveTimer?.cancel();
+    _saveTimer = null;
     if (pendingSave != null) unawaited(storage?.saveAppSettings(_value));
     super.dispose();
   }

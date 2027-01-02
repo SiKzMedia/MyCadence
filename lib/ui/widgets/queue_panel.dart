@@ -9,6 +9,7 @@ import '../../core/formatters.dart';
 import '../../core/l10n.dart';
 import '../../models/track.dart';
 import '../../state/player_controller.dart';
+import '../../state/playlist_controller.dart';
 import 'controls.dart';
 import 'cover_art.dart';
 
@@ -74,6 +75,7 @@ class QueuePanel extends StatelessWidget {
     final current = player.currentTrack;
     final next = player.upNext;
     final repeatOne = player.repeatMode == RepeatSetting.one;
+    final playlists = Provider.of<PlaylistController?>(context, listen: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +191,15 @@ class QueuePanel extends StatelessWidget {
                     style: AppText.small.copyWith(fontSize: 11.5),
                   ),
                 ),
+                if (playlists != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  _SaveQueueButton(
+                    player: player,
+                    playlists: playlists,
+                    onClose: onClose,
+                  ),
+                ],
+                const SizedBox(width: 12),
                 TextLink(
                   label: tr('Clear', 'Leeren'),
                   onTap: () {
@@ -218,6 +229,82 @@ class QueuePanel extends StatelessWidget {
 }
 
 /// Header of the queue list: the current track and the "up next" label.
+/// Saves the current queue as a new playlist. Blocks a second tap while the
+/// first save is still running, so a double-click adds only one playlist.
+class _SaveQueueButton extends StatefulWidget {
+  const _SaveQueueButton({
+    required this.player,
+    required this.playlists,
+    required this.onClose,
+  });
+
+  final PlayerController player;
+  final PlaylistController playlists;
+  final VoidCallback onClose;
+
+  @override
+  State<_SaveQueueButton> createState() => _SaveQueueButtonState();
+}
+
+class _SaveQueueButtonState extends State<_SaveQueueButton> {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final tracks = widget.player.playOrder;
+    if (tracks.isEmpty) return;
+    setState(() => _saving = true);
+    final name = widget.playlists.uniqueName(tr('Queue', 'Warteschlange'));
+    try {
+      final created = await widget.playlists.create(name, tracks: tracks);
+      if (!mounted) return;
+      if (created == null) {
+        setState(() => _saving = false);
+        return;
+      }
+      showAppSnack(
+        context,
+        trPlural(
+          created.tracks.length,
+          'Playlist “{name}” saved with {count} track.',
+          'Playlist “{name}” saved with {count} tracks.',
+          'Wiedergabeliste „{name}“ mit {count} Titel gespeichert.',
+          'Wiedergabeliste „{name}“ mit {count} Titeln gespeichert.',
+          <String, Object?>{
+            'name': created.name,
+            'count': created.tracks.length,
+          },
+        ),
+      );
+      widget.onClose();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showAppSnack(
+        context,
+        tr(
+          'The playlist could not be saved.',
+          'Die Wiedergabeliste konnte nicht gespeichert werden.',
+        ),
+        error: true,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton(
+      icon: Icons.playlist_add_rounded,
+      tooltip: tr('Save as playlist', 'Als Wiedergabeliste speichern'),
+      size: 32,
+      iconSize: 18,
+      color: AppColors.textDim,
+      background: AppColors.surface,
+      onPressed: _saving ? null : _save,
+    );
+  }
+}
+
 class _QueueListHeader extends StatelessWidget {
   const _QueueListHeader({required this.current, required this.hint});
 

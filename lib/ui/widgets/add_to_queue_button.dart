@@ -48,6 +48,75 @@ class AddToQueueButton extends StatelessWidget {
   }
 }
 
+/// Round button that puts a whole album or playlist at the top of the queue.
+class AddTracksToQueueButton extends StatelessWidget {
+  const AddTracksToQueueButton({
+    super.key,
+    required this.tracks,
+    required this.name,
+    this.size = 46,
+    this.iconSize = 22,
+    this.color = AppColors.text,
+    this.background,
+  });
+
+  final List<Track> tracks;
+
+  /// Title used when exactly one track is added.
+  final String name;
+  final double size;
+  final double iconSize;
+  final Color color;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton(
+      icon: Icons.playlist_add_rounded,
+      tooltip: tr('Add to queue', 'Zur Warteschlange hinzufügen'),
+      size: size,
+      iconSize: iconSize,
+      color: color,
+      background: background,
+      onPressed: tracks.isEmpty
+          ? null
+          : () {
+              final player = context.read<PlayerController>();
+              final repeatWasOne = player.repeatMode == RepeatSetting.one;
+              final queued = player.addTracksToQueue(tracks);
+              if (queued == 0) {
+                showQueueAddedSnack(
+                  context,
+                  tracks.first,
+                  AddToQueueResult.alreadyCurrent,
+                );
+                return;
+              }
+              final base = trPlural(
+                queued,
+                '“{title}” is now at the top of the queue.',
+                '{count} tracks are now at the top of the queue.',
+                '„{title}“ steht jetzt oben in der Warteschlange.',
+                '{count} Titel stehen jetzt oben in der Warteschlange.',
+                <String, Object?>{'title': name, 'count': queued},
+              );
+              final repeatCleared =
+                  repeatWasOne && player.repeatMode != RepeatSetting.one;
+              showAppSnack(
+                context,
+                repeatCleared
+                    ? trf(
+                        '{base} Repeat is off.',
+                        '{base} Wiederholen ist ausgeschaltet.',
+                        <String, Object?>{'base': base},
+                      )
+                    : base,
+              );
+            },
+    );
+  }
+}
+
 /// Confirms that [track] was added to the top of the queue.
 void showQueueAddedSnack(
   BuildContext context,

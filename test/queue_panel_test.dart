@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:mycadence/core/app_theme.dart';
 import 'package:mycadence/models/track.dart';
+import 'package:mycadence/services/app_storage.dart';
 import 'package:mycadence/state/player_controller.dart';
+import 'package:mycadence/state/playlist_controller.dart';
 import 'package:mycadence/ui/widgets/queue_panel.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_playback_engine.dart';
 
@@ -40,12 +43,21 @@ Future<PlayerController> _playerWithFourTracks() async {
   return player;
 }
 
-Future<void> _pumpQueue(WidgetTester tester, PlayerController player) async {
+Future<void> _pumpQueue(
+  WidgetTester tester,
+  PlayerController player, {
+  PlaylistController? playlists,
+  VoidCallback? onClose,
+}) async {
   await tester.binding.setSurfaceSize(const Size(1200, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    ChangeNotifierProvider<PlayerController>.value(
-      value: player,
+    MultiProvider(
+      providers: <ChangeNotifierProvider<dynamic>>[
+        ChangeNotifierProvider<PlayerController>.value(value: player),
+        if (playlists != null)
+          ChangeNotifierProvider<PlaylistController>.value(value: playlists),
+      ],
       child: MaterialApp(
         theme: buildAppTheme(),
         home: Scaffold(
@@ -54,7 +66,7 @@ Future<void> _pumpQueue(WidgetTester tester, PlayerController player) async {
             child: SizedBox(
               width: 410,
               height: 860,
-              child: QueuePanel(onClose: () {}),
+              child: QueuePanel(onClose: onClose ?? () {}),
             ),
           ),
         ),
@@ -143,6 +155,38 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(player.currentTrack?.title, 'Gamma');
     expect(player.upNext.map((t) => t.title), <String>['Delta']);
+  });
+
+  testWidgets('queue panel saves the play order as a playlist', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final player = await _playerWithFourTracks();
+    addTearDown(player.dispose);
+    final playlists = PlaylistController(storage: AppStorage());
+    addTearDown(playlists.dispose);
+    await playlists.initialize();
+    await player.jumpToUpNext(0);
+    var closed = 0;
+    await _pumpQueue(
+      tester,
+      player,
+      playlists: playlists,
+      onClose: () => closed++,
+    );
+
+    // A fast double-click creates only one playlist.
+    await tester.tap(find.byTooltip('Save as playlist'));
+    await tester.tap(find.byTooltip('Save as playlist'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(closed, 1);
+    expect(playlists.playlists, hasLength(1));
+    expect(playlists.playlists.single.name, 'Queue');
+    expect(
+      playlists.playlists.single.tracks.map((track) => track.title),
+      <String>['Alpha', 'Beta', 'Gamma', 'Delta'],
+    );
+    expect(find.text('Playlist “Queue” saved with 4 tracks.'), findsOneWidget);
   });
 
   testWidgets('repeat one hides drag and remove controls with a hint', (

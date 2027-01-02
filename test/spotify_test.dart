@@ -123,6 +123,8 @@ class _FakeBackend {
   bool shuffleState = false;
   String repeatState = 'off';
   String? playbackDeviceId = 'phone-1';
+  final Map<String, int> volumes = <String, int>{'phone-1': 70, 'pc-1': 45};
+  bool supportsVolume = true;
 
   /// Devices that reject a play command, for example a stale phone entry.
   List<String> unavailableDevices = <String>[];
@@ -135,6 +137,9 @@ class _FakeBackend {
   int devicesStatus = 200;
   Completer<void>? refreshGate;
   Completer<void>? profileGate;
+  Completer<void>? volumeGate;
+  int staleVolumeResponses = 0;
+  int? staleVolumePercent;
 
   late final Map<String, Map<String, dynamic>>
   tracks = <String, Map<String, dynamic>>{
@@ -167,14 +172,16 @@ class _FakeBackend {
       'name': 'Handy',
       'type': 'Smartphone',
       'is_active': playbackDeviceId == 'phone-1',
-      'volume_percent': 70,
+      'volume_percent': volumes['phone-1'],
+      'supports_volume': supportsVolume,
     },
     <String, dynamic>{
       'id': 'pc-1',
       'name': 'Büro-PC',
       'type': 'Computer',
       'is_active': playbackDeviceId == 'pc-1',
-      'volume_percent': 45,
+      'volume_percent': volumes['pc-1'],
+      'supports_volume': supportsVolume,
     },
   ];
 
@@ -283,6 +290,10 @@ class _FakeBackend {
       (entry) => entry['id'] == playbackDeviceId,
       orElse: () => _devices.first,
     );
+    if (staleVolumeResponses > 0 && staleVolumePercent != null) {
+      staleVolumeResponses--;
+      device['volume_percent'] = staleVolumePercent;
+    }
     return _json(200, <String, dynamic>{
       'is_playing': isPlaying,
       'progress_ms': progressMs,
@@ -616,6 +627,34 @@ class _FakeBackend {
       final ms = int.tryParse(url.queryParameters['position_ms'] ?? '');
       if (ms == null || ms < 0) return _error(400);
       progressMs = ms;
+      return _noContent;
+    }
+    if (method == 'PUT' && path == '/v1/me/player/volume') {
+      final gate = volumeGate;
+      if (gate != null) {
+        volumeGate = null;
+        await gate.future;
+      }
+      if (playStatus >= 300) return _playerError();
+      final volume = int.tryParse(url.queryParameters['volume_percent'] ?? '');
+      if (volume == null || volume < 0 || volume > 100) return _error(400);
+      final requested = url.queryParameters['device_id'];
+      final target = requested == null || requested.isEmpty
+          ? playbackDeviceId
+          : requested;
+      if (target == null || noDevices || !volumes.containsKey(target)) {
+        return _error(404);
+      }
+      if (!supportsVolume) {
+        return _json(403, <String, dynamic>{
+          'error': <String, dynamic>{
+            'status': 403,
+            'message': 'Player command failed: Restriction violated',
+            'reason': 'RESTRICTION_VIOLATED',
+          },
+        });
+      }
+      volumes[target] = volume;
       return _noContent;
     }
     if (method == 'PUT' && path == '/v1/me/player/shuffle') {
@@ -1041,24 +1080,36 @@ void main() {
               'type': 'Smartphone',
               'is_active': true,
               'volume_percent': 73.4,
+              'supports_volume': true,
             },
             <String, dynamic>{'id': '', 'name': 'Kaputt'},
             <String, dynamic>{
               'id': 'd2',
               'name': 'Wohnzimmer',
               'type': 'Speaker',
+              'supports_volume': false,
+            },
+            <String, dynamic>{
+              'id': 'd3',
+              'name': 'Küche',
+              'type': 'Speaker',
+              'volume_percent': 30,
             },
           ],
         }),
       );
-      expect(devices, hasLength(2));
+      expect(devices, hasLength(3));
       expect(devices.first.name, 'Handy');
       expect(devices.first.typeLabel, 'Smartphone');
       expect(devices.first.isActive, isTrue);
       expect(devices.first.volumePercent, 73);
-      expect(devices.last.typeLabel, 'Speaker');
-      expect(devices.last.isActive, isFalse);
-      expect(devices.last.volumePercent, isNull);
+      expect(devices.first.supportsVolume, isTrue);
+      expect(devices[1].typeLabel, 'Speaker');
+      expect(devices[1].isActive, isFalse);
+      expect(devices[1].volumePercent, isNull);
+      expect(devices[1].supportsVolume, isFalse);
+      expect(devices.last.volumePercent, 30);
+      expect(devices.last.supportsVolume, isTrue);
     });
 
     test('playback parses a playing track and handles empty states', () {
@@ -1371,6 +1422,19 @@ void main() {
         call = backend.callsTo('/v1/me/player/pause').last;
         expect(call.method, 'PUT');
         expect(call.url.queryParameters['device_id'], 'pc-1');
+
+        await service.setVolume('access-1', 64);
+        call = backend.callsTo('/v1/me/player/volume').last;
+        expect(call.method, 'PUT');
+        expect(call.url.queryParameters, <String, String>{
+          'volume_percent': '64',
+        });
+        await service.setVolume('access-1', 120, deviceId: 'pc-1');
+        call = backend.callsTo('/v1/me/player/volume').last;
+        expect(call.url.queryParameters, <String, String>{
+          'volume_percent': '100',
+          'device_id': 'pc-1',
+        });
 
         await service.skipNext('access-1');
         expect(
@@ -2551,6 +2615,113 @@ void main() {
       },
     );
 
+    test('changes the Spotify device volume and reports limits', () async {
+      await controller.connect(clientId: _validId);
+      await _settle();
+      expect(controller.canSetVolume, isTrue);
+      expect(controller.volumePercent, 70);
+
+      await controller.setPlaybackVolume(55);
+      await _settle();
+      final call = backend.callsTo('/v1/me/player/volume').single;
+      expect(call.method, 'PUT');
+      expect(call.url.queryParameters, <String, String>{
+        'volume_percent': '55',
+      });
+      expect(controller.volumePercent, 55);
+      expect(controller.playback!.device!.volumePercent, 55);
+      expect(controller.notice, 'Volume set to 55%.');
+      expect(controller.noticeIsError, isFalse);
+
+      // Values outside Spotify's range are clamped.
+      await controller.setPlaybackVolume(140);
+      await _settle();
+      expect(
+        backend.callsTo('/v1/me/player/volume').last.url.queryParameters,
+        <String, String>{'volume_percent': '100'},
+      );
+      expect(controller.volumePercent, 100);
+
+      // Switching to another device shows that device's volume.
+      await controller.transferTo(
+        controller.devices.firstWhere((device) => device.id == 'pc-1'),
+      );
+      await _settle();
+      expect(controller.volumePercent, 45);
+
+      // A device that does not support volume control hides the option.
+      backend.supportsVolume = false;
+      await controller.refreshPlayback();
+      await _settle();
+      expect(controller.canSetVolume, isFalse);
+
+      // Rejected commands keep the last real value.
+      backend.supportsVolume = true;
+      await controller.refreshPlayback();
+      await _settle();
+      expect(controller.canSetVolume, isTrue);
+      expect(controller.volumePercent, 45);
+      backend.playStatus = 403;
+      backend.playErrorReason = 'RESTRICTION_VIOLATED';
+      await controller.setPlaybackVolume(20);
+      await _settle();
+      expect(controller.volumePercent, 45);
+      expect(controller.noticeIsError, isTrue);
+      expect(controller.notice, contains('does not allow this command'));
+    });
+
+    test(
+      'serializes rapid Spotify volume changes and keeps the newest',
+      () async {
+        await controller.connect(clientId: _validId);
+        await _settle();
+        final gate = Completer<void>();
+        backend.volumeGate = gate;
+
+        // The first request is held open; two more values arrive meanwhile.
+        final first = controller.setPlaybackVolume(40);
+        await _settle();
+        expect(controller.volumePercent, 40);
+        expect(backend.callsTo('/v1/me/player/volume'), hasLength(1));
+        final second = controller.setPlaybackVolume(60);
+        final third = controller.setPlaybackVolume(80);
+        await _settle();
+        expect(controller.volumePercent, 80);
+        expect(backend.callsTo('/v1/me/player/volume'), hasLength(1));
+
+        gate.complete();
+        await Future.wait(<Future<void>>[first, second, third]);
+        await _settle();
+        final calls = backend.callsTo('/v1/me/player/volume');
+        expect(calls, hasLength(2));
+        expect(
+          calls
+              .map((call) => call.url.queryParameters['volume_percent'])
+              .toList(),
+          <String>['40', '80'],
+        );
+        expect(backend.volumes['phone-1'], 80);
+        expect(controller.volumePercent, 80);
+        expect(controller.playback!.device!.volumePercent, 80);
+        expect(controller.notice, 'Volume set to 80%.');
+        expect(controller.noticeIsError, isFalse);
+
+        // A poll that started before the change still reports the old value:
+        // the slider keeps the new value until Spotify confirms it.
+        backend
+          ..staleVolumePercent = 80
+          ..staleVolumeResponses = 1;
+        await controller.setPlaybackVolume(30);
+        await _settle();
+        expect(controller.volumePercent, 30);
+        expect(controller.playback!.device!.volumePercent, 80);
+        await controller.refreshPlayback();
+        await _settle();
+        expect(controller.volumePercent, 30);
+        expect(controller.playback!.device!.volumePercent, 30);
+      },
+    );
+
     test(
       'playlist detail handles 403 and pagination; lists load more pages',
       () async {
@@ -3072,6 +3243,56 @@ void main() {
       expect(find.text('Song A'), findsOneWidget);
       expect(find.text('Handy · active'), findsOneWidget);
 
+      await _unmount(tester, controller);
+    });
+
+    testWidgets('now playing card adjusts the Spotify device volume', (
+      tester,
+    ) async {
+      final backend = _FakeBackend();
+      final controller = _controller(backend);
+      await controller.initialize();
+      await controller.connect(clientId: _validId);
+      await _settle();
+      await _pump(tester, controller);
+
+      final volume = find.byKey(const Key('spotify-card-volume'));
+      expect(volume, findsOneWidget);
+      expect(find.text('70%'), findsOneWidget);
+      final sliderFinder = find.descendant(
+        of: volume,
+        matching: find.byType(Slider),
+      );
+      tester.widget<Slider>(sliderFinder).onChanged!(0.25);
+      await tester.pump();
+      expect(find.text('25%'), findsOneWidget);
+      expect(backend.callsTo('/v1/me/player/volume'), isEmpty);
+
+      tester.widget<Slider>(sliderFinder).onChangeEnd!(0.25);
+      await _settleUi(tester);
+      final call = backend.callsTo('/v1/me/player/volume').single;
+      expect(call.method, 'PUT');
+      expect(call.url.queryParameters, <String, String>{
+        'volume_percent': '25',
+      });
+      expect(controller.volumePercent, 25);
+      expect(find.text('25%'), findsOneWidget);
+
+      // A refresh from Spotify keeps the new value.
+      await controller.refreshPlayback();
+      await _settleUi(tester);
+      expect(find.text('25%'), findsOneWidget);
+
+      // A device that cannot set its volume shows a hint instead.
+      backend.supportsVolume = false;
+      await controller.refreshPlayback();
+      await _settleUi(tester);
+      expect(find.byKey(const Key('spotify-card-volume')), findsNothing);
+      expect(
+        find.text('The volume cannot be changed on this Spotify device.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
       await _unmount(tester, controller);
     });
 

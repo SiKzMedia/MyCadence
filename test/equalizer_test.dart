@@ -11,6 +11,7 @@ import 'package:mycadence/state/settings_controller.dart';
 import 'package:mycadence/ui/settings_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/dialog_pump.dart';
 import 'support/fake_playback_engine.dart';
 
 void main() {
@@ -338,27 +339,33 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       expect(find.text('Sound'), findsOneWidget);
-      expect(find.byType(Slider), findsNWidgets(kEqualizerBandCount));
+      final bandSliders = find.byWidgetPredicate(
+        (widget) =>
+            widget is Slider &&
+            widget.min == kEqualizerMinGain &&
+            widget.max == kEqualizerMaxGain,
+      );
+      expect(bandSliders, findsNWidgets(kEqualizerBandCount));
       expect(find.text('Sound profile'), findsOneWidget);
 
       // Turning the equalizer on and choosing a profile.
       await tester.ensureVisible(find.text('Bass'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(find.text('Bass'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       expect(settings.equalizerEnabled, isTrue);
       expect(settings.equalizerPreset, EqualizerPreset.bass);
       expect(find.text('Bass'), findsWidgets);
 
       // Dragging a band upwards switches to the custom profile and boosts it.
-      final firstSlider = find.byType(Slider).first;
+      final firstSlider = bandSliders.first;
       await tester.ensureVisible(firstSlider);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.drag(firstSlider, const Offset(0, -30));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       expect(settings.equalizerEnabled, isTrue);
       expect(settings.equalizerPreset, EqualizerPreset.custom);
       expect(settings.equalizerBands.first, greaterThan(5));
@@ -366,23 +373,23 @@ void main() {
 
       // The section link flattens the bands again.
       await tester.ensureVisible(find.text('Reset equalizer'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(find.text('Reset equalizer'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       expect(settings.equalizerPreset, EqualizerPreset.neutral);
       expect(settings.equalizerBands, kFlatEqualizerBands);
 
       // Selecting a profile switches a disabled equalizer back on.
       final toggle = find.byKey(const ValueKey<String>('equalizer-toggle'));
       await tester.ensureVisible(toggle);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(toggle);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       expect(settings.equalizerEnabled, isFalse);
       await tester.ensureVisible(find.text('Treble'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(find.text('Treble'));
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       expect(settings.equalizerEnabled, isTrue);
       expect(settings.equalizerPreset, EqualizerPreset.treble);
 

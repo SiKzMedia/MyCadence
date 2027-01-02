@@ -18,6 +18,7 @@ import '../../state/spotify_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/now_playing_cover.dart';
+import '../widgets/spotify_controls.dart';
 import 'layout_utils.dart';
 
 /// Native Spotify page: playlists, favourites, search and remote control.
@@ -359,6 +360,7 @@ class _SpotifyScreenState extends State<SpotifyScreen> {
           }
           addBox(
             _NowPlayingCard(
+              spotify: spotify,
               playback: spotify.playback,
               devices: spotify.devices,
               selectedDeviceId: spotify.selectedDevice?.id,
@@ -1773,6 +1775,7 @@ class _AccountCard extends StatelessWidget {
 
 class _NowPlayingCard extends StatelessWidget {
   const _NowPlayingCard({
+    required this.spotify,
     required this.playback,
     required this.devices,
     required this.selectedDeviceId,
@@ -1785,6 +1788,7 @@ class _NowPlayingCard extends StatelessWidget {
     required this.onTransfer,
   });
 
+  final SpotifyController spotify;
   final SpotifyPlayback? playback;
   final List<SpotifyDevice> devices;
 
@@ -1972,6 +1976,26 @@ class _NowPlayingCard extends StatelessWidget {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: AppText.small.copyWith(fontSize: 11.5),
+            ),
+          ],
+          if (spotify.canSetVolume) ...<Widget>[
+            const SizedBox(height: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: SpotifyVolumeSlider(
+                key: const ValueKey<String>('spotify-card-volume'),
+                spotify: spotify,
+                showValue: true,
+              ),
+            ),
+          ] else if (device != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              tr(
+                'The volume cannot be changed on this Spotify device.',
+                'Die Lautstärke lässt sich auf diesem Spotify-Gerät nicht ändern.',
+              ),
               style: AppText.small.copyWith(fontSize: 11.5),
             ),
           ],

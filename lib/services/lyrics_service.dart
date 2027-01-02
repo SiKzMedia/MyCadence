@@ -106,10 +106,17 @@ Lyrics? parseLyrics(String raw) {
   return null;
 }
 
+/// Fetches the body of an HTTP GET answer. Returns null when the request
+/// fails or the server answers with a status other than 200.
+typedef LyricsFetch = Future<String?> Function(Uri url);
+
 /// Finds lyrics for a local track: a `.lrc` (or `.txt`) file next to the
-/// audio file, or lyrics embedded in the file's tags.
+/// audio file, or lyrics embedded in the file's tags. For Spotify tracks the
+/// lyrics come from the public LRCLIB database.
 class LyricsService {
-  const LyricsService();
+  const LyricsService({this.fetch});
+
+  final LyricsFetch? fetch;
 
   /// Loads lyrics for [audioPath]. Returns null when none were found.
   Future<Lyrics?> load(String audioPath) async {
@@ -122,6 +129,164 @@ class LyricsService {
       return null;
     }
   }
+
+  /// Looks up lyrics for a track that has no local file, as with Spotify
+  /// playback. Uses LRCLIB (`lrclib.net`): first an exact lookup, then a
+  /// search. Returns null when no lyrics were found or the network failed.
+  Future<Lyrics?> loadOnline({
+    required String title,
+    required String artist,
+    String album = '',
+    Duration duration = Duration.zero,
+  }) async {
+    final trackName = title.trim();
+    if (trackName.isEmpty) return null;
+    final artistName = artist.trim();
+    final albumName = album.trim();
+    final hasDuration = duration > Duration.zero;
+
+    final getBody = await _getJson(
+      Uri.https('lrclib.net', '/api/get', <String, String>{
+        'track_name': trackName,
+        if (artistName.isNotEmpty) 'artist_name': artistName,
+        if (albumName.isNotEmpty) 'album_name': albumName,
+        if (hasDuration) 'duration': '${duration.inSeconds}',
+      }),
+    );
+    if (getBody != null) {
+      final lyrics = parseLrcLibGet(getBody);
+      if (lyrics != null) return lyrics;
+    }
+
+    final searchBody = await _getJson(
+      Uri.https('lrclib.net', '/api/search', <String, String>{
+        'track_name': trackName,
+        if (artistName.isNotEmpty) 'artist_name': artistName,
+      }),
+    );
+    if (searchBody == null) return null;
+    return parseLrcLibSearch(
+      searchBody,
+      duration: hasDuration ? duration : null,
+    );
+  }
+
+  Future<String?> _getJson(Uri url) async {
+    try {
+      return await (fetch ?? _defaultLyricsFetch)(url);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+Future<String?> _defaultLyricsFetch(Uri url) async {
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final request = await client
+        .getUrl(url)
+        .timeout(const Duration(seconds: 12));
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set(HttpHeaders.userAgentHeader, 'MyCadence/1.0');
+    final response = await request.close().timeout(const Duration(seconds: 15));
+    final text = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode < 200 || response.statusCode >= 300) return null;
+    return text;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// One entry of an LRCLIB answer.
+class _LrcLibEntry {
+  const _LrcLibEntry({
+    required this.duration,
+    required this.synced,
+    required this.plain,
+    required this.instrumental,
+  });
+
+  final Duration? duration;
+  final String synced;
+  final String plain;
+  final bool instrumental;
+
+  Lyrics? toLyrics() {
+    if (instrumental) return null;
+    if (synced.isNotEmpty) {
+      final parsed = parseLyrics(synced);
+      if (parsed != null) return parsed;
+    }
+    if (plain.isNotEmpty) return parseLyrics(plain);
+    return null;
+  }
+}
+
+_LrcLibEntry? _parseLrcLibEntry(Object? raw) {
+  if (raw is! Map) return null;
+  String text(String key) => (raw[key]?.toString() ?? '').trim();
+  final duration = raw['duration'];
+  return _LrcLibEntry(
+    duration: duration is num
+        ? Duration(milliseconds: (duration * 1000).round())
+        : null,
+    synced: text('syncedLyrics'),
+    plain: text('plainLyrics'),
+    instrumental: raw['instrumental'] == true,
+  );
+}
+
+/// Parses one LRCLIB `/api/get` answer. Returns null when it holds no lyrics.
+Lyrics? parseLrcLibGet(String body) {
+  try {
+    final decoded = jsonDecode(body);
+    return _parseLrcLibEntry(decoded)?.toLyrics();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Picks the best lyrics from one LRCLIB `/api/search` answer. Timed lyrics
+/// win over plain ones, and a matching duration wins over a far-off entry.
+Lyrics? parseLrcLibSearch(String body, {Duration? duration}) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } catch (_) {
+    return null;
+  }
+  if (decoded is! List) return null;
+  _LrcLibEntry? best;
+  Lyrics? bestLyrics;
+  var bestScore = double.negativeInfinity;
+  for (final raw in decoded) {
+    final entry = _parseLrcLibEntry(raw);
+    if (entry == null) continue;
+    final lyrics = entry.toLyrics();
+    if (lyrics == null) continue;
+    var score = 0.0;
+    score += lyrics.synced ? 100 : 10;
+    if (duration != null && entry.duration != null) {
+      final diff =
+          (entry.duration!.inMilliseconds - duration.inMilliseconds).abs() /
+          1000.0;
+      score += diff <= 3 ? 50 : -diff;
+    }
+    // Earlier entries win ties, as LRCLIB sorts by relevance.
+    if (score > bestScore) {
+      bestScore = score;
+      best = entry;
+      bestLyrics = lyrics;
+    }
+  }
+  if (best == null) return null;
+  return bestLyrics;
 }
 
 /// Runs in a background isolate: sidecar file first, then embedded tags.

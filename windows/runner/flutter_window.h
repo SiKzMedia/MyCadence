@@ -14,6 +14,7 @@
 #include <memory>
 #include <string>
 
+#include "audio_level_monitor.h"
 #include "win32_window.h"
 
 // A window that hosts a Flutter view and connects it with Windows features:
@@ -62,6 +63,11 @@ class FlutterWindow : public Win32Window {
   // Small always-on-top mini player window and back.
   void SetMiniMode(bool enabled, double width, double height);
 
+  // Loopback audio analysis for the now playing pulse.
+  void StartAudioMonitor();
+  void StopAudioMonitor();
+  void PollAudioMonitor();
+
   // The project to run.
   flutter::DartProject project_;
 
@@ -70,6 +76,11 @@ class FlutterWindow : public Win32Window {
 
   // Channel to the Dart side ("mycadence/windows").
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+
+  // Channel to the Dart side ("mycadence/audio") for loopback audio levels.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      audio_channel_;
+  AudioLevelMonitor audio_monitor_;
 
   bool start_maximized_ = false;
   bool smtc_ready_ = false;

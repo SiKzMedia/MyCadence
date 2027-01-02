@@ -45,6 +45,7 @@ class PlayerController extends ChangeNotifier {
     Random? random,
     this.youtubeResolver,
     this.autoSkipDelay = const Duration(milliseconds: 700),
+    this.sleepFadeDuration = const Duration(seconds: 10),
     bool Function(Track track)? trackExists,
   }) : _storage = persistence,
        _random = random ?? Random(),
@@ -68,6 +69,9 @@ class PlayerController extends ChangeNotifier {
 
   /// Pause before a failed track is skipped to the next one.
   final Duration autoSkipDelay;
+
+  /// Length of the gentle fade-out before a timed sleep timer stops playback.
+  final Duration sleepFadeDuration;
   final bool Function(Track track) _trackExists;
   final List<StreamSubscription<dynamic>> _subscriptions =
       <StreamSubscription<dynamic>>[];
@@ -127,11 +131,20 @@ class PlayerController extends ChangeNotifier {
   bool _sleepAtEnd = false;
   DateTime? _sleepEndsAt;
   Timer? _sleepTimer;
+  Timer? _sleepFadeTimer;
+  double _sleepFade = 1.0;
   Timer? _autoSkipTimer;
   int _autoFailures = 0;
   bool _youtubeRetryUsed = false;
 
   List<Track> get queue => List<Track>.unmodifiable(_queue);
+
+  /// All queued tracks in their current play order, starting at the top.
+  List<Track> get playOrder {
+    if (_queue.isEmpty || _order.isEmpty) return const <Track>[];
+    return <Track>[for (final index in _order) _queue[index]];
+  }
+
   bool get playing => _playing;
 
   /// True while a YouTube audio URL is being resolved.
@@ -249,7 +262,7 @@ class PlayerController extends ChangeNotifier {
         _shuffle = shuffleValue;
         _repeat = RepeatSetting.values[repeatIndex.clamp(0, 2)];
       }
-      await _engine.setVolume(_volume * _duckFactor * 100);
+      await _engine.setVolume(_outputVolume);
       if (!_disposed) notifyListeners();
     } catch (_) {
       // Defaults stay active when preferences cannot be read.
@@ -799,6 +812,9 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// Seeks forward or back by [offset], clamped to the current track.
+  Future<void> seekBy(Duration offset) => seek(_position + offset);
+
   Future<void> seek(Duration position) async {
     if (currentTrack == null || _preparing) return;
     var milliseconds = position.inMilliseconds;
@@ -861,11 +877,18 @@ class PlayerController extends ChangeNotifier {
   }
 
   /// Stops playback after [duration]; pass null to cancel the timer.
+  ///
+  /// Timed sleepers fade the output down softly during the last
+  /// [sleepFadeDuration] before playback stops and the volume is restored.
   void setSleepTimer(Duration? duration) {
     _cancelSleepTimer();
     if (duration != null && duration > Duration.zero) {
       _sleepEndsAt = DateTime.now().add(duration);
       _sleepTimer = Timer(duration, _onSleepTimerFired);
+      final fade = sleepFadeDuration;
+      if (fade > Duration.zero && duration > fade) {
+        _sleepFadeTimer = Timer(duration - fade, _startSleepFade);
+      }
     }
     notifyListeners();
   }
@@ -881,12 +904,46 @@ class PlayerController extends ChangeNotifier {
   void _cancelSleepTimer() {
     _sleepTimer?.cancel();
     _sleepTimer = null;
+    _sleepFadeTimer?.cancel();
+    _sleepFadeTimer = null;
     _sleepEndsAt = null;
+    _resetSleepFade();
+  }
+
+  void _startSleepFade() {
+    _sleepFadeTimer = null;
+    if (_disposed || _sleepEndsAt == null) return;
+    const step = Duration(milliseconds: 250);
+    _sleepFadeTimer = Timer.periodic(step, (timer) {
+      final ends = _sleepEndsAt;
+      if (_disposed || ends == null) {
+        timer.cancel();
+        _sleepFadeTimer = null;
+        _resetSleepFade();
+        return;
+      }
+      final fadeMs = sleepFadeDuration.inMilliseconds;
+      final left = ends.difference(DateTime.now()).inMilliseconds;
+      _sleepFade = fadeMs <= 0
+          ? 1.0
+          : (left / fadeMs).clamp(0.0, 1.0).toDouble();
+      _applyEngineVolume();
+    });
+  }
+
+  void _resetSleepFade() {
+    if (_sleepFade == 1.0) return;
+    _sleepFade = 1.0;
+    if (!_disposed) _applyEngineVolume();
   }
 
   void _onSleepTimerFired() {
     _sleepTimer = null;
+    _sleepFadeTimer?.cancel();
+    _sleepFadeTimer = null;
     _sleepEndsAt = null;
+    final faded = _sleepFade != 1.0;
+    _sleepFade = 1.0;
     if (_disposed) return;
     _cancelAutoSkip();
     final wasPlaying = _playing;
@@ -897,7 +954,17 @@ class PlayerController extends ChangeNotifier {
     );
     notifyListeners();
     unawaited(_saveSessionNow());
-    if (wasPlaying) unawaited(_pauseEngineQuietly());
+    if (wasPlaying) {
+      // Restore the volume only after the engine has paused, so the fade never
+      // jumps back up while sound is still audible.
+      unawaited(
+        _pauseEngineQuietly().whenComplete(() {
+          if (!_disposed && faded) _applyEngineVolume();
+        }),
+      );
+    } else if (faded) {
+      _applyEngineVolume();
+    }
   }
 
   Future<void> _pauseEngineQuietly() async {
@@ -908,13 +975,25 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  double get _outputVolume => _volume * _duckFactor * _sleepFade * 100;
+
+  void _applyEngineVolume() {
+    unawaited(_engine.setVolume(_outputVolume));
+  }
+
   void setVolume(double value) {
     final next = value.clamp(0.0, 1.0);
     if (next > 0.001) _volumeBeforeMute = next;
     _volume = next;
     notifyListeners();
-    unawaited(_engine.setVolume(_volume * _duckFactor * 100));
+    _applyEngineVolume();
     unawaited(_storage?.saveVolume(_volume));
+  }
+
+  /// Changes the playback volume by [delta] (from -1 to 1), clamped to 0..1.
+  void adjustVolume(double delta) {
+    final next = ((_volume + delta).clamp(0.0, 1.0) * 100).round() / 100;
+    setVolume(next);
   }
 
   /// Turns the output down to a quarter while another app needs the audio
@@ -923,14 +1002,14 @@ class PlayerController extends ChangeNotifier {
   void duck() {
     if (_duckFactor == 0.25) return;
     _duckFactor = 0.25;
-    unawaited(_engine.setVolume(_volume * _duckFactor * 100));
+    _applyEngineVolume();
   }
 
   /// Restores the normal output level after [duck].
   void unduck() {
     if (_duckFactor == 1.0) return;
     _duckFactor = 1.0;
-    unawaited(_engine.setVolume(_volume * _duckFactor * 100));
+    _applyEngineVolume();
   }
 
   void toggleMute() {
@@ -1134,6 +1213,45 @@ class PlayerController extends ChangeNotifier {
   /// before playback keeps the newest one on top. The first Play starts it.
   AddToQueueResult addToQueue(Track track) {
     _userInteracted = true;
+    final emptyBefore = _queue.isEmpty || _order.isEmpty;
+    final repeatWasOne = _repeat == RepeatSetting.one;
+    final result = _addToQueueState(track);
+    if (result == AddToQueueResult.alreadyCurrent) return result;
+    if (repeatWasOne && _repeat != RepeatSetting.one) {
+      unawaited(_storage?.saveRepeatIndex(_repeat.index));
+    }
+    if (!emptyBefore) _syncGaplessNext();
+    notifyListeners();
+    unawaited(_saveSessionNow());
+    return result;
+  }
+
+  /// Adds [tracks] to the top of the queue so they play in the given order.
+  ///
+  /// Returns how many tracks were queued; the current track is not counted.
+  /// The queue is updated once, with one gapless refresh, notification and
+  /// session save, also for long albums and playlists.
+  int addTracksToQueue(List<Track> tracks) {
+    if (tracks.isEmpty) return 0;
+    _userInteracted = true;
+    final emptyBefore = _queue.isEmpty || _order.isEmpty;
+    final repeatWasOne = _repeat == RepeatSetting.one;
+    var queued = 0;
+    for (final track in tracks.reversed) {
+      final result = _addToQueueState(track);
+      if (result != AddToQueueResult.alreadyCurrent) queued++;
+    }
+    if (queued == 0) return 0;
+    if (repeatWasOne && _repeat != RepeatSetting.one) {
+      unawaited(_storage?.saveRepeatIndex(_repeat.index));
+    }
+    if (!emptyBefore) _syncGaplessNext();
+    notifyListeners();
+    unawaited(_saveSessionNow());
+    return queued;
+  }
+
+  AddToQueueResult _addToQueueState(Track track) {
     if (_queue.isEmpty || _order.isEmpty) {
       _queue = <Track>[track];
       _order = <int>[0];
@@ -1147,8 +1265,6 @@ class PlayerController extends ChangeNotifier {
       _resumePending = true;
       _queuedOnly = true;
       _lastError = null;
-      notifyListeners();
-      unawaited(_saveSessionNow());
       return AddToQueueResult.added;
     }
 
@@ -1192,12 +1308,7 @@ class PlayerController extends ChangeNotifier {
     if (_repeat == RepeatSetting.one) {
       // A single repeating track would never reach the queued track.
       _repeat = RepeatSetting.off;
-      unawaited(_storage?.saveRepeatIndex(_repeat.index));
     }
-
-    _syncGaplessNext();
-    notifyListeners();
-    unawaited(_saveSessionNow());
     return result;
   }
 
@@ -1501,6 +1612,9 @@ class PlayerController extends ChangeNotifier {
     _cancelAutoSkip();
     _sleepTimer?.cancel();
     _sleepTimer = null;
+    _sleepFadeTimer?.cancel();
+    _sleepFadeTimer = null;
+    _sleepFade = 1.0;
     if (_storage != null && _restoreDone) {
       unawaited(_saveSessionNow());
     }

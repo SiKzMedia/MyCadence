@@ -2,13 +2,18 @@ package de.mycadence.mycadence
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
@@ -23,6 +28,45 @@ class MainActivity : FlutterActivity() {
     private val channelName = "mycadence/android"
     private val mediaChannelName = "mycadence/media_notification"
     private val syncChannelName = "mycadence/sync"
+    private val audioChannelName = "mycadence/audio"
+
+    /** Channel for the Now Playing pulse audio levels. */
+    private var audioChannel: MethodChannel? = null
+
+    /** True while the pulse asks for audio analysis. */
+    private var captureWanted = false
+
+    /**
+     * Set after the user denied audio access or screen capture for this run.
+     * It stays set across pauses and Now Playing sessions until the user taps
+     * retry in the Music pulse settings or allows the microphone again in the
+     * app settings.
+     */
+    private var captureDenied = false
+
+    /** True while [captureDenied] comes from the microphone permission. */
+    private var captureDeniedByPermission = false
+
+    /** True when Android will not show the microphone prompt again. */
+    private var capturePermissionPermanentlyDenied = false
+
+    /** True while a note, permission or screen capture dialog is open. */
+    private var projectionRequested = false
+
+    /** Interface language of the app for the in-app capture notes. */
+    private var captureLanguage = "en"
+
+    /** In-app note shown before a permission or screen capture prompt. */
+    private var captureNoteDialog: AlertDialog? = null
+
+    /** True while the capture foreground service runs. */
+    private var captureServiceStarted = false
+
+    private var audioCapture: AudioLevelCapture? = null
+    private var mediaProjection: MediaProjection? = null
+    private var projectionManager: MediaProjectionManager? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val releaseProjectionRunnable = Runnable { releaseProjection() }
 
     /** Answers `ensureAudioAccess` once the system permission dialog closes. */
     private var pendingPermissionResult: MethodChannel.Result? = null
@@ -102,6 +146,31 @@ class MainActivity : FlutterActivity() {
         }
         MediaNotificationBridge.channel = mediaChannel
 
+        // Audio levels for the Now Playing pulse. On Android the app captures
+        // playback with a MediaProjection after the user consents once.
+        val audio = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannelName)
+        audio.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startAudioLevelMonitor" -> {
+                    applyCaptureLanguage(call.argument<String>("language"))
+                    startAudioCapture()
+                    result.success(true)
+                }
+                "stopAudioLevelMonitor" -> {
+                    stopAudioCapture()
+                    result.success(true)
+                }
+                "audioCaptureAccess" -> result.success(audioCaptureAccess())
+                "retryAudioCaptureAccess" -> {
+                    applyCaptureLanguage(call.argument<String>("language"))
+                    retryAudioCaptureAccess()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        audioChannel = audio
+
         // Sync folder: Dart picks a shared folder once and then reads and
         // writes the sync file there through Android's document provider.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, syncChannelName)
@@ -161,17 +230,48 @@ class MainActivity : FlutterActivity() {
         // the system destroyed it): playback cannot continue, so the
         // notification and its foreground service go too.
         MediaNotificationBridge.channel = null
+        audioChannel = null
+        captureWanted = false
+        dismissCaptureNote()
+        projectionRequested = false
+        AudioCaptureBridge.onStarted = null
+        AudioCaptureBridge.onFailed = null
+        clearCaptureDenial()
+        releaseProjection()
         MediaPlaybackService.stop(applicationContext)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onDestroy() {
+        captureWanted = false
+        dismissCaptureNote()
+        projectionRequested = false
+        AudioCaptureBridge.onStarted = null
+        AudioCaptureBridge.onFailed = null
+        clearCaptureDenial()
+        releaseProjection()
         // A picker still open cannot answer the destroyed activity anymore.
         pendingMusicFolderResult = null
         pendingSyncFolderResult = null
         pendingPermissionResult = null
         pendingNotificationPermissionResult = null
         super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may have allowed the microphone in the app settings.
+        if (captureDenied && captureDeniedByPermission &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            clearCaptureDenial()
+            if (captureWanted) {
+                maybeStartAudioCapture()
+            } else {
+                notifyAudioCaptureStatus()
+            }
+        }
     }
 
     /**
@@ -293,6 +393,20 @@ class MainActivity : FlutterActivity() {
                     index < grantResults.size &&
                     grantResults[index] == PackageManager.PERMISSION_GRANTED
                 result.success(granted)
+            }
+            RECORD_AUDIO_REQUEST -> {
+                projectionRequested = false
+                val index = permissions.indexOf(Manifest.permission.RECORD_AUDIO)
+                val granted = index >= 0 &&
+                    index < grantResults.size &&
+                    grantResults[index] == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    notifyAudioCaptureStatus()
+                    maybeStartAudioCapture()
+                } else {
+                    denyCapture(byPermission = true)
+                    notifyAudioCaptureStatus()
+                }
             }
             IMAGES_PERMISSION_REQUEST -> {
                 val result = pendingPermissionResult ?: return
@@ -424,6 +538,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == MEDIA_PROJECTION_REQUEST) {
+            finishScreenCaptureConsent(resultCode, data)
+            return
+        }
         if (requestCode == MUSIC_FOLDER_REQUEST) {
             finishMusicFolderPick(resultCode, data?.data)
             return
@@ -532,12 +650,384 @@ class MainActivity : FlutterActivity() {
         return folders.toList()
     }
 
+    /**
+     * Starts audio analysis for the pulse. Before Android asks for the
+     * microphone permission or the screen capture consent, a short in-app
+     * note explains why. While one is open or after a denial, further start
+     * calls do nothing until the user retries in the settings.
+     */
+    private fun startAudioCapture() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            notifyAudioCaptureStatus()
+            return
+        }
+        captureWanted = true
+        mainHandler.removeCallbacks(releaseProjectionRunnable)
+        maybeStartAudioCapture()
+    }
+
+    /**
+     * Current capture access for the Music pulse settings: `listening` while
+     * capture runs, `ready` when a granted projection is held, `needsAccess`
+     * before Android asks for the microphone, `needsConsent` when only the
+     * screen capture consent is missing, `denied` or `deniedPermanently`
+     * after a denial, and `unavailable` on Android 9 and older.
+     */
+    private fun audioCaptureAccess(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "unavailable"
+        if (captureDenied) {
+            return if (capturePermissionPermanentlyDenied) {
+                "deniedPermanently"
+            } else {
+                "denied"
+            }
+        }
+        if (audioCapture?.isRunning == true) return "listening"
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return "needsAccess"
+        }
+        return if (mediaProjection != null) "ready" else "needsConsent"
+    }
+
+    /** Records a denial; [byPermission] for a system microphone denial. */
+    private fun denyCapture(byPermission: Boolean) {
+        captureDenied = true
+        captureDeniedByPermission = byPermission
+        capturePermissionPermanentlyDenied = byPermission &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+    }
+
+    /** Clears any recorded denial. */
+    private fun clearCaptureDenial() {
+        captureDenied = false
+        captureDeniedByPermission = false
+        capturePermissionPermanentlyDenied = false
+    }
+
+    /** Sends the current capture access to Dart; ignored without an engine. */
+    private fun notifyAudioCaptureStatus() {
+        val channel = audioChannel ?: return
+        try {
+            channel.invokeMethod(
+                "onAudioCaptureStatus",
+                hashMapOf<String, Any>("status" to audioCaptureAccess())
+            )
+        } catch (_: Exception) {
+            // The Flutter engine is gone.
+        }
+    }
+
+    /** Keeps the note language in step with the app's interface language. */
+    private fun applyCaptureLanguage(raw: String?) {
+        val code = normalizeCaptureLanguage(raw) ?: return
+        captureLanguage = code
+    }
+
+    /** Clears a denial and opens the capture access flow again. */
+    private fun retryAudioCaptureAccess() {
+        if (projectionRequested) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            notifyAudioCaptureStatus()
+            return
+        }
+        clearCaptureDenial()
+        notifyAudioCaptureStatus()
+        if (captureWanted) {
+            maybeStartAudioCapture()
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // Ask for the microphone now; the screen capture consent comes
+            // with its note when capture starts for music.
+            showCaptureNote(audio = true) { requestAudioPermission() }
+        }
+    }
+
+    private fun maybeStartAudioCapture() {
+        if (!captureWanted || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (audioCapture?.isRunning == true || captureDenied || projectionRequested) return
+        val projection = mediaProjection
+        if (projection != null) {
+            if (startLevelCapture(projection)) return
+            // The granted capture could not be reused; ask for a fresh one.
+            releaseProjection()
+            captureWanted = true
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            showCaptureNote(audio = true) { requestAudioPermission() }
+            return
+        }
+        requestScreenCaptureConsent()
+    }
+
+    private fun requestAudioPermission() {
+        try {
+            requestPermissions(
+                arrayOf(Manifest.permission.RECORD_AUDIO),
+                RECORD_AUDIO_REQUEST
+            )
+        } catch (_: Exception) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+        }
+    }
+
+    private fun requestScreenCaptureConsent() {
+        if (projectionRequested) return
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        if (manager == null) {
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+            return
+        }
+        projectionManager = manager
+        showCaptureNote(audio = false) { launchScreenCaptureConsent() }
+    }
+
+    private fun launchScreenCaptureConsent() {
+        val manager = projectionManager
+            ?: getSystemService(MediaProjectionManager::class.java)
+        if (manager == null) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+            return
+        }
+        projectionManager = manager
+        try {
+            startActivityForResult(manager.createScreenCaptureIntent(), MEDIA_PROJECTION_REQUEST)
+        } catch (_: Exception) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+        }
+    }
+
+    /**
+     * Shows the short in-app note before a system prompt. "Not now", the back
+     * gesture and a tap outside count as a denial, so the settings can offer a
+     * retry.
+     */
+    private fun showCaptureNote(audio: Boolean, onContinue: () -> Unit) {
+        if (projectionRequested) return
+        projectionRequested = true
+        val strings = captureNoteStrings(captureLanguage)
+        val title = if (audio) strings.audioTitle else strings.screenTitle
+        val message = if (audio) strings.audioMessage else strings.screenMessage
+        var settled = false
+        fun decline() {
+            if (settled) return
+            settled = true
+            captureNoteDialog = null
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+        }
+        try {
+            val dialog = AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(strings.continueLabel) { _, _ ->
+                    if (!settled) {
+                        settled = true
+                        captureNoteDialog = null
+                        onContinue()
+                    }
+                }
+                .setNegativeButton(strings.cancelLabel) { _, _ -> decline() }
+                .setOnCancelListener { decline() }
+                .show()
+            captureNoteDialog = dialog
+        } catch (_: Exception) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+        }
+    }
+
+    /** Dismisses an open note without treating it as a denial. */
+    private fun dismissCaptureNote() {
+        val dialog = captureNoteDialog
+        captureNoteDialog = null
+        if (dialog != null) {
+            dialog.setOnCancelListener(null)
+            try {
+                dialog.dismiss()
+            } catch (_: Exception) {
+                // Already dismissed.
+            }
+        }
+    }
+
+    /** Handles the system screen capture dialog. */
+    private fun finishScreenCaptureConsent(resultCode: Int, data: Intent?) {
+        if (!captureWanted || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            projectionRequested = false
+            notifyAudioCaptureStatus()
+            return
+        }
+        if (resultCode != Activity.RESULT_OK || data == null) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+            return
+        }
+        val manager = projectionManager
+            ?: getSystemService(MediaProjectionManager::class.java)
+        if (manager == null) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+            return
+        }
+        // projectionRequested stays true until the service callback runs, so
+        // a pulse retry cannot open the note a second time in between.
+        val started = startCaptureService {
+            projectionRequested = false
+            if (!captureWanted) {
+                stopCaptureService()
+                notifyAudioCaptureStatus()
+                return@startCaptureService
+            }
+            val projection = try {
+                manager.getMediaProjection(resultCode, data)
+            } catch (_: Exception) {
+                null
+            }
+            if (projection == null) {
+                stopCaptureService()
+                denyCapture(byPermission = false)
+                notifyAudioCaptureStatus()
+                return@startCaptureService
+            }
+            mediaProjection = projection
+            projection.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() {
+                    if (mediaProjection === projection) releaseProjection()
+                }
+            }, mainHandler)
+            if (!startLevelCapture(projection)) {
+                releaseProjection()
+                denyCapture(byPermission = false)
+                notifyAudioCaptureStatus()
+            }
+        }
+        if (!started) {
+            projectionRequested = false
+            denyCapture(byPermission = false)
+            notifyAudioCaptureStatus()
+        }
+    }
+
+    private fun startLevelCapture(projection: MediaProjection): Boolean {
+        val capture = audioCapture
+            ?: AudioLevelCapture { frame -> emitAudioFrame(frame) }.also {
+                audioCapture = it
+            }
+        val started = capture.start(projection)
+        if (started) notifyAudioCaptureStatus()
+        return started
+    }
+
+    private fun emitAudioFrame(frame: AudioLevelFrame) {
+        val channel = audioChannel ?: return
+        try {
+            channel.invokeMethod(
+                "onAudioLevel",
+                hashMapOf<String, Any>("level" to frame.level, "bass" to frame.bass)
+            )
+        } catch (_: Exception) {
+            // The Flutter engine is gone.
+        }
+    }
+
+    /**
+     * Stops audio analysis. The capture consent stays valid for a short pause
+     * so resuming playback does not show the system dialog again. A denial
+     * stays until the user retries in the Music pulse settings.
+     */
+    private fun stopAudioCapture() {
+        captureWanted = false
+        if (captureNoteDialog != null) {
+            dismissCaptureNote()
+            projectionRequested = false
+        }
+        audioCapture?.stop()
+        notifyAudioCaptureStatus()
+        if (mediaProjection == null) {
+            stopCaptureService()
+            return
+        }
+        mainHandler.removeCallbacks(releaseProjectionRunnable)
+        mainHandler.postDelayed(releaseProjectionRunnable, PROJECTION_GRACE_MS)
+    }
+
+    /** Ends the capture session, its foreground service and the projection. */
+    private fun releaseProjection() {
+        mainHandler.removeCallbacks(releaseProjectionRunnable)
+        audioCapture?.stop()
+        val projection = mediaProjection
+        mediaProjection = null
+        if (projection != null) {
+            try {
+                projection.stop()
+            } catch (_: Exception) {
+                // Already stopped by the system.
+            }
+        }
+        stopCaptureService()
+        notifyAudioCaptureStatus()
+    }
+
+    /** Starts the capture service and runs [onStarted] once it is in front. */
+    private fun startCaptureService(onStarted: () -> Unit): Boolean {
+        if (captureServiceStarted) {
+            onStarted()
+            return true
+        }
+        return try {
+            AudioCaptureBridge.onStarted = onStarted
+            AudioCaptureBridge.onFailed = {
+                captureServiceStarted = false
+                projectionRequested = false
+                denyCapture(byPermission = false)
+                notifyAudioCaptureStatus()
+            }
+            captureServiceStarted = true
+            AudioCaptureService.start(applicationContext)
+            true
+        } catch (_: Exception) {
+            AudioCaptureBridge.onStarted = null
+            AudioCaptureBridge.onFailed = null
+            captureServiceStarted = false
+            false
+        }
+    }
+
+    private fun stopCaptureService() {
+        if (!captureServiceStarted) return
+        captureServiceStarted = false
+        AudioCaptureService.stop(applicationContext)
+    }
+
     companion object {
         private const val AUDIO_PERMISSION_REQUEST = 43827
         private const val NOTIFICATION_PERMISSION_REQUEST = 43829
         private const val IMAGES_PERMISSION_REQUEST = 43830
         private const val SYNC_FOLDER_REQUEST = 43831
         private const val MUSIC_FOLDER_REQUEST = 43832
+        private const val RECORD_AUDIO_REQUEST = 43834
+        private const val MEDIA_PROJECTION_REQUEST = 43835
+
+        /** How long a granted capture consent is kept after a pause. */
+        private const val PROJECTION_GRACE_MS = 10_000L
         private const val SYNC_FILE_NAME = "mycadence-abgleich.json"
         private const val LEGACY_SYNC_FILE_NAME = "rille-abgleich.json"
     }

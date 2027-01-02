@@ -104,6 +104,10 @@ void main() {
         coverShape: CoverShape.circle,
         animationsEnabled: false,
         motionPace: MotionPace.fast,
+        audioReactive: false,
+        audioPulseStrength: 0.35,
+        audioPulseSmoothness: 0.8,
+        audioPulseBeatSensitivity: 0.2,
         sidebarCollapsed: true,
         onlineCovers: false,
       );
@@ -116,6 +120,10 @@ void main() {
       expect(loaded.coverShape, CoverShape.circle);
       expect(loaded.animationsEnabled, isFalse);
       expect(loaded.motionPace, MotionPace.fast);
+      expect(loaded.audioReactive, isFalse);
+      expect(loaded.audioPulseStrength, closeTo(0.35, 0.0001));
+      expect(loaded.audioPulseSmoothness, closeTo(0.8, 0.0001));
+      expect(loaded.audioPulseBeatSensitivity, closeTo(0.2, 0.0001));
       expect(loaded.sidebarCollapsed, isTrue);
       expect(loaded.onlineCovers, isFalse);
 

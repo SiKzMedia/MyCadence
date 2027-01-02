@@ -141,6 +141,12 @@ void main() {
     // 15 minutes.
     await _openDialog(tester, 'Sleep timer');
     expect(find.text('No sleep timer active.'), findsOneWidget);
+    expect(find.text('5 minutes'), findsOneWidget);
+    expect(find.text('10 minutes'), findsOneWidget);
+    expect(
+      find.text('Timed options fade out gently over the last 10 seconds.'),
+      findsOneWidget,
+    );
     await _tapOption(tester, '15 minutes');
     expect(player.sleepTimerEndsAt, isNotNull);
     expect(player.sleepAtTrackEnd, isFalse);

@@ -20,6 +20,9 @@ namespace {
 constexpr UINT kSmtcMessage = WM_APP + 1;
 constexpr UINT kTrayMessage = WM_APP + 2;
 
+// Timer id for polling the loopback audio capture.
+constexpr UINT_PTR kAudioTimerId = 1;
+
 // Ids passed in wParam of kSmtcMessage.
 constexpr int kSmtcToggle = 1;
 constexpr int kSmtcNext = 2;
@@ -159,6 +162,25 @@ bool FlutterWindow::OnCreate() {
         }
       });
 
+  audio_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "mycadence/audio",
+          &flutter::StandardMethodCodec::GetInstance());
+  audio_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "startAudioLevelMonitor") {
+          StartAudioMonitor();
+          result->Success();
+        } else if (call.method_name() == "stopAudioLevelMonitor") {
+          StopAudioMonitor();
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   InitSystemMediaControls();
   InitTrayIcon();
   ::DragAcceptFiles(GetHandle(), TRUE);
@@ -179,6 +201,8 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  StopAudioMonitor();
+  audio_channel_.reset();
   RemoveTrayIcon();
   if (smtc_ready_) {
     try {
@@ -197,6 +221,40 @@ void FlutterWindow::OnDestroy() {
   }
 
   Win32Window::OnDestroy();
+}
+
+void FlutterWindow::StartAudioMonitor() {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr || audio_monitor_.active()) return;
+  if (!audio_monitor_.Start()) return;
+  if (::SetTimer(hwnd, kAudioTimerId, 30, nullptr) == 0) {
+    audio_monitor_.Stop();
+  }
+}
+
+void FlutterWindow::StopAudioMonitor() {
+  HWND hwnd = GetHandle();
+  if (hwnd != nullptr) ::KillTimer(hwnd, kAudioTimerId);
+  audio_monitor_.Stop();
+}
+
+void FlutterWindow::PollAudioMonitor() {
+  if (!audio_channel_ || !audio_monitor_.active()) return;
+  std::vector<AudioLevelFrame> frames;
+  if (!audio_monitor_.Poll(&frames)) {
+    StopAudioMonitor();
+    return;
+  }
+  for (const AudioLevelFrame& frame : frames) {
+    flutter::EncodableMap args;
+    args[flutter::EncodableValue(std::string("level"))] =
+        flutter::EncodableValue(frame.level);
+    args[flutter::EncodableValue(std::string("bass"))] =
+        flutter::EncodableValue(frame.bass);
+    audio_channel_->InvokeMethod(
+        "onAudioLevel",
+        std::make_unique<flutter::EncodableValue>(flutter::EncodableValue(args)));
+  }
 }
 
 void FlutterWindow::InitTrayIcon() {
@@ -584,6 +642,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               LPARAM const lparam) noexcept {
   if (message == WM_DROPFILES) {
     HandleDroppedFiles(reinterpret_cast<HDROP>(wparam));
+    return 0;
+  }
+  if (message == WM_TIMER &&
+      static_cast<UINT_PTR>(wparam) == kAudioTimerId) {
+    PollAudioMonitor();
     return 0;
   }
   if (message == kTrayMessage) {

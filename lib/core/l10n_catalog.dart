@@ -172,7 +172,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Language of the interface. System uses the device language. Changes apply immediately.':
         'Jazyk prostředí. Systém použije jazyk zařízení. Změny platí okamžitě.',
     'Language {name}': 'Jazyk {name}',
-    'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.': 'Jazyk, barvy, vzhled, tvar obalu, animace, zvuk, online funkce, synchronizace, záloha a protokol chyb.',
+    'Language, colors, design, cover shape, animations, music pulse, sound, online features, sync, backup and the error log.': 'Jazyk, barvy, vzhled, tvar obalu, animace, puls hudby, zvuk, online funkce, synchronizace, záloha a protokol chyb.',
     'Last.fm did not respond ({status}).': 'Last.fm neodpovědělo ({status}).',
     'Last.fm did not return a confirmation code.':
         'Last.fm nevrátilo potvrzovací kód.',
@@ -355,6 +355,10 @@ kTextTranslations = <String, Map<String, String>>{
     'Playlists missing.': 'Chybí playlisty.',
     'Playlists, favorites and search from your Spotify account. Playback runs in the Spotify app on your device.': 'Playlisty, oblíbené a hledání z tvého účtu Spotify. Přehrávání běží v aplikaci Spotify na tvém zařízení.',
     'Position changed.': 'Pozice změněna.',
+    'Spotify volume': 'Hlasitost Spotify',
+    'The volume cannot be changed on this Spotify device.':
+        'Hlasitost nelze na tomto zařízení Spotify změnit.',
+    'Volume set to {volume}%.': 'Hlasitost nastavena na {volume} %.',
     'Press play to start Spotify on your device.':
         'Stiskni přehrání, ať se Spotify spustí na tvém zařízení.',
     'Press play to start Spotify on your device. MyCadence shows the track here and can control it.': 'Stiskni přehrání, ať se Spotify spustí na tvém zařízení. MyCadence pak skladbu ukáže tady a může ji ovládat.',
@@ -455,6 +459,37 @@ kTextTranslations = <String, Map<String, String>>{
     'Slowed': 'Zpomaleně',
     'Soft glow in the accent color around play and main buttons.': 'Jemná záře v akcentní barvě kolem tlačítek přehrání a hlavních tlačítek.',
     'Sort: {sort}': 'Řazení: {sort}',
+    'Adjust how the pulse in Now Playing reacts to music.':
+        'Nastav, jak puls v přehrávači reaguje na hudbu.',
+    'Beat sensitivity': 'Citlivost na beaty',
+    'Follows the analysed audio output. Off: calm breathing in the cover colours.': 'Sleduje analyzovaný zvukový výstup. Vypnuto: klidné dýchání v barvách obalu.',
+    'Higher values let the glow change more slowly and softly.':
+        'Vyšší hodnoty nechají záři měnit se pomaleji a jemněji.',
+    'How easily soft or short beats trigger a flash.':
+        'Jak snadno tiché nebo krátké beaty vyvolají záblesk.',
+    'How strongly level, bass and beats show in the glow. At 0 % the pulse breathes calmly.': 'Jak silně se úroveň, basy a beaty projeví v záři. Při 0 % puls klidně dýchá.',
+    'Music pulse': 'Puls hudby',
+    'Android asks for audio access when music starts.':
+        'Android se zeptá na přístup ke zvuku, jakmile začne hudba hrát.',
+    'Android asks for screen capture when music starts.':
+        'Android se zeptá na snímání obrazovky, jakmile začne hudba hrát.',
+    'Audio access was denied.': 'Přístup ke zvuku byl zamítnut.',
+    'Audio capture is not available on this device.':
+        'Zachytávání zvuku není na tomto zařízení dostupné.',
+    'Calm breathing': 'Klidné dýchání',
+    'Listening to this device': 'Poslouchá toto zařízení',
+    'Microphone access is off. Allow it in the app settings.':
+        'Přístup k mikrofonu je vypnutý. Povol ho v nastavení aplikace.',
+    'Reaction to music is off.': 'Reakce na hudbu je vypnutá.',
+    'Strength is at 0 %.': 'Síla je 0 %.',
+    'The pulse follows the audio this device plays.':
+        'Pulz sleduje zvuk, který toto zařízení přehrává.',
+    'Pulse preview': 'Náhled pulzu',
+    'Shows how the glow reacts to the current music pulse settings.':
+        'Ukazuje, jak záře reaguje na aktuální nastavení pulzu hudby.',
+    'React to music': 'Reagovat na hudbu',
+    'Smoothness': 'Plynulost',
+    'Strength': 'Síla',
     'Sound': 'Zvuk',
     'Sound profile': 'Zvukový profil',
     'Sound profile {name}': 'Zvukový profil {name}',
@@ -654,7 +689,10 @@ kTextTranslations = <String, Map<String, String>>{
     'This playlist no longer exists.': 'Tento playlist už neexistuje.',
     'This response does not belong to your sign-in attempt. Start the sign-in in MyCadence again.': 'Tato odpověď nepatří k tvému pokusu o přihlášení. Spusť přihlášení v MyCadence znovu.',
     'This track could not be opened.': 'Tuto skladbu se nepodařilo otevřít.',
-    'This track could not be played.': 'Tuto skladbu se nepodařilo přehrát.',
+    'This track could not be played.':
+        'Tuto skladbu se nepodařilo přehrát.',
+    'Timed options fade out gently over the last 10 seconds.':
+        'Časové možnosti během posledních 10 sekund plynule zeslabí.',
     'Title': 'Název',
     'Tracks': 'Skladby',
     'Tracks missing.': 'Chybí skladby.',
@@ -933,7 +971,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Language': 'Idioma',
     'Language of the interface. System uses the device language. Changes apply immediately.': 'Idioma de la interfaz. Sistema usa el idioma del dispositivo. Los cambios se aplican de inmediato.',
     'Language {name}': 'Idioma {name}',
-    'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.': 'Idioma, colores, diseño, forma de la portada, animaciones, sonido, funciones en línea, sincronización, copia de seguridad y registro de errores.',
+    'Language, colors, design, cover shape, animations, music pulse, sound, online features, sync, backup and the error log.': 'Idioma, colores, diseño, forma de la portada, animaciones, pulso de música, sonido, funciones en línea, sincronización, copia de seguridad y registro de errores.',
     'Last.fm did not respond ({status}).': 'Last.fm no respondió ({status}).',
     'Last.fm did not return a confirmation code.':
         'Last.fm no devolvió un código de confirmación.',
@@ -1117,6 +1155,10 @@ kTextTranslations = <String, Map<String, String>>{
     'Playlists missing.': 'Faltan listas de reproducción.',
     'Playlists, favorites and search from your Spotify account. Playback runs in the Spotify app on your device.': 'Listas, favoritos y búsqueda de tu cuenta de Spotify. La reproducción se ejecuta en la aplicación de Spotify de tu dispositivo.',
     'Position changed.': 'Posición cambiada.',
+    'Spotify volume': 'Volumen de Spotify',
+    'The volume cannot be changed on this Spotify device.':
+        'No se puede cambiar el volumen en este dispositivo de Spotify.',
+    'Volume set to {volume}%.': 'Volumen ajustado al {volume} %.',
     'Press play to start Spotify on your device.':
         'Pulsa reproducir para iniciar Spotify en tu dispositivo.',
     'Press play to start Spotify on your device. MyCadence shows the track here and can control it.': 'Pulsa reproducir para iniciar Spotify en tu dispositivo. MyCadence mostrará la pista aquí y podrá controlarla.',
@@ -1217,6 +1259,34 @@ kTextTranslations = <String, Map<String, String>>{
     'Slowed': 'Ralentizado',
     'Soft glow in the accent color around play and main buttons.': 'Suave resplandor en el color de acento alrededor de los botones de reproducción y principales.',
     'Sort: {sort}': 'Ordenar: {sort}',
+    'Adjust how the pulse in Now Playing reacts to music.':
+        'Ajusta cómo reacciona el pulso de «Reproduciendo» a la música.',
+    'Beat sensitivity': 'Sensibilidad al ritmo',
+    'Follows the analysed audio output. Off: calm breathing in the cover colours.': 'Sigue la salida de audio analizada. Desactivado: respiración tranquila con los colores de la carátula.',
+    'Higher values let the glow change more slowly and softly.': 'Los valores más altos hacen que el resplandor cambie más despacio y suavemente.',
+    'How easily soft or short beats trigger a flash.':
+        'Con qué facilidad los ritmos suaves o cortos provocan un destello.',
+    'How strongly level, bass and beats show in the glow. At 0 % the pulse breathes calmly.': 'Cuánto se muestran el nivel, los graves y los ritmos en el resplandor. Al 0 %, el pulso respira con calma.',
+    'Music pulse': 'Pulso de música',
+    'Android asks for audio access when music starts.':
+        'Android pide acceso al audio cuando empieza la música.',
+    'Android asks for screen capture when music starts.':
+        'Android pide capturar la pantalla cuando empieza la música.',
+    'Audio access was denied.': 'Se ha denegado el acceso al audio.',
+    'Audio capture is not available on this device.':
+        'La captura de audio no está disponible en este dispositivo.',
+    'Calm breathing': 'Respiración tranquila',
+    'Listening to this device': 'Escuchando este dispositivo',
+    'Microphone access is off. Allow it in the app settings.': 'El acceso al micrófono está desactivado. Actívalo en los ajustes de la aplicación.',
+    'Reaction to music is off.': 'La reacción a la música está desactivada.',
+    'Strength is at 0 %.': 'La intensidad es del 0 %.',
+    'The pulse follows the audio this device plays.':
+        'El pulso sigue el audio que reproduce este dispositivo.',
+    'Pulse preview': 'Vista previa del pulso',
+    'Shows how the glow reacts to the current music pulse settings.': 'Muestra cómo reacciona el resplandor a los ajustes actuales del pulso de música.',
+    'React to music': 'Reaccionar a la música',
+    'Smoothness': 'Suavidad',
+    'Strength': 'Intensidad',
     'Sound': 'Sonido',
     'Sound profile': 'Perfil de sonido',
     'Sound profile {name}': 'Perfil de sonido {name}',
@@ -1415,7 +1485,10 @@ kTextTranslations = <String, Map<String, String>>{
         'Esta lista de reproducción ya no existe.',
     'This response does not belong to your sign-in attempt. Start the sign-in in MyCadence again.': 'Esta respuesta no pertenece a tu intento de inicio de sesión. Inicia el inicio de sesión en MyCadence de nuevo.',
     'This track could not be opened.': 'No se pudo abrir esta pista.',
-    'This track could not be played.': 'No se pudo reproducir esta pista.',
+    'This track could not be played.':
+        'No se pudo reproducir esta pista.',
+    'Timed options fade out gently over the last 10 seconds.':
+        'Las opciones de tiempo bajan suavemente durante los últimos 10 segundos.',
     'Title': 'Título',
     'Tracks': 'Pistas',
     'Tracks missing.': 'Faltan pistas.',
@@ -1691,7 +1764,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Language': 'Lingua',
     'Language of the interface. System uses the device language. Changes apply immediately.': 'Lingua dell\'interfaccia. Sistema usa la lingua del dispositivo. Le modifiche si applicano subito.',
     'Language {name}': 'Lingua {name}',
-    'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.': 'Lingua, colori, design, forma della copertina, animazioni, audio, funzioni online, sincronizzazione, backup e registro errori.',
+    'Language, colors, design, cover shape, animations, music pulse, sound, online features, sync, backup and the error log.': 'Lingua, colori, design, forma della copertina, animazioni, pulsazione musicale, audio, funzioni online, sincronizzazione, backup e registro errori.',
     'Last.fm did not respond ({status}).':
         'Last.fm non ha risposto ({status}).',
     'Last.fm did not return a confirmation code.':
@@ -1877,6 +1950,10 @@ kTextTranslations = <String, Map<String, String>>{
     'Playlists missing.': 'Playlist mancanti.',
     'Playlists, favorites and search from your Spotify account. Playback runs in the Spotify app on your device.': 'Playlist, preferiti e ricerca dal tuo account Spotify. La riproduzione avviene nell\'app Spotify sul tuo dispositivo.',
     'Position changed.': 'Posizione cambiata.',
+    'Spotify volume': 'Volume di Spotify',
+    'The volume cannot be changed on this Spotify device.':
+        'Non è possibile modificare il volume su questo dispositivo Spotify.',
+    'Volume set to {volume}%.': 'Volume impostato al {volume} %.',
     'Press play to start Spotify on your device.':
         'Premi riproduci per avviare Spotify sul tuo dispositivo.',
     'Press play to start Spotify on your device. MyCadence shows the track here and can control it.': 'Premi riproduci per avviare Spotify sul tuo dispositivo. MyCadence mostrerà il brano qui e potrà controllarlo.',
@@ -1976,6 +2053,34 @@ kTextTranslations = <String, Map<String, String>>{
     'Slowed': 'Rallentato',
     'Soft glow in the accent color around play and main buttons.': 'Morbido bagliore nel colore d\'accento intorno ai pulsanti di riproduzione e principali.',
     'Sort: {sort}': 'Ordina: {sort}',
+    'Adjust how the pulse in Now Playing reacts to music.':
+        'Regola come la pulsazione in «In riproduzione» reagisce alla musica.',
+    'Beat sensitivity': 'Sensibilità ai battiti',
+    'Follows the analysed audio output. Off: calm breathing in the cover colours.': 'Segue l’uscita audio analizzata. Spento: respiro calmo nei colori della copertina.',
+    'Higher values let the glow change more slowly and softly.': 'Valori più alti fanno cambiare il bagliore più lentamente e dolcemente.',
+    'How easily soft or short beats trigger a flash.':
+        'Quanto facilmente battiti tenui o brevi attivano un lampo.',
+    'How strongly level, bass and beats show in the glow. At 0 % the pulse breathes calmly.': 'Quanto livello, bassi e battiti si mostrano nel bagliore. Allo 0 % la pulsazione respira con calma.',
+    'Music pulse': 'Pulsazione musicale',
+    'Android asks for audio access when music starts.':
+        'Android chiede l’accesso all’audio quando parte la musica.',
+    'Android asks for screen capture when music starts.':
+        'Android chiede la cattura dello schermo quando parte la musica.',
+    'Audio access was denied.': 'L’accesso all’audio è stato negato.',
+    'Audio capture is not available on this device.':
+        'La cattura audio non è disponibile su questo dispositivo.',
+    'Calm breathing': 'Respiro calmo',
+    'Listening to this device': 'In ascolto da questo dispositivo',
+    'Microphone access is off. Allow it in the app settings.': 'L’accesso al microfono è disattivato. Attivalo nelle impostazioni dell’app.',
+    'Reaction to music is off.': 'La reazione alla musica è disattivata.',
+    'Strength is at 0 %.': 'L’intensità è allo 0 %.',
+    'The pulse follows the audio this device plays.':
+        'La pulsazione segue l’audio riprodotto da questo dispositivo.',
+    'Pulse preview': 'Anteprima della pulsazione',
+    'Shows how the glow reacts to the current music pulse settings.': 'Mostra come il bagliore reagisce alle attuali impostazioni della pulsazione musicale.',
+    'React to music': 'Reagisci alla musica',
+    'Smoothness': 'Morbidezza',
+    'Strength': 'Intensità',
     'Sound': 'Audio',
     'Sound profile': 'Profilo sonoro',
     'Sound profile {name}': 'Profilo sonoro {name}',
@@ -2178,6 +2283,8 @@ kTextTranslations = <String, Map<String, String>>{
         'Non è stato possibile aprire questo brano.',
     'This track could not be played.':
         'Non è stato possibile riprodurre questo brano.',
+    'Timed options fade out gently over the last 10 seconds.':
+        'Le opzioni a tempo sfumano dolcemente negli ultimi 10 secondi.',
     'Title': 'Titolo',
     'Tracks': 'Brani',
     'Tracks missing.': 'Brani mancanti.',
@@ -2446,7 +2553,7 @@ kTextTranslations = <String, Map<String, String>>{
     'Language': 'Langue',
     'Language of the interface. System uses the device language. Changes apply immediately.': 'Langue de l\'interface. Système utilise la langue de l\'appareil. Les modifications s\'appliquent immédiatement.',
     'Language {name}': 'Langue {name}',
-    'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.': 'Langue, couleurs, design, forme des pochettes, animations, son, fonctions en ligne, synchronisation, sauvegarde et journal des erreurs.',
+    'Language, colors, design, cover shape, animations, music pulse, sound, online features, sync, backup and the error log.': 'Langue, couleurs, design, forme des pochettes, animations, pulsation musicale, son, fonctions en ligne, synchronisation, sauvegarde et journal des erreurs.',
     'Last.fm did not respond ({status}).':
         'Last.fm n\'a pas répondu ({status}).',
     'Last.fm did not return a confirmation code.':
@@ -2631,6 +2738,10 @@ kTextTranslations = <String, Map<String, String>>{
     'Playlists missing.': 'Listes de lecture manquantes.',
     'Playlists, favorites and search from your Spotify account. Playback runs in the Spotify app on your device.': 'Listes de lecture, favoris et recherche depuis votre compte Spotify. La lecture se fait dans l\'application Spotify sur votre appareil.',
     'Position changed.': 'Position modifiée.',
+    'Spotify volume': 'Volume Spotify',
+    'The volume cannot be changed on this Spotify device.':
+        'Le volume ne peut pas être modifié sur cet appareil Spotify.',
+    'Volume set to {volume}%.': 'Volume réglé à {volume} %.',
     'Press play to start Spotify on your device.':
         'Appuyez sur lire pour démarrer Spotify sur votre appareil.',
     'Press play to start Spotify on your device. MyCadence shows the track here and can control it.': 'Appuyez sur lire pour démarrer Spotify sur votre appareil. MyCadence affiche alors le titre ici et peut le contrôler.',
@@ -2734,6 +2845,32 @@ kTextTranslations = <String, Map<String, String>>{
     'Slowed': 'Ralenti',
     'Soft glow in the accent color around play and main buttons.': 'Douce lueur dans la couleur d\'accent autour des boutons de lecture et principaux.',
     'Sort: {sort}': 'Trier : {sort}',
+    'Adjust how the pulse in Now Playing reacts to music.': 'Règle la façon dont la pulsation de « Lecture en cours » réagit à la musique.',
+    'Beat sensitivity': 'Sensibilité aux battements',
+    'Follows the analysed audio output. Off: calm breathing in the cover colours.': 'Suit la sortie audio analysée. Désactivé : respiration calme dans les couleurs de la pochette.',
+    'Higher values let the glow change more slowly and softly.': 'Des valeurs plus élevées font changer la lueur plus lentement et plus doucement.',
+    'How easily soft or short beats trigger a flash.': 'À quelle facilité des battements doux ou courts déclenchent un éclair.',
+    'How strongly level, bass and beats show in the glow. At 0 % the pulse breathes calmly.': 'À quel point le niveau, les basses et les battements apparaissent dans la lueur. À 0 %, la pulsation respire calmement.',
+    'Music pulse': 'Pulsation musicale',
+    'Android asks for audio access when music starts.':
+        'Android demande l’accès à l’audio au démarrage de la musique.',
+    'Android asks for screen capture when music starts.':
+        'Android demande la capture d’écran au démarrage de la musique.',
+    'Audio access was denied.': 'L’accès à l’audio a été refusé.',
+    'Audio capture is not available on this device.':
+        'La capture audio n’est pas disponible sur cet appareil.',
+    'Calm breathing': 'Respiration calme',
+    'Listening to this device': 'Écoute cet appareil',
+    'Microphone access is off. Allow it in the app settings.': 'L’accès au micro est désactivé. Autorisez-le dans les paramètres de l’application.',
+    'Reaction to music is off.': 'La réaction à la musique est désactivée.',
+    'Strength is at 0 %.': 'L’intensité est à 0 %.',
+    'The pulse follows the audio this device plays.':
+        'La pulsation suit l’audio diffusé par cet appareil.',
+    'Pulse preview': 'Aperçu de la pulsation',
+    'Shows how the glow reacts to the current music pulse settings.': 'Montre comment la lueur réagit aux réglages actuels de la pulsation musicale.',
+    'React to music': 'Réagir à la musique',
+    'Smoothness': 'Douceur',
+    'Strength': 'Intensité',
     'Sound': 'Son',
     'Sound profile': 'Profil sonore',
     'Sound profile {name}': 'Profil sonore {name}',
@@ -2934,7 +3071,10 @@ kTextTranslations = <String, Map<String, String>>{
     'This playlist no longer exists.': 'Cette liste de lecture n\'existe plus.',
     'This response does not belong to your sign-in attempt. Start the sign-in in MyCadence again.': 'Cette réponse ne correspond pas à votre tentative de connexion. Relancez la connexion dans MyCadence.',
     'This track could not be opened.': 'Ce titre n\'a pas pu être ouvert.',
-    'This track could not be played.': 'Ce titre n\'a pas pu être lu.',
+    'This track could not be played.':
+        'Ce titre n\'a pas pu être lu.',
+    'Timed options fade out gently over the last 10 seconds.':
+        'Les options minutées s\'estompent doucement pendant les 10 dernières secondes.',
     'Title': 'Titre',
     'Tracks': 'Titres',
     'Tracks missing.': 'Titres manquants.',

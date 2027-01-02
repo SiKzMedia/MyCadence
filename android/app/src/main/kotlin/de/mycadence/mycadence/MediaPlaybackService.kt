@@ -357,6 +357,7 @@ class MediaPlaybackService : Service() {
     }
 
     private fun buildNotification(state: MediaNotificationState): Notification {
+        val text = notificationStrings(state.language)
         val openApp = PendingIntent.getActivity(
             this,
             0,

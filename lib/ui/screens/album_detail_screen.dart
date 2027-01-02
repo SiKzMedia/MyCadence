@@ -10,6 +10,7 @@ import '../../models/album.dart';
 import '../../state/library_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/player_controller.dart';
+import '../widgets/add_to_queue_button.dart';
 import '../widgets/controls.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/track_row.dart';
@@ -281,6 +282,12 @@ class _AlbumHeader extends StatelessWidget {
                   shuffle: true,
                 ),
               ),
+            ),
+            AddTracksToQueueButton(
+              key: const ValueKey<String>('album-add-to-queue'),
+              tracks: album.tracks,
+              name: album.title,
+              background: AppColors.surface.withValues(alpha: 0.8),
             ),
           ],
         ),

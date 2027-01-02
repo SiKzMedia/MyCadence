@@ -53,15 +53,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           : trf('Discover: {title}', 'Entdecken: {title}', <String, Object?>{
               'title': title,
             });
-      final existing = playlists.playlists
-          .map((item) => item.name.toLowerCase())
-          .toSet();
-      var name = base;
-      var suffix = 2;
-      while (existing.contains(name.toLowerCase())) {
-        name = '$base ($suffix)';
-        suffix++;
-      }
+      final name = playlists.uniqueName(base);
       final created = await playlists.create(name, tracks: tracks);
       if (!mounted || created == null) return;
       showAppSnack(

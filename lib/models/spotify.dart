@@ -34,6 +34,7 @@ class SpotifyDevice {
     required this.type,
     this.isActive = false,
     this.volumePercent,
+    this.supportsVolume = true,
   });
 
   final String id;
@@ -41,6 +42,10 @@ class SpotifyDevice {
   final String type;
   final bool isActive;
   final int? volumePercent;
+
+  /// Whether the device accepts volume commands. Some TVs and game consoles
+  /// play at a fixed volume.
+  final bool supportsVolume;
 
   String get typeLabel => switch (type) {
     'Computer' => 'Computer',

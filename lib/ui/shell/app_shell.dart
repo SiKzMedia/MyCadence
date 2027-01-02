@@ -591,6 +591,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       unawaited(_player.previous());
       return true;
     }
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    final onSlider =
+        focusContext != null &&
+        focusContext.findAncestorWidgetOfExactType<Slider>() != null;
+    if (!onSlider &&
+        !keyboard.isAltPressed &&
+        (key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.arrowRight)) {
+      final seconds = keyboard.isShiftPressed ? 30 : 5;
+      final delta = Duration(
+        seconds: key == LogicalKeyboardKey.arrowRight ? seconds : -seconds,
+      );
+      if (spotifyShown) {
+        if (spotifyTrack == null) return false;
+        unawaited(spotify.seekPlaybackBy(delta));
+        return true;
+      }
+      if (_player.currentTrack == null) return false;
+      unawaited(_player.seekBy(delta));
+      return true;
+    }
+    if (!onSlider &&
+        (key == LogicalKeyboardKey.arrowUp ||
+            key == LogicalKeyboardKey.arrowDown)) {
+      final up = key == LogicalKeyboardKey.arrowUp;
+      if (spotifyShown) {
+        if (!spotify.canSetVolume) return false;
+        unawaited(
+          spotify.setPlaybackVolume(
+            (spotify.volumePercent ?? 50) + (up ? 5 : -5),
+          ),
+        );
+        return true;
+      }
+      _player.adjustVolume(up ? 0.05 : -0.05);
+      return true;
+    }
+    if (key == LogicalKeyboardKey.keyM) {
+      if (spotifyShown) return false;
+      _player.toggleMute();
+      return true;
+    }
     if (keyboard.isAltPressed && key == LogicalKeyboardKey.arrowLeft) {
       final navigation = context.read<NavigationController>();
       if (navigation.canGoBack) {

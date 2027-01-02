@@ -61,12 +61,14 @@ void main() {
   PlayerController build({
     YoutubeResolver? resolver,
     Duration autoSkipDelay = const Duration(milliseconds: 15),
+    Duration sleepFadeDuration = const Duration(seconds: 10),
   }) {
     engine = FakePlaybackEngine();
     player = PlayerController(
       engine,
       youtubeResolver: resolver,
       autoSkipDelay: autoSkipDelay,
+      sleepFadeDuration: sleepFadeDuration,
     );
     return player;
   }
@@ -128,6 +130,89 @@ void main() {
 
       player.moveUpcoming(0, 1);
       expect(_titles(player.upNext), <String>['B', 'C', 'D']);
+    });
+
+    test('playOrder lists the whole queue in its current play order', () async {
+      build();
+      await player.playTracks(<Track>[
+        _track('A'),
+        _track('B'),
+        _track('C'),
+        _track('D'),
+      ]);
+      await player.jumpToUpNext(1);
+      expect(_titles(player.playOrder), <String>['A', 'B', 'C', 'D']);
+    });
+
+    test('addTracksToQueue adds a list in order with one update', () async {
+      build();
+      await player.playTracks(<Track>[_track('X'), _track('Z')]);
+      var notifications = 0;
+      player.addListener(() => notifications++);
+      final queued = player.addTracksToQueue(<Track>[
+        _track('A'),
+        _track('B'),
+        _track('C'),
+      ]);
+      expect(queued, 3);
+      expect(notifications, 1);
+      expect(player.queue.map((track) => track.title), <String>[
+        'X',
+        'A',
+        'B',
+        'C',
+        'Z',
+      ]);
+      expect(_titles(player.upNext), <String>['A', 'B', 'C', 'Z']);
+      expect(_titles(player.playOrder), <String>['X', 'A', 'B', 'C', 'Z']);
+      expect(engine.queuedNext, _track('A').path);
+    });
+
+    test(
+      'addTracksToQueue fills an empty player in order and stays paused',
+      () async {
+        build();
+        final queued = player.addTracksToQueue(<Track>[
+          _track('A'),
+          _track('B'),
+          _track('C'),
+        ]);
+        expect(queued, 3);
+        expect(player.currentTrack?.title, 'A');
+        expect(player.playing, isFalse);
+        expect(player.queue.map((track) => track.title), <String>[
+          'A',
+          'B',
+          'C',
+        ]);
+        expect(_titles(player.upNext), <String>['B', 'C']);
+      },
+    );
+
+    test('addTracksToQueue keeps the listed order with shuffle on', () async {
+      build();
+      await player.playTracks(<Track>[
+        _track('A'),
+        _track('B'),
+        _track('C'),
+        _track('D'),
+      ], shuffle: true);
+      final queued = player.addTracksToQueue(<Track>[_track('X'), _track('Y')]);
+      expect(queued, 2);
+      expect(_titles(player.upNext).take(2), <String>['X', 'Y']);
+      expect(player.queue, hasLength(6));
+      expect(player.playOrder.first.title, 'A');
+      expect(player.playOrder, hasLength(6));
+    });
+
+    test('addTracksToQueue switches repeat one off', () async {
+      build();
+      await player.playTracks(<Track>[_track('A'), _track('B')]);
+      setRepeatMode(RepeatSetting.one);
+      final queued = player.addTracksToQueue(<Track>[_track('C'), _track('D')]);
+      expect(queued, 2);
+      expect(player.repeatMode, RepeatSetting.off);
+      expect(_titles(player.upNext), <String>['C', 'D', 'B']);
     });
 
     test('jumpToUpNext plays the chosen upcoming track', () async {
@@ -305,6 +390,25 @@ void main() {
     });
   });
 
+  group('relative controls', () {
+    test('seekBy and adjustVolume step and clamp', () async {
+      build();
+      await player.playTracks(<Track>[_track('A')]);
+      await player.seekBy(const Duration(seconds: 5));
+      expect(player.position, const Duration(seconds: 5));
+      await player.seekBy(const Duration(seconds: -30));
+      expect(player.position, Duration.zero);
+      await player.seekBy(const Duration(minutes: 10));
+      expect(player.position, const Duration(seconds: 120));
+
+      player.setVolume(0.98);
+      player.adjustVolume(0.05);
+      expect(player.volume, 1.0);
+      player.adjustVolume(-0.05);
+      expect(player.volume, 0.95);
+    });
+  });
+
   group('sleep timer', () {
     test('a running timer pauses playback and leaves a notice', () async {
       build();
@@ -336,6 +440,39 @@ void main() {
       player.setSleepTimer(null);
       expect(player.sleepTimerEndsAt, isNull);
       expect(player.sleepTimerRemaining, isNull);
+    });
+
+    test('a timed sleep timer fades the output before it stops', () async {
+      build(sleepFadeDuration: const Duration(milliseconds: 600));
+      await player.playTracks(<Track>[_track('A')]);
+      player.setVolume(0.8);
+      expect(engine.lastVolume, closeTo(80, 0.001));
+
+      player.setSleepTimer(const Duration(milliseconds: 1000));
+      await Future<void>.delayed(const Duration(milliseconds: 760));
+      expect(player.playing, isTrue);
+      expect(engine.lastVolume, lessThan(70));
+      expect(engine.lastVolume, greaterThan(0));
+
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(player.playing, isFalse);
+      expect(engine.lastVolume, closeTo(80, 0.001));
+      expect(player.takeNotice(), 'Sleep timer: playback stopped.');
+    });
+
+    test('cancelling the timer during the fade restores the volume', () async {
+      build(sleepFadeDuration: const Duration(milliseconds: 600));
+      await player.playTracks(<Track>[_track('A')]);
+      player.setVolume(0.8);
+      player.setSleepTimer(const Duration(milliseconds: 1000));
+      await Future<void>.delayed(const Duration(milliseconds: 760));
+      expect(engine.lastVolume, lessThan(70));
+
+      player.setSleepTimer(null);
+      expect(engine.lastVolume, closeTo(80, 0.001));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(player.playing, isTrue);
+      expect(player.takeNotice(), isNull);
     });
 
     test('sleep at track end stops after the current track', () async {

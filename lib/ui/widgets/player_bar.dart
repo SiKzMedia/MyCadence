@@ -91,9 +91,33 @@ class _FullBar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                if (spotifyShown)
-                  _SpotifyDeviceButton(spotify: spotify)
-                else
+                if (spotifyShown) ...<Widget>[
+                  if (spotify.canSetVolume) ...<Widget>[
+                    SizedBox(
+                      width: 132,
+                      child: SpotifyVolumeSlider(
+                        key: const ValueKey<String>('spotify-bar-volume'),
+                        spotify: spotify,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else if (spotify.playback?.device != null) ...<Widget>[
+                    AppIconButton(
+                      key: const ValueKey<String>(
+                        'spotify-bar-volume-unavailable',
+                      ),
+                      icon: Icons.volume_up_rounded,
+                      tooltip: tr(
+                        'The volume cannot be changed on this Spotify device.',
+                        'Die Lautstärke lässt sich auf diesem Spotify-Gerät nicht ändern.',
+                      ),
+                      size: 34,
+                      iconSize: 19,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  _SpotifyDeviceButton(spotify: spotify),
+                ] else
                   _LocalSideControls(player: player),
                 if (spotify.isConnected) ...<Widget>[
                   const SizedBox(width: 8),
@@ -409,6 +433,7 @@ class _SpotifyTransport extends StatelessWidget {
         SpotifyTicker(
           spotify: spotify,
           builder: (context, position, duration) => SeekRow(
+            key: const ValueKey<String>('spotify-bar-seek'),
             position: position,
             duration: duration,
             enabled: hasTrack,

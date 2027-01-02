@@ -50,6 +50,7 @@ class _FakeSpotifyApi implements SpotifyApi {
     this.premium = false,
     this.album = 'Album A',
     this.primaryDevice = 'Handy',
+    this.supportsVolume = true,
   });
 
   bool playing;
@@ -67,8 +68,11 @@ class _FakeSpotifyApi implements SpotifyApi {
   bool shuffle = false;
   String repeatMode = 'off';
   String deviceId = 'phone-1';
+  bool supportsVolume;
+  final Map<String, int> _volumes = <String, int>{'phone-1': 70, 'pc-1': 45};
   final List<String> calls = <String>[];
   Duration? lastSeek;
+  int? lastVolumePercent;
 
   /// Device id of the last play command, null when none was sent.
   String? lastPlayDeviceId;
@@ -90,12 +94,16 @@ class _FakeSpotifyApi implements SpotifyApi {
       name: primaryDevice,
       type: 'Smartphone',
       isActive: deviceId == 'phone-1',
+      volumePercent: _volumes['phone-1'],
+      supportsVolume: supportsVolume,
     ),
     SpotifyDevice(
       id: 'pc-1',
       name: 'Büro-PC',
       type: 'Computer',
       isActive: deviceId == 'pc-1',
+      volumePercent: _volumes['pc-1'],
+      supportsVolume: supportsVolume,
     ),
   ];
 
@@ -254,6 +262,21 @@ class _FakeSpotifyApi implements SpotifyApi {
     _checkSession();
     calls.add('seek');
     lastSeek = position;
+  }
+
+  @override
+  Future<void> setVolume(
+    String accessToken,
+    int volumePercent, {
+    String? deviceId,
+  }) async {
+    _checkSession();
+    final target = deviceId == null || deviceId.isEmpty
+        ? this.deviceId
+        : deviceId;
+    calls.add('volume:$volumePercent');
+    lastVolumePercent = volumePercent;
+    _volumes[target] = volumePercent;
   }
 
   @override
@@ -645,7 +668,12 @@ void main() {
       expect(find.byIcon(Icons.repeat_one_rounded), findsOneWidget);
 
       // Seek with the progress slider.
-      final slider = tester.widget<Slider>(find.byType(Slider));
+      final slider = tester.widget<Slider>(
+        find.descendant(
+          of: find.byKey(const Key('spotify-bar-seek')),
+          matching: find.byType(Slider),
+        ),
+      );
       slider.onChanged!(0.5);
       slider.onChangeEnd!(0.5);
       await _settleUi(tester);
@@ -657,6 +685,95 @@ void main() {
       expect(source.showsSpotify, isFalse);
       expect(find.text('Song A'), findsNothing);
       expect(find.byTooltip('Open queue'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('adjusts the Spotify volume from the player bar', (
+      tester,
+    ) async {
+      final api = _FakeSpotifyApi();
+      final spotify = await _connect(api);
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+
+      await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        showSpotify: true,
+      );
+      final volume = find.byKey(const Key('spotify-bar-volume'));
+      expect(volume, findsOneWidget);
+      final sliderFinder = find.descendant(
+        of: volume,
+        matching: find.byType(Slider),
+      );
+      expect(tester.widget<Slider>(sliderFinder).value, closeTo(0.7, 0.001));
+
+      // Dragging moves the thumb at once, without sending every step.
+      tester.widget<Slider>(sliderFinder).onChanged!(0.35);
+      await tester.pump();
+      expect(tester.widget<Slider>(sliderFinder).value, closeTo(0.35, 0.001));
+      expect(api.calls, isNot(contains('volume:35')));
+
+      tester.widget<Slider>(sliderFinder).onChangeEnd!(0.35);
+      await _settleUi(tester);
+      expect(api.calls, contains('volume:35'));
+      expect(api.lastVolumePercent, 35);
+      expect(spotify.volumePercent, 35);
+      expect(tester.widget<Slider>(sliderFinder).value, closeTo(0.35, 0.001));
+
+      // A refresh from Spotify keeps the new volume.
+      await spotify.refreshPlayback();
+      await _settleUi(tester);
+      expect(tester.widget<Slider>(sliderFinder).value, closeTo(0.35, 0.001));
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('hides the volume slider when Spotify cannot set volume', (
+      tester,
+    ) async {
+      final api = _FakeSpotifyApi(supportsVolume: false);
+      final spotify = await _connect(api);
+      addTearDown(spotify.dispose);
+      final source = PlaybackSourceController();
+      addTearDown(source.dispose);
+
+      await _pumpBar(
+        tester,
+        spotify: spotify,
+        source: source,
+        showSpotify: true,
+      );
+      expect(find.text('Song A'), findsOneWidget);
+      expect(find.byKey(const Key('spotify-bar-volume')), findsNothing);
+      expect(
+        find.byKey(const Key('spotify-bar-volume-unavailable')),
+        findsOneWidget,
+      );
+      expect(
+        find.byTooltip('The volume cannot be changed on this Spotify device.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('spotify-bar-device')), findsOneWidget);
+
+      // The full-window view says the same instead of hiding the reason.
+      await tester.tap(find.byTooltip('Open now playing'));
+      await _settleUi(tester);
+      final fullscreen = find.byType(NowPlayingView);
+      expect(
+        find.descendant(
+          of: fullscreen,
+          matching: find.text(
+            'The volume cannot be changed on this Spotify device.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('spotify-now-playing-volume')), findsNothing);
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
@@ -811,6 +928,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('spotify-bar-device')), findsOneWidget);
+      expect(find.byKey(const Key('spotify-bar-volume')), findsNothing);
       final toggle = tester.widget<PlayCircleButton>(
         find.byKey(const Key('spotify-bar-toggle')),
       );
@@ -826,6 +944,7 @@ void main() {
       expect(spotify.playback!.isPlaying, isTrue);
       expect(find.text('Song A'), findsOneWidget);
       expect(find.text('Nothing playing on Spotify'), findsNothing);
+      expect(find.byKey(const Key('spotify-bar-volume')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
@@ -1176,12 +1295,35 @@ void main() {
 
         // Seek with the progress slider of the fullscreen view.
         final slider = tester.widget<Slider>(
-          inFullscreen(find.byType(Slider)).first,
+          find.descendant(
+            of: inFullscreen(find.byKey(const Key('spotify-now-playing-seek'))),
+            matching: find.byType(Slider),
+          ),
         );
         slider.onChanged!(0.5);
         slider.onChangeEnd!(0.5);
         await _settleUi(tester);
         expect(api.lastSeek, const Duration(milliseconds: 90000));
+
+        // Volume shows the device level and changes it on Spotify.
+        final volume = inFullscreen(
+          find.byKey(const Key('spotify-now-playing-volume')),
+        );
+        expect(volume, findsOneWidget);
+        expect(inFullscreen(find.text('70%')), findsOneWidget);
+        final volumeSlider = find.descendant(
+          of: volume,
+          matching: find.byType(Slider),
+        );
+        tester.widget<Slider>(volumeSlider).onChanged!(0.4);
+        await tester.pump();
+        expect(inFullscreen(find.text('40%')), findsOneWidget);
+        expect(api.calls, isNot(contains('volume:40')));
+        tester.widget<Slider>(volumeSlider).onChangeEnd!(0.4);
+        await _settleUi(tester);
+        expect(api.calls, contains('volume:40'));
+        expect(spotify.volumePercent, 40);
+        expect(inFullscreen(find.text('40%')), findsOneWidget);
 
         // Escape closes the view again.
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -1269,6 +1411,10 @@ void main() {
         // Long album and device names stay inside the phone width.
         expect(inFullscreen(find.text(longAlbum)), findsOneWidget);
         expect(inFullscreen(find.text('$longDevice · active')), findsOneWidget);
+        expect(
+          inFullscreen(find.byKey(const Key('spotify-now-playing-volume'))),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
 
         await tester.tap(find.byKey(const Key('spotify-now-playing-toggle')));
@@ -1374,6 +1520,17 @@ void main() {
         await _settleUi(tester);
         expect(api.calls, contains('next'));
 
+        // Arrow keys seek and change the device volume.
+        api.calls.clear();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await _settleUi(tester);
+        expect(api.calls, contains('seek'));
+        expect(api.lastSeek, isNotNull);
+        expect(api.lastSeek!, greaterThan(const Duration(seconds: 42)));
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await _settleUi(tester);
+        expect(api.lastVolumePercent, 75);
+
         // Playback disappears (for example the Spotify app restarted): the
         // view explains it and its play button starts Spotify again.
         api.withTrack = false;
@@ -1459,6 +1616,35 @@ void main() {
       expect(find.text('Album'), findsNothing);
       expect(inFullscreen(find.text('Lyrics')), findsOneWidget);
 
+      // Lyrics open inline in the cover area and explain that YouTube videos
+      // have no lyrics.
+      final lyricsButton = inFullscreen(
+        find.byKey(const Key('now-playing-lyrics')),
+      );
+      await tester.ensureVisible(lyricsButton);
+      await tester.pump();
+      await tester.tap(lyricsButton);
+      await _settleUi(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        inFullscreen(find.byKey(const Key('now-playing-inline-lyrics'))),
+        findsOneWidget,
+      );
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        inFullscreen(find.text('No lyrics for YouTube videos.')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        inFullscreen(find.byKey(const Key('now-playing-lyrics-close'))),
+      );
+      await _settleUi(tester);
+      expect(
+        inFullscreen(find.byKey(const Key('now-playing-inline-lyrics'))),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+
       // The controls drive the YouTube track like a local one.
       await tester.tap(inFullscreen(find.byIcon(Icons.pause_rounded)));
       await _settleUi(tester);
@@ -1508,5 +1694,59 @@ void main() {
         await _unmount(tester);
       },
     );
+  });
+
+  testWidgets('transport shortcuts seek, change volume and mute', (
+    tester,
+  ) async {
+    final api = _FakeSpotifyApi();
+    final shell = await _pumpShell(tester, api);
+    final path = p.join(shell.tempPath, 'song.mp3');
+    File(path).writeAsStringSync('');
+    await shell.player.playTracks(<Track>[_localTrack(path)]);
+    await _settleUi(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(shell.player.currentTrack?.title, 'Lied');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await _settleUi(tester, frames: 2);
+    expect(shell.player.position, const Duration(seconds: 5));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await _settleUi(tester, frames: 2);
+    expect(shell.player.position, const Duration(seconds: 10));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await _settleUi(tester, frames: 2);
+    expect(shell.player.position, const Duration(seconds: 40));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await _settleUi(tester, frames: 2);
+    expect(shell.player.position, const Duration(seconds: 35));
+
+    shell.player.setVolume(0.5);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    expect(shell.player.volume, closeTo(0.55, 0.0001));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(shell.player.volume, closeTo(0.5, 0.0001));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    expect(shell.player.muted, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    expect(shell.player.volume, closeTo(0.5, 0.0001));
+
+    // The same keys work in the full-window Now playing view.
+    await tester.tap(find.byTooltip('Open now playing'));
+    await _settleUi(tester);
+    expect(find.byType(NowPlayingView), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await _settleUi(tester, frames: 2);
+    expect(shell.player.position, const Duration(seconds: 40));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(shell.player.volume, closeTo(0.45, 0.0001));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    expect(shell.player.muted, isTrue);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+    await _settle();
   });
 }

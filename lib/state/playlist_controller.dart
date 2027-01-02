@@ -85,6 +85,10 @@ class PlaylistController extends ChangeNotifier {
     _notify();
   }
 
+  /// Returns [base] as a playlist name that is not used yet, adding a number
+  /// in brackets when the name already exists.
+  String uniqueName(String base) => _uniqueName(_cleanName(base));
+
   /// Creates a new playlist at the end of the list.
   Future<Playlist?> create(
     String name, {

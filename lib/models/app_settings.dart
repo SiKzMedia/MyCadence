@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../core/l10n.dart';
 import 'equalizer.dart';
 
@@ -113,6 +115,97 @@ enum MotionPace {
   String get label => tr(en, de);
 }
 
+/// Defaults, limits and mappings for the music pulse settings.
+abstract final class AudioPulseTuning {
+  static const bool defaultReactive = true;
+  static const double defaultStrength = 0.7;
+  static const double defaultSmoothness = 0.4;
+  static const double defaultBeatSensitivity = 0.5;
+
+  /// Clamps [value] to 0..1 and uses [fallback] for NaN or infinity.
+  static double clampUnit(double value, {double fallback = 0.0}) {
+    if (!value.isFinite) return fallback;
+    return value.clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Reads a stored unit value and falls back for missing or invalid data.
+  static double fromJson(Object? raw, double fallback) {
+    if (raw is! num) return fallback;
+    return clampUnit(raw.toDouble(), fallback: fallback);
+  }
+
+  /// Glow strength multiplier; 1 at the default 70 %.
+  static double reactionGain(double strength) {
+    final value = clampUnit(strength, fallback: defaultStrength);
+    return (value / defaultStrength).clamp(0.0, 2.0).toDouble();
+  }
+
+  /// Time constant for level and bass smoothing.
+  static double levelSmoothingSeconds(double smoothness) {
+    final value = clampUnit(smoothness, fallback: defaultSmoothness);
+    return (0.015 * math.pow(0.35 / 0.015, value)).toDouble();
+  }
+
+  /// Decay time of a beat flash.
+  static Duration beatDecay(double smoothness) {
+    final value = clampUnit(smoothness, fallback: defaultSmoothness);
+    return Duration(microseconds: (85000 * math.pow(4.5, value)).round());
+  }
+
+  /// BeatDetector thresholds; 0.5 matches the default thresholds.
+  static ({
+    Duration minBeatGap,
+    double minBass,
+    double minLevel,
+    double onsetThreshold,
+  })
+  beatThresholds(double sensitivity) {
+    final s = clampUnit(sensitivity, fallback: defaultBeatSensitivity);
+    final delta = 0.5 - s;
+    return (
+      minBeatGap: Duration(milliseconds: (240 + delta * 160).round()),
+      minBass: 0.2 + delta * 0.24,
+      minLevel: 0.12 + delta * 0.18,
+      onsetThreshold: 0.05 + delta * 0.08,
+    );
+  }
+}
+
+/// Current music pulse values, used to pass explicit tuning to a preview.
+class AudioPulseValues {
+  const AudioPulseValues({
+    required this.reactive,
+    required this.strength,
+    required this.smoothness,
+    required this.beatSensitivity,
+  });
+
+  /// Whether the glow follows analysed audio; false breathes calmly.
+  final bool reactive;
+
+  /// Glow strength from 0 to 1.
+  final double strength;
+
+  /// Smoothness from 0 to 1.
+  final double smoothness;
+
+  /// Beat sensitivity from 0 to 1.
+  final double beatSensitivity;
+
+  @override
+  bool operator ==(Object other) {
+    return other is AudioPulseValues &&
+        other.reactive == reactive &&
+        other.strength == strength &&
+        other.smoothness == smoothness &&
+        other.beatSensitivity == beatSensitivity;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(reactive, strength, smoothness, beatSensitivity);
+}
+
 /// User-adjustable interface, motion and online settings.
 class AppSettings {
   const AppSettings({
@@ -126,6 +219,10 @@ class AppSettings {
     this.coverShape = CoverShape.rounded,
     this.animationsEnabled = true,
     this.motionPace = MotionPace.normal,
+    this.audioReactive = AudioPulseTuning.defaultReactive,
+    this.audioPulseStrength = AudioPulseTuning.defaultStrength,
+    this.audioPulseSmoothness = AudioPulseTuning.defaultSmoothness,
+    this.audioPulseBeatSensitivity = AudioPulseTuning.defaultBeatSensitivity,
     this.sidebarCollapsed = false,
     this.onlineCovers = true,
     this.equalizerEnabled = false,
@@ -145,6 +242,18 @@ class AppSettings {
   final CoverShape coverShape;
   final bool animationsEnabled;
   final MotionPace motionPace;
+
+  /// Whether the Now Playing pulse follows analysed audio output.
+  final bool audioReactive;
+
+  /// Reaction strength from 0 to 1.
+  final double audioPulseStrength;
+
+  /// How softly level and beat flashes change, from 0 to 1.
+  final double audioPulseSmoothness;
+
+  /// How easily beats trigger a flash, from 0 to 1.
+  final double audioPulseBeatSensitivity;
   final bool sidebarCollapsed;
   final bool onlineCovers;
   final bool equalizerEnabled;
@@ -168,6 +277,10 @@ class AppSettings {
     CoverShape? coverShape,
     bool? animationsEnabled,
     MotionPace? motionPace,
+    bool? audioReactive,
+    double? audioPulseStrength,
+    double? audioPulseSmoothness,
+    double? audioPulseBeatSensitivity,
     bool? sidebarCollapsed,
     bool? onlineCovers,
     bool? equalizerEnabled,
@@ -186,6 +299,11 @@ class AppSettings {
       coverShape: coverShape ?? this.coverShape,
       animationsEnabled: animationsEnabled ?? this.animationsEnabled,
       motionPace: motionPace ?? this.motionPace,
+      audioReactive: audioReactive ?? this.audioReactive,
+      audioPulseStrength: audioPulseStrength ?? this.audioPulseStrength,
+      audioPulseSmoothness: audioPulseSmoothness ?? this.audioPulseSmoothness,
+      audioPulseBeatSensitivity:
+          audioPulseBeatSensitivity ?? this.audioPulseBeatSensitivity,
       sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
       onlineCovers: onlineCovers ?? this.onlineCovers,
       equalizerEnabled: equalizerEnabled ?? this.equalizerEnabled,
@@ -207,6 +325,10 @@ class AppSettings {
     'coverShape': coverShape.name,
     'animationsEnabled': animationsEnabled,
     'motionPace': motionPace.name,
+    'audioReactive': audioReactive,
+    'audioPulseStrength': audioPulseStrength,
+    'audioPulseSmoothness': audioPulseSmoothness,
+    'audioPulseBeatSensitivity': audioPulseBeatSensitivity,
     'sidebarCollapsed': sidebarCollapsed,
     'onlineCovers': onlineCovers,
     'equalizerEnabled': equalizerEnabled,
@@ -277,6 +399,21 @@ class AppSettings {
         MotionPace.values,
         json['motionPace'] as String?,
         defaults.motionPace,
+      ),
+      audioReactive: json['audioReactive'] is bool
+          ? json['audioReactive'] as bool
+          : AudioPulseTuning.defaultReactive,
+      audioPulseStrength: AudioPulseTuning.fromJson(
+        json['audioPulseStrength'],
+        AudioPulseTuning.defaultStrength,
+      ),
+      audioPulseSmoothness: AudioPulseTuning.fromJson(
+        json['audioPulseSmoothness'],
+        AudioPulseTuning.defaultSmoothness,
+      ),
+      audioPulseBeatSensitivity: AudioPulseTuning.fromJson(
+        json['audioPulseBeatSensitivity'],
+        AudioPulseTuning.defaultBeatSensitivity,
       ),
       sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? false,
       onlineCovers: json['onlineCovers'] as bool? ?? true,

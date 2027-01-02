@@ -386,6 +386,12 @@ class _PlaylistHeader extends StatelessWidget {
               background: AppColors.surface.withValues(alpha: 0.8),
               onPressed: canPlay ? onShuffle : null,
             ),
+            AddTracksToQueueButton(
+              key: const ValueKey<String>('playlist-add-to-queue'),
+              tracks: playable,
+              name: playlist.name,
+              background: AppColors.surface.withValues(alpha: 0.8),
+            ),
             const SizedBox(width: 2),
             AppIconButton(
               icon: Icons.drive_file_rename_outline_rounded,

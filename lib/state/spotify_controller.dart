@@ -17,6 +17,7 @@ class SpotifyController extends ChangeNotifier {
   final AppStorage? storage;
 
   static final RegExp _clientIdPattern = RegExp(r'^[0-9a-fA-F]{32}$');
+  static const Duration _volumeSyncGrace = Duration(seconds: 6);
 
   bool _initialized = false;
   bool _disposed = false;
@@ -50,6 +51,12 @@ class SpotifyController extends ChangeNotifier {
   int? _likedNextOffset;
   SpotifyPlayback? _playback;
   DateTime? _playbackSyncedAt;
+  int? _pendingVolume;
+  int? _volumeBefore;
+  String? _volumeDeviceId;
+  int? _volumeQueued;
+  DateTime? _volumeSentAt;
+  Future<void>? _volumeBusy;
   List<SpotifyDevice> _devices = const <SpotifyDevice>[];
 
   /// Device picked in the device menu while nothing was playing. The next
@@ -152,6 +159,23 @@ class SpotifyController extends ChangeNotifier {
 
   /// Playback position right now.
   Duration get liveProgress => playbackPositionAt(DateTime.now());
+
+  /// True when the active Spotify device reports its volume and accepts
+  /// volume commands.
+  bool get canSetVolume {
+    final device = _playback?.device;
+    return device != null &&
+        device.supportsVolume &&
+        device.volumePercent != null;
+  }
+
+  /// Volume of the active Spotify device from 0 to 100. While a change is on
+  /// its way to Spotify, the new value is returned right away.
+  int? get volumePercent {
+    final pending = _pendingVolume;
+    if (pending != null) return pending;
+    return _playback?.device?.volumePercent;
+  }
 
   String get searchQuery => _searchQuery;
   List<SpotifyTrack> get searchResults => _searchResults;
@@ -362,6 +386,7 @@ class SpotifyController extends ChangeNotifier {
       _playbackSyncedAt = null;
       _devices = const <SpotifyDevice>[];
       _targetDeviceId = null;
+      _resetVolumeState();
       _resetInnerViews();
     }
     _loading = true;
@@ -456,6 +481,7 @@ class SpotifyController extends ChangeNotifier {
     _commandBusy = false;
     _playbackBusy = false;
     _premiumRequired = false;
+    _resetVolumeState();
     _loading = false;
     _refreshing = false;
     _tokenRefresh = null;
@@ -584,6 +610,7 @@ class SpotifyController extends ChangeNotifier {
       if (_stale(generation)) return;
       final changed =
           _playbackSignature(playback) != _playbackSignature(_playback);
+      _syncPendingVolume(playback);
       _playback = playback;
       _playbackSyncedAt = DateTime.now();
       if (changed || !silent) _notify();
@@ -613,6 +640,40 @@ class SpotifyController extends ChangeNotifier {
     }
   }
 
+  void _clearPendingVolume() {
+    _pendingVolume = null;
+    _volumeBefore = null;
+    _volumeDeviceId = null;
+    _volumeSentAt = null;
+  }
+
+  void _resetVolumeState() {
+    _volumeQueued = null;
+    _clearPendingVolume();
+  }
+
+  /// Drops the optimistic volume once Spotify reports the new value, a
+  /// different value from another controller, another device, or simply too
+  /// much time has passed (a device that ignores or clamps the command). An
+  /// unchanged old value is treated as a poll that started before the volume
+  /// command.
+  void _syncPendingVolume(SpotifyPlayback? playback) {
+    final pending = _pendingVolume;
+    if (pending == null || _volumeQueued != null) return;
+    final device = playback?.device;
+    final reported = device?.volumePercent;
+    final sentAt = _volumeSentAt;
+    final expired =
+        sentAt != null && DateTime.now().difference(sentAt) > _volumeSyncGrace;
+    if (device == null ||
+        device.id != _volumeDeviceId ||
+        reported == pending ||
+        (reported != null && reported != _volumeBefore) ||
+        expired) {
+      _clearPendingVolume();
+    }
+  }
+
   String _playbackSignature(SpotifyPlayback? playback) {
     if (playback == null) return 'none';
     return <Object?>[
@@ -621,6 +682,8 @@ class SpotifyController extends ChangeNotifier {
       playback.contextUri ?? '',
       playback.device?.id ?? '',
       playback.device?.name ?? '',
+      playback.device?.volumePercent ?? -1,
+      playback.device?.supportsVolume ?? false,
       playback.shuffle,
       playback.repeatMode,
       playback.progress.inSeconds ~/ 5,
@@ -653,8 +716,105 @@ class SpotifyController extends ChangeNotifier {
 
   String _devicesSignature(List<SpotifyDevice> devices) {
     return devices
-        .map((device) => '${device.id}:${device.isActive}:${device.name}')
+        .map(
+          (device) =>
+              '${device.id}:${device.isActive}:${device.name}:'
+              '${device.volumePercent}:${device.supportsVolume}',
+        )
         .join(',');
+  }
+
+  /// Sets the volume of the active Spotify device to [percent] (0 to 100).
+  /// Only one command is in flight at a time; while it runs, newer values
+  /// replace each other and the newest is sent next, so rapid slider moves
+  /// cannot arrive at Spotify out of order.
+  Future<void> setPlaybackVolume(int percent) {
+    final target = percent.clamp(0, 100);
+    final provider = this.provider;
+    if (provider == null) return Future<void>.value();
+    final blocked = _premiumProblem();
+    if (blocked != null) {
+      _notice = blocked;
+      _noticeIsError = true;
+      _notify();
+      return Future<void>.value();
+    }
+    _volumeBefore ??= _playback?.device?.volumePercent;
+    _volumeDeviceId ??= _playback?.device?.id;
+    _pendingVolume = target;
+    _volumeQueued = target;
+    _volumeSentAt = null;
+    _notice = null;
+    _notify();
+    return _ensureVolumeDrain();
+  }
+
+  Future<void> _ensureVolumeDrain() {
+    final busy = _volumeBusy;
+    if (busy != null) return busy;
+    late final Future<void> future;
+    future = _drainVolume().whenComplete(() {
+      if (identical(_volumeBusy, future)) _volumeBusy = null;
+      // A value queued while the old drain was finishing still gets sent.
+      if (_volumeQueued != null && !_disposed && isConnected) {
+        unawaited(_ensureVolumeDrain());
+      }
+    });
+    _volumeBusy = future;
+    return future;
+  }
+
+  Future<void> _drainVolume() async {
+    final provider = this.provider;
+    if (provider == null) return;
+    final generation = _sessionGeneration;
+    while (!_stale(generation)) {
+      while (_volumeQueued != null) {
+        final target = _volumeQueued!;
+        _volumeQueued = null;
+        try {
+          await _withToken((token) => provider.setVolume(token, target));
+        } on SpotifyException catch (error) {
+          if (_stale(generation)) return;
+          if (error.isUnauthorized) {
+            await _handleUnauthorized(error.message);
+            return;
+          }
+          if (error.premiumRequired) _premiumRequired = true;
+          _volumeQueued = null;
+          _clearPendingVolume();
+          _notice = error.message;
+          _noticeIsError = true;
+          _notify();
+          return;
+        } catch (_) {
+          if (_stale(generation)) return;
+          _volumeQueued = null;
+          _clearPendingVolume();
+          _notice = tr(
+            'Spotify cannot be reached right now. Check your internet connection.',
+            'Spotify ist gerade nicht erreichbar. Prüfe deine Internetverbindung.',
+          );
+          _noticeIsError = true;
+          _notify();
+          return;
+        }
+        if (_stale(generation)) return;
+        _volumeSentAt = DateTime.now();
+        if (_volumeQueued == null) {
+          _notice = trf(
+            'Volume set to {volume}%.',
+            'Lautstärke auf {volume} % gesetzt.',
+            <String, Object?>{'volume': target},
+          );
+          _noticeIsError = false;
+          _notify();
+        }
+      }
+      if (_pendingVolume == null) return;
+      await refreshPlayback();
+      if (_stale(generation) || _volumeQueued == null) return;
+    }
   }
 
   // --- Remote control ------------------------------------------------------
@@ -846,6 +1006,17 @@ class SpotifyController extends ChangeNotifier {
       tr('Position changed.', 'Position geändert.'),
       (api) => _withToken((token) => api.seek(token, target)),
     );
+  }
+
+  /// Seeks forward or back by [offset], clamped to the current Spotify track.
+  Future<void> seekPlaybackBy(Duration offset) {
+    final playback = _playback;
+    if (playback == null) return Future<void>.value();
+    var target = liveProgress + offset;
+    if (target.isNegative) target = Duration.zero;
+    final duration = playback.duration;
+    if (duration > Duration.zero && target > duration) target = duration;
+    return seekPlayback(target);
   }
 
   /// Turns shuffle on or off in the active Spotify device.

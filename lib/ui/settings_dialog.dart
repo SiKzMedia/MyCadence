@@ -13,13 +13,16 @@ import '../core/formatters.dart';
 import '../core/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/equalizer.dart';
+import '../services/android_media.dart';
 import '../services/app_storage.dart';
+import '../services/audio_analysis.dart';
 import '../services/error_log.dart';
 import '../state/library_controller.dart';
 import '../state/player_controller.dart';
 import '../state/playlist_controller.dart';
 import '../state/settings_controller.dart';
 import '../state/sync_controller.dart';
+import 'widgets/audio_pulse_preview.dart';
 import 'widgets/controls.dart';
 import 'widgets/cover_art.dart';
 import 'widgets/youtube_helper_section.dart';
@@ -34,7 +37,10 @@ Future<void> showSettingsDialog(BuildContext context) {
 }
 
 class SettingsDialog extends StatefulWidget {
-  const SettingsDialog({super.key});
+  const SettingsDialog({super.key, this.audioCapture});
+
+  /// Override for tests; null uses the platform audio capture.
+  final NativeAudioAnalysisSource? audioCapture;
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -125,6 +131,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 _CoverShapeSection(settings: settings),
                 const SizedBox(height: 12),
                 _MotionSection(settings: settings),
+                const SizedBox(height: 12),
+                _PulseSection(
+                  settings: settings,
+                  capture: widget.audioCapture ?? defaultAudioAnalysisSource(),
+                ),
                 const SizedBox(height: 12),
                 _EqualizerSection(settings: settings),
                 const SizedBox(height: 12),
@@ -221,8 +232,8 @@ class _Header extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       tr(
-                        'Language, colors, design, cover shape, animations, sound, online features, sync, backup and the error log.',
-                        'Sprache, Farben, Design, Cover-Form, Animationen, Klang, Online-Funktionen, Abgleich, Sicherung und Fehlerprotokoll.',
+                        'Language, colors, design, cover shape, animations, music pulse, sound, online features, sync, backup and the error log.',
+                        'Sprache, Farben, Design, Cover-Form, Animationen, Musik-Puls, Klang, Online-Funktionen, Abgleich, Sicherung und Fehlerprotokoll.',
                       ),
                       style: AppText.small,
                     ),
@@ -1073,12 +1084,17 @@ class _SettingRow extends StatelessWidget {
     required this.subtitle,
     required this.trailing,
     this.dimmed = false,
+    this.trailingWidth,
   });
 
   final String title;
   final String subtitle;
   final Widget trailing;
   final bool dimmed;
+
+  /// Fixed width of a wide control such as a slider on desktop widths. On
+  /// phone widths the control fills the row below its label.
+  final double? trailingWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -1110,14 +1126,24 @@ class _SettingRow extends StatelessWidget {
           if (constraints.maxWidth < 380) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[label, const SizedBox(height: 8), trailing],
+              children: <Widget>[
+                label,
+                const SizedBox(height: 8),
+                if (trailingWidth != null)
+                  SizedBox(width: double.infinity, child: trailing)
+                else
+                  trailing,
+              ],
             );
           }
           return Row(
             children: <Widget>[
               Expanded(child: label),
               const SizedBox(width: 12),
-              trailing,
+              if (trailingWidth != null)
+                SizedBox(width: trailingWidth, child: trailing)
+              else
+                trailing,
             ],
           );
         },
@@ -1245,6 +1271,389 @@ class _MotionSection extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PulseSection extends StatelessWidget {
+  const _PulseSection({required this.settings, this.capture});
+
+  final SettingsController settings;
+  final NativeAudioAnalysisSource? capture;
+
+  String _percent(double value) {
+    final safe = AudioPulseTuning.clampUnit(value);
+    return '${(safe * 100).round()} %';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = settings.audioReactive;
+    Widget sliderRow({
+      required String key,
+      required String title,
+      required String subtitle,
+      required double value,
+      required ValueChanged<double> onChanged,
+    }) {
+      return _SettingRow(
+        title: title,
+        subtitle: subtitle,
+        dimmed: !enabled,
+        trailingWidth: 240,
+        trailing: _PulseSlider(
+          sliderKey: ValueKey<String>(key),
+          value: value,
+          valueLabel: _percent(value),
+          dimmed: !enabled,
+          onChanged: onChanged,
+        ),
+      );
+    }
+
+    return _SectionCard(
+      title: tr('Music pulse', 'Musik-Puls'),
+      subtitle: tr(
+        'Adjust how the pulse in Now Playing reacts to music.',
+        'Passe an, wie der Puls in „Jetzt läuft“ auf Musik reagiert.',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AudioPulsePreview(
+            tuning: AudioPulseValues(
+              reactive: settings.audioReactive,
+              strength: settings.audioPulseStrength,
+              smoothness: settings.audioPulseSmoothness,
+              beatSensitivity: settings.audioPulseBeatSensitivity,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _PulseStatus(
+            capture: capture,
+            reactive: settings.audioReactive,
+            strength: settings.audioPulseStrength,
+          ),
+          const SizedBox(height: 10),
+          _SettingRow(
+            title: tr('React to music', 'Auf Musik reagieren'),
+            subtitle: tr(
+              'Follows the analysed audio output. Off: calm breathing in the cover colours.',
+              'Folgt der analysierten Audio-Ausgabe. Aus: ruhiges Atmen in den Cover-Farben.',
+            ),
+            trailing: _Toggle(
+              key: const ValueKey<String>('audio-pulse-toggle'),
+              label: tr('React to music', 'Auf Musik reagieren'),
+              value: enabled,
+              onChanged: (value) => unawaited(settings.setAudioReactive(value)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          sliderRow(
+            key: 'audio-pulse-strength',
+            title: tr('Strength', 'Stärke'),
+            subtitle: tr(
+              'How strongly level, bass and beats show in the glow. At 0 % the pulse breathes calmly.',
+              'Wie stark Pegel, Bass und Beats im Leuchten wirken. Bei 0 % atmet der Puls ruhig.',
+            ),
+            value: settings.audioPulseStrength,
+            onChanged: (value) =>
+                unawaited(settings.setAudioPulseStrength(value)),
+          ),
+          sliderRow(
+            key: 'audio-pulse-smoothness',
+            title: tr('Smoothness', 'Glättung'),
+            subtitle: tr(
+              'Higher values let the glow change more slowly and softly.',
+              'Höhere Werte lassen das Leuchten langsamer und weicher reagieren.',
+            ),
+            value: settings.audioPulseSmoothness,
+            onChanged: (value) =>
+                unawaited(settings.setAudioPulseSmoothness(value)),
+          ),
+          sliderRow(
+            key: 'audio-pulse-beats',
+            title: tr('Beat sensitivity', 'Beat-Empfindlichkeit'),
+            subtitle: tr(
+              'How easily soft or short beats trigger a flash.',
+              'Wie leicht leise oder kurze Beats einen Blitz auslösen.',
+            ),
+            value: settings.audioPulseBeatSensitivity,
+            onChanged: (value) =>
+                unawaited(settings.setAudioPulseBeatSensitivity(value)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows whether the pulse follows this device's audio output or breathes
+/// calmly, with a retry button after a denied Android audio access.
+class _PulseStatus extends StatefulWidget {
+  const _PulseStatus({
+    required this.capture,
+    required this.reactive,
+    required this.strength,
+  });
+
+  final NativeAudioAnalysisSource? capture;
+  final bool reactive;
+  final double strength;
+
+  @override
+  State<_PulseStatus> createState() => _PulseStatusState();
+}
+
+class _PulseStatusState extends State<_PulseStatus> {
+  @override
+  void initState() {
+    super.initState();
+    widget.capture?.addListener(_captureChanged);
+    unawaited(widget.capture?.refreshAccess());
+  }
+
+  @override
+  void didUpdateWidget(covariant _PulseStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.capture != widget.capture) {
+      oldWidget.capture?.removeListener(_captureChanged);
+      widget.capture?.addListener(_captureChanged);
+      unawaited(widget.capture?.refreshAccess());
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.capture?.removeListener(_captureChanged);
+    super.dispose();
+  }
+
+  void _captureChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strength = AudioPulseTuning.clampUnit(
+      widget.strength,
+      fallback: AudioPulseTuning.defaultStrength,
+    );
+    final access = widget.capture?.access ?? AudioCaptureAccess.unavailable;
+    final bool listening;
+    var showRetry = false;
+    var showOpenSettings = false;
+    final String detail;
+    if (!widget.reactive) {
+      listening = false;
+      detail = tr(
+        'Reaction to music is off.',
+        'Die Reaktion auf Musik ist aus.',
+      );
+    } else if (strength <= 0) {
+      listening = false;
+      detail = tr('Strength is at 0 %.', 'Die Stärke ist 0 %.');
+    } else {
+      switch (access) {
+        case AudioCaptureAccess.listening:
+        case AudioCaptureAccess.ready:
+          listening = true;
+          detail = tr(
+            'The pulse follows the audio this device plays.',
+            'Der Puls folgt der Audio-Ausgabe dieses Geräts.',
+          );
+        case AudioCaptureAccess.needsAccess:
+          listening = false;
+          detail = tr(
+            'Android asks for audio access when music starts.',
+            'Android fragt nach dem Audiozugriff, sobald Musik läuft.',
+          );
+        case AudioCaptureAccess.needsConsent:
+          listening = false;
+          detail = tr(
+            'Android asks for screen capture when music starts.',
+            'Android fragt nach der Bildschirmaufnahme, sobald Musik läuft.',
+          );
+        case AudioCaptureAccess.denied:
+          listening = false;
+          showRetry = widget.capture != null;
+          detail = tr(
+            'Audio access was denied.',
+            'Der Audiozugriff wurde abgelehnt.',
+          );
+        case AudioCaptureAccess.deniedPermanently:
+          listening = false;
+          showOpenSettings = widget.capture != null;
+          detail = tr(
+            'Microphone access is off. Allow it in the app settings.',
+            'Der Mikrofonzugriff ist aus. Erlaube ihn in den App-Einstellungen.',
+          );
+        case AudioCaptureAccess.unavailable:
+          listening = false;
+          detail = tr(
+            'Audio capture is not available on this device.',
+            'Die Audioaufnahme ist auf diesem Gerät nicht verfügbar.',
+          );
+      }
+    }
+    final title = listening
+        ? tr('Listening to this device', 'Lauscht diesem Gerät')
+        : tr('Calm breathing', 'Ruhiges Atmen');
+    final info = Row(
+      children: <Widget>[
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: listening ? AppColors.accent : AppColors.muted,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                key: const ValueKey<String>('audio-pulse-status-title'),
+                style: const TextStyle(
+                  fontFamily: AppText.family,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                key: const ValueKey<String>('audio-pulse-status-detail'),
+                style: AppText.small.copyWith(fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final Widget? action;
+    if (showRetry) {
+      action = PillButton(
+        key: const ValueKey<String>('audio-pulse-retry'),
+        label: tr('Try again', 'Erneut versuchen'),
+        icon: Icons.refresh_rounded,
+        dense: true,
+        primary: false,
+        onPressed: () => unawaited(widget.capture!.retryAccess()),
+      );
+    } else if (showOpenSettings) {
+      action = PillButton(
+        key: const ValueKey<String>('audio-pulse-open-settings'),
+        label: tr('Open settings', 'Einstellungen öffnen'),
+        icon: Icons.settings_rounded,
+        dense: true,
+        primary: false,
+        onPressed: () => unawaited(AndroidMedia().openAppSettings()),
+      );
+    } else {
+      action = null;
+    }
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey<String>('audio-pulse-status'),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: AppColors.canvas.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(
+            AppLook.minimal ? AppRadii.minimalCard : 12,
+          ),
+          border: Border.all(color: AppColors.lineSoft),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (action == null) return info;
+            if (constraints.maxWidth < 420) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[info, const SizedBox(height: 10), action],
+              );
+            }
+            return Row(
+              children: <Widget>[
+                Expanded(child: info),
+                const SizedBox(width: 12),
+                action,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _PulseSlider extends StatelessWidget {
+  const _PulseSlider({
+    required this.sliderKey,
+    required this.value,
+    required this.valueLabel,
+    required this.onChanged,
+    this.dimmed = false,
+  });
+
+  final Key sliderKey;
+  final double value;
+  final String valueLabel;
+  final ValueChanged<double> onChanged;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = AudioPulseTuning.clampUnit(value);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: SliderTheme(
+            data: SliderThemeData(
+              trackHeight: 3,
+              activeTrackColor: AppColors.accent,
+              inactiveTrackColor: AppColors.line,
+              thumbColor: AppColors.accent,
+              overlayColor: AppColors.accent.withValues(alpha: 0.16),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              disabledActiveTrackColor: AppColors.muted,
+              disabledInactiveTrackColor: AppColors.lineSoft,
+              disabledThumbColor: AppColors.muted,
+            ),
+            child: Slider(
+              key: sliderKey,
+              value: safe * 100,
+              min: 0,
+              max: 100,
+              divisions: 20,
+              onChanged: dimmed ? null : (raw) => onChanged(raw.round() / 100),
+              semanticFormatterCallback: (raw) => '${raw.round()} %',
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 42,
+          child: Text(
+            valueLabel,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontFamily: AppText.family,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              color: dimmed ? AppColors.muted : AppColors.accent,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

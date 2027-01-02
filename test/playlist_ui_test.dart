@@ -2,12 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:mycadence/core/app_theme.dart';
+import 'package:mycadence/models/album.dart';
 import 'package:mycadence/models/track.dart';
 import 'package:mycadence/services/app_storage.dart';
 import 'package:mycadence/state/library_controller.dart';
 import 'package:mycadence/state/navigation_controller.dart';
 import 'package:mycadence/state/player_controller.dart';
 import 'package:mycadence/state/playlist_controller.dart';
+import 'package:mycadence/ui/screens/album_detail_screen.dart';
 import 'package:mycadence/ui/screens/playlist_detail_screen.dart';
 import 'package:mycadence/ui/screens/playlists_screen.dart';
 import 'package:mycadence/ui/widgets/track_row.dart';
@@ -37,12 +39,16 @@ Track _track(String title) {
 
 /// Minimal library stub for widgets that only read tracks and favourites.
 class _FakeLibrary extends ChangeNotifier implements LibraryController {
-  _FakeLibrary(this._tracks);
+  _FakeLibrary(this._tracks, {this.album});
 
   final List<Track> _tracks;
+  final Album? album;
 
   @override
   List<Track> get tracks => _tracks;
+
+  @override
+  Album? albumById(String id) => album?.id == id ? album : null;
 
   @override
   Track? trackByPath(String path) {
@@ -248,6 +254,18 @@ void main() {
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
 
+    // The header button puts the whole playlist in the queue in order.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('playlist-add-to-queue')),
+    );
+    await tester.pump();
+    expect(player.queue.map((track) => track.title), <String>[
+      'Alpha',
+      'Beta',
+      'Gamma',
+    ]);
+    expect(player.currentTrack?.title, 'Alpha');
+
     // Tapping a row starts the playlist at that song.
     await tester.tap(find.text('Beta'));
     await tester.pump();
@@ -307,5 +325,61 @@ void main() {
 
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('album header adds the album to the queue in track order', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final alpha = _track('Alpha');
+    final beta = _track('Beta');
+    final gamma = _track('Gamma');
+    final album = Album(
+      id: 'album-1',
+      title: 'Album One',
+      artist: 'Künstler',
+      tracks: <Track>[alpha, beta, gamma],
+      isSingle: false,
+      coverPath: null,
+      year: 2024,
+      newestAt: DateTime(2024, 1, 1),
+    );
+    final library = _FakeLibrary(<Track>[alpha, beta, gamma], album: album);
+    final navigation = NavigationController();
+    final engine = FakePlaybackEngine();
+    final player = PlayerController(engine);
+    addTearDown(player.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: <ChangeNotifierProvider<dynamic>>[
+          ChangeNotifierProvider<LibraryController>.value(value: library),
+          ChangeNotifierProvider<PlayerController>.value(value: player),
+          ChangeNotifierProvider<NavigationController>.value(value: navigation),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: AlbumDetailScreen(albumId: album.id)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Album One'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('album-add-to-queue')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(player.queue.map((track) => track.title), <String>[
+      'Alpha',
+      'Beta',
+      'Gamma',
+    ]);
+    expect(player.currentTrack?.title, 'Alpha');
+    expect(
+      find.text('3 tracks are now at the top of the queue.'),
+      findsOneWidget,
+    );
   });
 }

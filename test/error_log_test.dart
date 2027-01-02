@@ -21,6 +21,7 @@ import 'package:mycadence/ui/widgets/controls.dart';
 import 'package:mycadence/ui/widgets/youtube_helper_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/dialog_pump.dart';
 import 'support/fake_playback_engine.dart';
 
 Track _track(String title) {
@@ -597,12 +598,12 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       final copyFinder = find.byKey(const ValueKey<String>('error-log-copy'));
       final clearFinder = find.byKey(const ValueKey<String>('error-log-clear'));
       await tester.ensureVisible(copyFinder);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       expect(find.text('Error log'), findsOneWidget);
       expect(
@@ -619,7 +620,7 @@ void main() {
         error: 'decode failed',
       );
       log.add(ErrorLogCategory.youtube, 'The YouTube video was not found');
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       expect(
         find.byKey(const ValueKey<String>('error-log-empty')),
@@ -650,9 +651,9 @@ void main() {
 
       // The log entries make the section taller, so scroll to the button again.
       await tester.ensureVisible(copyFinder);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(copyFinder);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       expect(copiedText, log.exportText());
       expect(copiedText, startsWith('MyCadence error log'));
@@ -671,9 +672,9 @@ void main() {
       expect(find.text('Error log copied to the clipboard.'), findsOneWidget);
 
       await tester.ensureVisible(clearFinder);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
       await tester.tap(clearFinder);
-      await tester.pumpAndSettle();
+      await pumpDialogFrames(tester);
 
       expect(log.isEmpty, isTrue);
       expect(

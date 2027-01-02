@@ -23,8 +23,8 @@ MyCadence is a calm, offline music player for Windows and Android. Local library
 
 | Windows | Android |
 | :---: | :---: |
-| <img src="screenshots/windows-start.png" width="420" alt="Windows home"> | <img src="screenshots/android-start.png" width="200" alt="Android home"> |
-| <img src="screenshots/windows-now-playing.png" width="420" alt="Windows now playing"> | <img src="screenshots/android-discover.png" width="200" alt="Android discover"> |
+| <img src="docs/screenshots/windows-start.png" width="420" alt="Windows home"> | <img src="docs/screenshots/android-start.png" width="200" alt="Android home"> |
+| <img src="docs/screenshots/windows-now-playing.png" width="420" alt="Windows now playing"> | <img src="docs/screenshots/android-discover.png" width="200" alt="Android discover"> |
 
 Windows screenshots show the earlier app name Rille.
 
@@ -58,6 +58,8 @@ powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1
 ```
 
 Run `flutter analyze` and `flutter test` for the checks.
+
+More details on the features, architecture and tests are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Feedback
 
